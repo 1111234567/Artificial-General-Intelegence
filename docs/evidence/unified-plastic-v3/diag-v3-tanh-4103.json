@@ -1,0 +1,135 @@
+{
+  "format": "pulse-game-unified-plastic-diagnostic-v2",
+  "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+  "snapshots": 852,
+  "families": 213,
+  "state_ablation": {
+    "full": {
+      "new_site_expected": 0.9974749282072407,
+      "old_site_expected": 0.9974913988174967,
+      "both_sites_expected": 0.9949726591087843,
+      "same_side_prob": 0.005021008807168714
+    },
+    "zero_F": {
+      "new_site_expected": 0.49608630008728816,
+      "old_site_expected": 0.5021072878084745,
+      "both_sites_expected": 0.025958048327314392,
+      "same_side_prob": 0.9462774912411338
+    },
+    "zero_h": {
+      "new_site_expected": 0.9974694089710433,
+      "old_site_expected": 0.9974794298270498,
+      "both_sites_expected": 0.9949552164251256,
+      "same_side_prob": 0.005038405947841884
+    },
+    "zero_both": {
+      "new_site_expected": 0.49999999862050576,
+      "old_site_expected": 0.4999999993703735,
+      "both_sites_expected": 0.021065922539261445,
+      "same_side_prob": 0.9578681529123564
+    }
+  },
+  "write_intervention": {
+    "normal": {
+      "new_site_expected": 0.9974749282072407,
+      "old_site_expected": 0.9974913988174967,
+      "both_sites_expected": 0.9949726591087843,
+      "same_side_prob": 0.005021008807168714
+    },
+    "taste_off": {
+      "new_site_expected": 0.0025708328190854283,
+      "old_site_expected": 0.9974828037857449,
+      "both_sites_expected": 0.0025643586157055947,
+      "same_side_prob": 0.9949249193734191
+    },
+    "blank_off": {
+      "new_site_expected": 0.9974799555652019,
+      "old_site_expected": 0.9974912002752644,
+      "both_sites_expected": 0.9949774756817751,
+      "same_side_prob": 0.005016204476916197
+    },
+    "normal_minus_taste_off": {
+      "delta_new": 0.9949040943188286,
+      "delta_old": 8.595031751713283e-06,
+      "delta_both": 0.9924083001596827,
+      "conflict_tradeoff_fraction": 0.0
+    },
+    "normal_minus_blank_off": {
+      "delta_new": -5.027357961090518e-06,
+      "delta_old": 1.9854223224478707e-07,
+      "delta_both": -4.816572990775668e-06
+    }
+  },
+  "write_gate": {
+    "taste_ticks_mean": 0.9611568859266774,
+    "non_taste_feedback_mean": 0.006666577079255616,
+    "prompt_ticks_mean": 0.0016042880695142806
+  },
+  "key_geometry_at_choice": {
+    "valid_snapshots": 852,
+    "zero_key_fraction": 0.0,
+    "mean_cosine": -0.003614950670863167,
+    "mean_abs_cosine": 0.0051772509629482155,
+    "mean_acute_angle_deg": 89.70336348126192,
+    "taste_key_alignment": 0.9993183219656698
+  },
+  "site_decoder_5fold": {
+    "h_cue_end_tick1": {
+      "correct": 1704,
+      "queries": 1704,
+      "accuracy": 1.0,
+      "fold_accuracy": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "h_choice_tick14": {
+      "correct": 1704,
+      "queries": 1704,
+      "accuracy": 1.0,
+      "fold_accuracy": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "k_choice_tick14": {
+      "correct": 1704,
+      "queries": 1704,
+      "accuracy": 1.0,
+      "fold_accuracy": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "checkpoint": {
+    "path": "data\\unified-plastic-v3\\v3-tanh-4103\\best.pt",
+    "sha256": "8e07aa57c32ff39b3c7e88deb047d60214bcda48b7c501aed1e2e9f0c8ac74cd",
+    "config": {
+      "width": 24,
+      "ports": 10,
+      "key_mode": "tanh",
+      "plastic": true,
+      "value_scale": 2.0,
+      "eps": 0.0001,
+      "seed": 4103,
+      "gate_bias_min": -0.5,
+      "gate_bias_max": 5.0,
+      "param_count": 5473
+    },
+    "selection": {
+      "selected_update": 576,
+      "selected_epoch": 3,
+      "val_dual_both": 0.9949726782774142
+    }
+  }
+}

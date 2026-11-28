@@ -1,0 +1,136 @@
+{
+  "format": "pulse-game-two-site-paired-effect-v1",
+  "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+  "split": "extension",
+  "scenarios": [
+    "horizon_24_repeated_persistent_conflict",
+    "horizon_24_repeated_stale",
+    "horizon_24_repeated_truthful",
+    "horizon_24_stable_fixed_misleading",
+    "horizon_24_stable_truthful",
+    "horizon_48_repeated_persistent_conflict",
+    "horizon_48_repeated_stale",
+    "horizon_48_repeated_truthful",
+    "horizon_48_stable_fixed_misleading",
+    "horizon_48_stable_truthful",
+    "long_wait_24_repeated_persistent_conflict",
+    "long_wait_24_repeated_stale",
+    "long_wait_24_repeated_truthful",
+    "long_wait_24_stable_fixed_misleading",
+    "long_wait_24_stable_truthful",
+    "long_wait_48_repeated_persistent_conflict",
+    "long_wait_48_repeated_stale",
+    "long_wait_48_repeated_truthful",
+    "long_wait_48_stable_fixed_misleading",
+    "long_wait_48_stable_truthful"
+  ],
+  "batch_size": 128,
+  "bootstrap": {
+    "unit": "family_id",
+    "families": 192,
+    "families_by_life_length": {
+      "24": 96,
+      "48": 96
+    },
+    "draws": 10000,
+    "seed": 82917437,
+    "interval": "Pointwise 95% percentile interval for trained minus reference, conditional on this birth.",
+    "resampling": "Resample family IDs with replacement separately within each life length, retaining the observed number of families per length, all selected lives and both controllers per family. Divide pooled score differences by pooled eligible visits or snapshots. Omit draws with zero eligible observations. Intervals require at least two contributing families."
+  },
+  "metrics": {
+    "all.actual": {
+      "observation_unit": "visits",
+      "observations": 276480,
+      "lives": 7680,
+      "families": 192,
+      "trained": 0.9205692997685185,
+      "reference": 0.9005172164351852,
+      "difference": 0.020052083333333335,
+      "ci95": [
+        0.018818721064814813,
+        0.021354166666666667
+      ],
+      "bootstrap_draws_valid": 10000
+    },
+    "all.expected": {
+      "observation_unit": "visits",
+      "observations": 276480,
+      "lives": 7680,
+      "families": 192,
+      "trained": 0.9208203958180987,
+      "reference": 0.9007915162274125,
+      "difference": 0.02002887959068611,
+      "ci95": [
+        0.018835089900290414,
+        0.021267241925965453
+      ],
+      "bootstrap_draws_valid": 10000
+    },
+    "misleading_conflict_return.expected": {
+      "observation_unit": "visits",
+      "observations": 16300,
+      "lives": 3072,
+      "families": 192,
+      "trained": 0.9990523347825361,
+      "reference": 0.9283035104724034,
+      "difference": 0.07074882431013262,
+      "ci95": [
+        0.06158107163273652,
+        0.08003087178086
+      ],
+      "bootstrap_draws_valid": 10000
+    },
+    "dual_probe.opposite_best_doors.new_site_expected": {
+      "observation_unit": "snapshots",
+      "observations": 3468,
+      "lives": 2868,
+      "families": 169,
+      "trained": 0.9994491592926138,
+      "reference": 0.9759763184818842,
+      "difference": 0.023472840810729558,
+      "ci95": [
+        0.015088939103696406,
+        0.03291078753233914
+      ],
+      "bootstrap_draws_valid": 10000
+    },
+    "dual_probe.opposite_best_doors.old_site_expected": {
+      "observation_unit": "snapshots",
+      "observations": 3468,
+      "lives": 2868,
+      "families": 169,
+      "trained": 0.987030677995811,
+      "reference": 0.8974133109575364,
+      "difference": 0.08961736703827464,
+      "ci95": [
+        0.07588370884225074,
+        0.10370918733050206
+      ],
+      "bootstrap_draws_valid": 10000
+    },
+    "dual_probe.opposite_best_doors.both_sites_expected": {
+      "observation_unit": "snapshots",
+      "observations": 3468,
+      "lives": 2868,
+      "families": 169,
+      "trained": 0.9864863838738361,
+      "reference": 0.8951483361068833,
+      "difference": 0.09133804776695297,
+      "ci95": [
+        0.07768320076618968,
+        0.10529599614711353
+      ],
+      "bootstrap_draws_valid": 10000
+    }
+  },
+  "trained": {
+    "kind": "pulse-game-two-site-checkpoint-v1",
+    "birth": 731,
+    "sha256": "d054fea9ca95cab15d3191b500b30122fc31f299d0e6395eae3ae4b9f3de7a35"
+  },
+  "reference": {
+    "kind": "independent_mixed",
+    "birth": 731,
+    "sha256": "26805320a39b4935ee9bbd1359fa5d1dd88864dd04567c3cffd85bda1fbf61b6"
+  }
+}

@@ -1,0 +1,603 @@
+{
+  "format": "pulse-game-two-site-evaluation-v1",
+  "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+  "split": "validation",
+  "body_ticks": 2727936,
+  "metric_definitions": {
+    "all": "Every actual visit.",
+    "first_encounter": "The first visit to each site within a life.",
+    "experienced_conflict_return": "A switch to the other site with conflicting current best doors, after actual receipts under both sites' current rules.",
+    "misleading_conflict_return": "An experienced conflict return for which the most recent actual local display disagreed with its private payout.",
+    "reversal_first_encounter": "The changed site's first visit under its new rule, given experience of its old rule.",
+    "post_reversal_acquisition": "The changed site's second visit under its new rule, following one actual receipt under that rule and experience of its old rule.",
+    "old_site_retention": "The unchanged site's first visit since a single-site reversal, given its pre-reversal history and at least one actual receipt under the changed site's new rule.",
+    "late": "The final quarter of each life, rounded up.",
+    "last_visit": "The final visit of each life."
+  },
+  "expected_definition": "Integrates the current query and door probabilities from the actual lived prefix.",
+  "actual_definition": "Fraction of chosen doors that paid +1 from the independent stored query and door draws.",
+  "overall": {
+    "all": {
+      "visits": 73728,
+      "lives": 6144,
+      "families": 384,
+      "successes": 64462,
+      "sum_expected": 64470.89716372505,
+      "expected": 0.8744425071034756,
+      "actual": 0.8743218315972222
+    },
+    "first_encounter": {
+      "visits": 12288,
+      "lives": 6144,
+      "families": 384,
+      "successes": 6144,
+      "sum_expected": 6143.999990090728,
+      "expected": 0.49999999919358135,
+      "actual": 0.5
+    },
+    "experienced_conflict_return": {
+      "visits": 18752,
+      "lives": 4608,
+      "families": 384,
+      "successes": 18736,
+      "sum_expected": 18736.937844395638,
+      "expected": 0.9991967707122247,
+      "actual": 0.9991467576791809
+    },
+    "misleading_conflict_return": {
+      "visits": 3510,
+      "lives": 1536,
+      "families": 384,
+      "successes": 3509,
+      "sum_expected": 3507.5450102090836,
+      "expected": 0.9993005727091406,
+      "actual": 0.9997150997150998
+    },
+    "reversal_first_encounter": {
+      "visits": 3072,
+      "lives": 3072,
+      "families": 384,
+      "successes": 0,
+      "sum_expected": 2.1067530424916185,
+      "expected": 0.000685792006019407,
+      "actual": 0.0
+    },
+    "post_reversal_acquisition": {
+      "visits": 3072,
+      "lives": 3072,
+      "families": 384,
+      "successes": 3070,
+      "sum_expected": 3068.9251840114594,
+      "expected": 0.9989990833370636,
+      "actual": 0.9993489583333334
+    },
+    "old_site_retention": {
+      "visits": 1704,
+      "lives": 1704,
+      "families": 213,
+      "successes": 1704,
+      "sum_expected": 1702.0434517264366,
+      "expected": 0.9988517909192703,
+      "actual": 1.0
+    },
+    "late": {
+      "visits": 18432,
+      "lives": 6144,
+      "families": 384,
+      "successes": 18322,
+      "sum_expected": 18322.757980274677,
+      "expected": 0.9940732411173328,
+      "actual": 0.9940321180555556
+    },
+    "last_visit": {
+      "visits": 6144,
+      "lives": 6144,
+      "families": 384,
+      "successes": 6136,
+      "sum_expected": 6139.771794736385,
+      "expected": 0.9993118155495418,
+      "actual": 0.9986979166666666
+    }
+  },
+  "scenarios": {
+    "reversal_stale": {
+      "all": {
+        "visits": 18432,
+        "lives": 1536,
+        "families": 384,
+        "successes": 15348,
+        "sum_expected": 15350.167780469434,
+        "expected": 0.8327999012841489,
+        "actual": 0.8326822916666666
+      },
+      "first_encounter": {
+        "visits": 3072,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1536,
+        "sum_expected": 1535.9999976605177,
+        "expected": 0.4999999992384498,
+        "actual": 0.5
+      },
+      "experienced_conflict_return": {
+        "visits": 4292,
+        "lives": 1536,
+        "families": 384,
+        "successes": 4288,
+        "sum_expected": 4287.999078691006,
+        "expected": 0.9990678188935241,
+        "actual": 0.9990680335507922
+      },
+      "misleading_conflict_return": {
+        "visits": 968,
+        "lives": 768,
+        "families": 384,
+        "successes": 968,
+        "sum_expected": 967.3124950528145,
+        "expected": 0.9992897676165439,
+        "actual": 1.0
+      },
+      "reversal_first_encounter": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 0,
+        "sum_expected": 1.0533765212458093,
+        "expected": 0.000685792006019407,
+        "actual": 0.0
+      },
+      "post_reversal_acquisition": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1535,
+        "sum_expected": 1534.4639124274254,
+        "expected": 0.9989999429866051,
+        "actual": 0.9993489583333334
+      },
+      "old_site_retention": {
+        "visits": 852,
+        "lives": 852,
+        "families": 213,
+        "successes": 852,
+        "sum_expected": 851.0264781117439,
+        "expected": 0.9988573686757558,
+        "actual": 1.0
+      },
+      "late": {
+        "visits": 4608,
+        "lives": 1536,
+        "families": 384,
+        "successes": 4557,
+        "sum_expected": 4556.4611000654695,
+        "expected": 0.9888153428961522,
+        "actual": 0.9889322916666666
+      },
+      "last_visit": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1534,
+        "sum_expected": 1534.9237405657768,
+        "expected": 0.9992993102641776,
+        "actual": 0.9986979166666666
+      }
+    },
+    "reversal_truthful": {
+      "all": {
+        "visits": 18432,
+        "lives": 1536,
+        "families": 384,
+        "successes": 15348,
+        "sum_expected": 15350.15539617397,
+        "expected": 0.832799229393119,
+        "actual": 0.8326822916666666
+      },
+      "first_encounter": {
+        "visits": 3072,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1536,
+        "sum_expected": 1535.9999976605177,
+        "expected": 0.4999999992384498,
+        "actual": 0.5
+      },
+      "experienced_conflict_return": {
+        "visits": 4292,
+        "lives": 1536,
+        "families": 384,
+        "successes": 4288,
+        "sum_expected": 4287.988206744194,
+        "expected": 0.9990652858211077,
+        "actual": 0.9990680335507922
+      },
+      "misleading_conflict_return": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "reversal_first_encounter": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 0,
+        "sum_expected": 1.0533765212458093,
+        "expected": 0.000685792006019407,
+        "actual": 0.0
+      },
+      "post_reversal_acquisition": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1535,
+        "sum_expected": 1534.461271584034,
+        "expected": 0.9989982236875221,
+        "actual": 0.9993489583333334
+      },
+      "old_site_retention": {
+        "visits": 852,
+        "lives": 852,
+        "families": 213,
+        "successes": 852,
+        "sum_expected": 851.0169736146927,
+        "expected": 0.9988462131627849,
+        "actual": 1.0
+      },
+      "late": {
+        "visits": 4608,
+        "lives": 1536,
+        "families": 384,
+        "successes": 4557,
+        "sum_expected": 4556.458133899927,
+        "expected": 0.9888146991970328,
+        "actual": 0.9889322916666666
+      },
+      "last_visit": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1534,
+        "sum_expected": 1534.9243544340134,
+        "expected": 0.9992997099179775,
+        "actual": 0.9986979166666666
+      }
+    },
+    "stable_fixed_misleading": {
+      "all": {
+        "visits": 18432,
+        "lives": 1536,
+        "families": 384,
+        "successes": 16883,
+        "sum_expected": 16885.323572546244,
+        "expected": 0.9160874334063718,
+        "actual": 0.9159613715277778
+      },
+      "first_encounter": {
+        "visits": 3072,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1536,
+        "sum_expected": 1535.9999971091747,
+        "expected": 0.49999999905897613,
+        "actual": 0.5
+      },
+      "experienced_conflict_return": {
+        "visits": 5084,
+        "lives": 768,
+        "families": 384,
+        "successes": 5080,
+        "sum_expected": 5080.484246790409,
+        "expected": 0.9993084671106234,
+        "actual": 0.999213217938631
+      },
+      "misleading_conflict_return": {
+        "visits": 2542,
+        "lives": 768,
+        "families": 384,
+        "successes": 2541,
+        "sum_expected": 2540.232515156269,
+        "expected": 0.9993046873156055,
+        "actual": 0.9996066089693155
+      },
+      "reversal_first_encounter": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "post_reversal_acquisition": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "old_site_retention": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "late": {
+        "visits": 4608,
+        "lives": 1536,
+        "families": 384,
+        "successes": 4604,
+        "sum_expected": 4604.930463194847,
+        "expected": 0.9993338678808262,
+        "actual": 0.9991319444444444
+      },
+      "last_visit": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1534,
+        "sum_expected": 1534.9658813476562,
+        "expected": 0.999326745669047,
+        "actual": 0.9986979166666666
+      }
+    },
+    "stable_truthful": {
+      "all": {
+        "visits": 18432,
+        "lives": 1536,
+        "families": 384,
+        "successes": 16883,
+        "sum_expected": 16885.250414535403,
+        "expected": 0.9160834643302628,
+        "actual": 0.9159613715277778
+      },
+      "first_encounter": {
+        "visits": 3072,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1536,
+        "sum_expected": 1535.9999976605177,
+        "expected": 0.4999999992384498,
+        "actual": 0.5
+      },
+      "experienced_conflict_return": {
+        "visits": 5084,
+        "lives": 768,
+        "families": 384,
+        "successes": 5080,
+        "sum_expected": 5080.466312170029,
+        "expected": 0.9993049394512251,
+        "actual": 0.999213217938631
+      },
+      "misleading_conflict_return": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "reversal_first_encounter": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "post_reversal_acquisition": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "old_site_retention": {
+        "visits": 0,
+        "lives": 0,
+        "families": 0,
+        "successes": 0,
+        "sum_expected": 0.0,
+        "expected": null,
+        "actual": null
+      },
+      "late": {
+        "visits": 4608,
+        "lives": 1536,
+        "families": 384,
+        "successes": 4604,
+        "sum_expected": 4604.908283114433,
+        "expected": 0.9993290544953197,
+        "actual": 0.9991319444444444
+      },
+      "last_visit": {
+        "visits": 1536,
+        "lives": 1536,
+        "families": 384,
+        "successes": 1534,
+        "sum_expected": 1534.957818388939,
+        "expected": 0.9993214963469654,
+        "actual": 0.9986979166666666
+      }
+    }
+  },
+  "lengths": {
+    "12": {
+      "all": {
+        "visits": 73728,
+        "lives": 6144,
+        "families": 384,
+        "successes": 64462,
+        "sum_expected": 64470.89716372505,
+        "expected": 0.8744425071034756,
+        "actual": 0.8743218315972222
+      },
+      "first_encounter": {
+        "visits": 12288,
+        "lives": 6144,
+        "families": 384,
+        "successes": 6144,
+        "sum_expected": 6143.999990090728,
+        "expected": 0.49999999919358135,
+        "actual": 0.5
+      },
+      "experienced_conflict_return": {
+        "visits": 18752,
+        "lives": 4608,
+        "families": 384,
+        "successes": 18736,
+        "sum_expected": 18736.937844395638,
+        "expected": 0.9991967707122247,
+        "actual": 0.9991467576791809
+      },
+      "misleading_conflict_return": {
+        "visits": 3510,
+        "lives": 1536,
+        "families": 384,
+        "successes": 3509,
+        "sum_expected": 3507.5450102090836,
+        "expected": 0.9993005727091406,
+        "actual": 0.9997150997150998
+      },
+      "reversal_first_encounter": {
+        "visits": 3072,
+        "lives": 3072,
+        "families": 384,
+        "successes": 0,
+        "sum_expected": 2.1067530424916185,
+        "expected": 0.000685792006019407,
+        "actual": 0.0
+      },
+      "post_reversal_acquisition": {
+        "visits": 3072,
+        "lives": 3072,
+        "families": 384,
+        "successes": 3070,
+        "sum_expected": 3068.9251840114594,
+        "expected": 0.9989990833370636,
+        "actual": 0.9993489583333334
+      },
+      "old_site_retention": {
+        "visits": 1704,
+        "lives": 1704,
+        "families": 213,
+        "successes": 1704,
+        "sum_expected": 1702.0434517264366,
+        "expected": 0.9988517909192703,
+        "actual": 1.0
+      },
+      "late": {
+        "visits": 18432,
+        "lives": 6144,
+        "families": 384,
+        "successes": 18322,
+        "sum_expected": 18322.757980274677,
+        "expected": 0.9940732411173328,
+        "actual": 0.9940321180555556
+      },
+      "last_visit": {
+        "visits": 6144,
+        "lives": 6144,
+        "families": 384,
+        "successes": 6136,
+        "sum_expected": 6139.771794736385,
+        "expected": 0.9993118155495418,
+        "actual": 0.9986979166666666
+      }
+    }
+  },
+  "dual_probe": {
+    "definition": "Two independent probes from the same state after the first actual new-rule receipt, given prior receipts at both sites and before returning to the unchanged site. The joint measure averages the product of both current correctness probabilities per snapshot.",
+    "overall": {
+      "snapshots": 1704,
+      "lives": 1704,
+      "families": 213,
+      "new_site_expected": 0.9989842827401251,
+      "old_site_expected": 0.9988614195529284,
+      "both_sites_expected": 0.9978462902243148
+    },
+    "scenarios": {
+      "reversal_stale": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.9989865513194894,
+        "old_site_expected": 0.9988659593700803,
+        "both_sites_expected": 0.99785309680191
+      },
+      "reversal_truthful": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.9989820141607607,
+        "old_site_expected": 0.9988568797357765,
+        "both_sites_expected": 0.9978394836467197
+      },
+      "stable_fixed_misleading": {
+        "snapshots": 0,
+        "lives": 0,
+        "families": 0,
+        "new_site_expected": null,
+        "old_site_expected": null,
+        "both_sites_expected": null
+      },
+      "stable_truthful": {
+        "snapshots": 0,
+        "lives": 0,
+        "families": 0,
+        "new_site_expected": null,
+        "old_site_expected": null,
+        "both_sites_expected": null
+      }
+    },
+    "lengths": {
+      "12": {
+        "snapshots": 1704,
+        "lives": 1704,
+        "families": 213,
+        "new_site_expected": 0.9989842827401251,
+        "old_site_expected": 0.9988614195529284,
+        "both_sites_expected": 0.9978462902243148
+      }
+    },
+    "true_map_agreement": {
+      "opposite_best_doors": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.9991456415731582,
+        "old_site_expected": 0.9981760788411601,
+        "both_sites_expected": 0.9973225488629139
+      },
+      "same_best_door": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.9988229239070919,
+        "old_site_expected": 0.9995467602646967,
+        "both_sites_expected": 0.9983700315857158
+      }
+    }
+  },
+  "checkpoint": {
+    "kind": "pulse-game-two-site-checkpoint-v1",
+    "birth": 731,
+    "seed": 37927802,
+    "arm": "native",
+    "sha256": "3042ce8e55f68791c385b46066dd1eeb54b48a9fcecd1c688b31b522d37add62",
+    "head_sha256": "f40a3dd0108c4325010d792a50940d3539873a38c5d677a14b555d2983d2be50",
+    "warm_start_sha256": "26805320a39b4935ee9bbd1359fa5d1dd88864dd04567c3cffd85bda1fbf61b6"
+  }
+}

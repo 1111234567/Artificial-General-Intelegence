@@ -1,12 +1,12 @@
 # 实验脚本索引
 
-11 月 19 日的连续游戏代码从 [Pulse game 导航](pulse_game/INDEX.md) 进入。要复现原符号任务，使用[已封存的运行说明](pulse_game/README.md)。历轮研究的协议与结果见[分主题报告](../docs/reports/README.md)，原始存档位置见[数据目录](../data/README.md)。
+连续游戏、同质可塑图与自主演化代码从 [Pulse game 导航](pulse_game/INDEX.md) 进入。要复现原符号任务，使用[已封存的运行说明](pulse_game/README.md)。历轮研究的协议与结果见[分主题报告](../docs/reports/README.md)，原始存档位置见[数据目录](../data/README.md)。
 
 [src](../src/README.md) 是早期 LIF/SNN 实验的共享框架，主入口为 [scripts/run.py](../scripts/run.py)，[test/run.py](../test/README.md) 是兼容入口。下列研究线有各自的模型、任务、训练和审计流程，并非 `scripts/run.py list` 中的同名配置；后续研究会复用先前模块与完整存档，具体来源以各线协议为准。共享命令见 [工具说明](../scripts/README.md)，旧结果边界见 [复核记录](../docs/review-2026-10-26.md)。
 
 | 目录 | 用途 | 主要依赖 |
 |---|---|---|
-| [pulse_game](pulse_game/INDEX.md) | 游戏中的生内学习、冲突规则回访、主动探查和连续状态恢复。[11 月 19 日报告](../docs/pulse-game-morning-2026-11-19.md) | 冻结运行包用 NumPy，训练与 GPU 对照使用 PyTorch |
+| [pulse_game](pulse_game/INDEX.md) | 游戏中的生内学习、冲突规则回访、主动探查和连续状态恢复。[11 月 19 日报告](../docs/pulse-game-morning-2026-11-19.md) · [自主演化 self-evolving-v1](../docs/evidence/self-evolving-v1/README.md) | 冻结运行包用 NumPy，训练与 GPU 对照使用 PyTorch |
 | [persistent](persistent/README.md) | 可寻址记忆、共享循环、梯度截断、自评与奖励适应的受控实验 | PyTorch；CUDA 可选，绘图另需 Matplotlib |
 | [streaming](streaming/README.md) | 持续输入下的学习读写/停止、活动相关学习与连接渐进退出 | PyTorch；较大正式训练使用 CUDA，绘图需 Matplotlib |
 | [consolidation](consolidation/README.md) | 重复经历、部分共享、条件冲突与规则修订下的交错学习和同计算量重放对照 | PyTorch；正式训练使用 CUDA，绘图需 Matplotlib |

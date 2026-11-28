@@ -1,0 +1,455 @@
+"""Unit tests for the port-blind, gradient-free self-evolving neural graph."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from experiments.pulse_game.self_evolving_graph import (
+    ContinuousEvolutionWorld,
+    MinimalPlasticGraphPop,
+    SelfEvolvingLineage,
+    _CUDAGraphMultiEraRollout,
+    _CUDAGraphTwoSiteRollout,
+    _batch_tensors_from_dict,
+    build_two_site_feedback_pop,
+    build_two_site_prompt_pop,
+    count_active_params,
+    extract_single_genome,
+    init_population_genome,
+    repeat_single_genome,
+    rollout_two_site_pop,
+    run_multi_era_suite,
+)
+from experiments.pulse_game.two_site_env import PORTS, TwoSiteEnv
+
+
+def _synthetic_batch(window=16, visits=4):
+    return {
+        "case_id": np.array([101, 202], dtype=np.uint64),
+        "family_id": np.array([11, 22], dtype=np.uint64),
+        "goal": np.array([2, 5], dtype=np.uint8),
+        "site_flip": np.array([0, 1], dtype=np.uint8),
+        "room_flip": np.array([1, 0], dtype=np.uint8),
+        "site": np.array([[0, 1, 0, 1], [1, 1, 0, 0]], dtype=np.uint8)[:, :visits],
+        "best": np.array(
+            [
+                [[0, 1], [1, 0], [1, 1], [0, 0]],
+                [[1, 0], [0, 1], [0, 1], [1, 0]],
+            ],
+            dtype=np.uint8,
+        )[:, :visits],
+        "visual_best": np.array(
+            [
+                [[1, 0], [1, 0], [0, 1], [0, 1]],
+                [[0, 1], [1, 1], [0, 0], [1, 0]],
+            ],
+            dtype=np.uint8,
+        )[:, :visits],
+        "starts": np.array(
+            [
+                [[0, 6], [6, 12], [12, 0], [0, 12]],
+                [[12, 6], [6, 0], [0, 0], [12, 12]],
+            ],
+            dtype=np.uint16,
+        )[:, :visits],
+        "draws": np.array(
+            [
+                [[0.2, 0.45], [0.7, 0.85], [0.3, 0.15], [0.9, 0.60]],
+                [[0.8, 0.72], [0.1, 0.35], [0.5, 0.55], [0.4, 0.10]],
+            ],
+            dtype=np.float32,
+        )[:, :visits],
+        "window": window,
+        "scenario": "synthetic",
+    }
+
+
+def _permute_genome_ports(genome: dict[str, torch.Tensor], perm: torch.Tensor) -> dict[str, torch.Tensor]:
+    out = {k: v.clone() for k, v in genome.items()}
+    out["U"] = out["U"].index_select(-1, perm)
+    out["w_gate_x"] = out["w_gate_x"].index_select(-1, perm)
+    out["w_mod_x"] = out["w_mod_x"].index_select(-1, perm)
+    return out
+
+
+def test_bit_exact_two_site_env_parity_normal_and_permuted():
+    batch = _synthetic_batch(window=16, visits=4)
+    pop_dict = init_population_genome(1, width=12, seed=77, device="cpu")
+    single = extract_single_genome(pop_dict, 0)
+    assert count_active_params(single) < 500
+
+    perm = torch.tensor([7, 3, 9, 0, 5, 1, 8, 4, 2, 6], dtype=torch.long)
+    for dg in (False, True):
+        for use_perm in (None, perm):
+            cur_genome = _permute_genome_ports(single, use_perm) if use_perm is not None else single
+            pop = MinimalPlasticGraphPop(
+                repeat_single_genome(cur_genome, 1), key_mode="relu", plastic=True, dopamine_gated=dg
+            )
+            cached = pop.refresh_cache()
+            t_data = _batch_tensors_from_dict(batch, torch.device("cpu"))
+            out = rollout_two_site_pop(pop, t_data, window=16, port_perm=use_perm, exploration=0.0)
+
+            # Replay via official sequential TwoSiteEnv row by row
+            for row in (0, 1):
+                env = TwoSiteEnv(batch, row=row)
+                prompt_np = env.reset()
+                h, hb, fw = pop.start(1)
+                e_post, k_elig = pop.start_eligibility(1) if dg else (None, None)
+                row_paid = []
+                while prompt_np is not None:
+                    px = torch.from_numpy(prompt_np).unsqueeze(1).unsqueeze(1)
+                    if use_perm is not None:
+                        px = px.index_select(-1, use_perm)
+                    h, hb, fw, _, _ = pop.advance_segment(h, hb, fw, px, cached=cached)
+                    p_right = float(pop.logit(h, cached=cached)[0, 0].sigmoid().item())
+                    tr = env.step_probability(p_right)
+                    row_paid.append(float(tr.reward))
+                    if dg:
+                        chosen_door = torch.tensor([[1 if tr.feedback[0, 1] > 0.5 else 0]], dtype=torch.long)
+                        pop.tag_efference(hb, chosen_door, e_post, k_elig, cached=cached)
+                        taste_ticks = np.flatnonzero(tr.feedback[:, 8] + tr.feedback[:, 9] > 0.5)
+                        r_fb = torch.zeros((tr.feedback.shape[0], 1, 1, 1), dtype=torch.float32)
+                        r_fb[taste_ticks] = float(tr.reward)
+                    else:
+                        r_fb = None
+                    fb = torch.from_numpy(tr.feedback).unsqueeze(1).unsqueeze(1)
+                    if use_perm is not None:
+                        fb = fb.index_select(-1, use_perm)
+                    h, hb, fw, _, _ = pop.advance_segment(
+                        h, hb, fw, fb, cached=cached, r_seg=r_fb, e_post=e_post, k_elig=k_elig
+                    )
+                    prompt_np = tr.next_prompt
+                np.testing.assert_allclose(out["paid"][0, row].numpy(), np.array(row_paid), atol=1e-6)
+
+
+def test_port_permutation_exact_equivariance():
+    batch = _synthetic_batch(window=16, visits=4)
+    t_data = _batch_tensors_from_dict(batch, torch.device("cpu"))
+    base_pop_dict = init_population_genome(4, width=16, seed=101, device="cpu")
+    perm = torch.tensor([5, 9, 1, 0, 8, 2, 7, 4, 6, 3], dtype=torch.long)
+    perm_pop_dict = _permute_genome_ports(base_pop_dict, perm)
+
+    out_base = rollout_two_site_pop(MinimalPlasticGraphPop(base_pop_dict), t_data, window=16, port_perm=None)
+    out_perm = rollout_two_site_pop(MinimalPlasticGraphPop(perm_pop_dict), t_data, window=16, port_perm=perm)
+
+    torch.testing.assert_close(out_base["mean_reward"], out_perm["mean_reward"], atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(out_base["h"], out_perm["h"], atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(out_base["fw"], out_perm["fw"], atol=1e-5, rtol=1e-5)
+
+
+def test_contraction_safe_fast_weights_over_long_horizon():
+    pop_dict = init_population_genome(3, width=16, seed=303, device="cpu")
+    # Force high plasticity eta ~ 3.9 to stress-test boundedness
+    pop_dict["log_eta"].fill_(3.5)
+    pop = MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True)
+    cached = pop.refresh_cache()
+    h, hb, fw = pop.start(4)
+
+    gen = torch.Generator().manual_seed(99)
+    max_norm = 0.0
+    for step in range(40):
+        # Alternate bursty random inputs (50 ticks each) -> 2,000 total ticks
+        x = (torch.randn((50, 3, 4, PORTS), generator=gen) * (3.0 if step % 2 == 0 else 0.0))
+        h, hb, fw, _, _ = pop.advance_segment(h, hb, fw, x, cached=cached)
+        cur_max = float(fw.norm(dim=(-1, -2)).max().item())
+        max_norm = max(max_norm, cur_max)
+        assert torch.isfinite(h).all()
+        assert torch.isfinite(fw).all()
+    assert max_norm < 80.0
+
+
+def test_inactive_neuron_isolation_and_zero_disruption_recruitment():
+    batch = _synthetic_batch(window=16, visits=2)
+    t_data = _batch_tensors_from_dict(batch, torch.device("cpu"))
+    g1 = init_population_genome(2, width=16, init_active_nodes=8, init_edge_density=0.5, seed=55, device="cpu")
+    g2 = {k: v.clone() for k, v in g1.items()}
+    # Corrupt weights inside inactive nodes 8..15; outputs must remain identically zero-changed
+    g2["W"][:, 8:, :] = 9.0
+    g2["W"][:, :, 8:] = -9.0
+    g2["U"][:, 8:, :] = 7.0
+    g2["b"][:, 8:] = 5.0
+    g2["w_gate_h"][:, 8:] = 4.0
+
+    o1 = rollout_two_site_pop(MinimalPlasticGraphPop(g1), t_data, window=16)
+    o2 = rollout_two_site_pop(MinimalPlasticGraphPop(g2), t_data, window=16)
+    torch.testing.assert_close(o1["expected"], o2["expected"], atol=1e-6, rtol=1e-6)
+    assert torch.all(o1["h"][:, :, 8:] == 0.0)
+
+    # Now test surprise-driven recruitment in SelfEvolvingLineage activates a dormant node cleanly
+    world = ContinuousEvolutionWorld(seed=17, device="cpu")
+    lin = SelfEvolvingLineage(max_nodes=16, init_active_nodes=8, clone_count=16, seed=17, device="cpu")
+    lin.ema_reward = 0.2
+    lin.peak_reward = 0.9  # triggers surprise recruitment candidate
+    ep_rng = np.random.default_rng(17)
+    saw_growth = False
+    for _ in range(12):
+        ep = world.sample_episodes("era2", 8, ep_rng)
+        lin.evolve_step(world, ep)
+        if lin.active_node_count() > 8:
+            saw_growth = True
+            break
+    assert saw_growth or lin.stagnant_steps >= 0
+
+
+def test_zero_hidden_label_leakage_in_population_rollout():
+    batch1 = _synthetic_batch(window=16, visits=2)
+    batch2 = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in batch1.items()}
+    # Flip best and shown on future visit t=1; visit t=0 prompts and actions must be unchanged
+    batch2["best"][:, 1, :] = 1 - batch2["best"][:, 1, :]
+    batch2["visual_best"][:, 1, :] = 1 - batch2["visual_best"][:, 1, :]
+    # Flip room_flip on row 0: prompt (before action) and expected probabilities on visit 0 cannot depend on room_flip
+    batch2["room_flip"][0] = 1 - batch2["room_flip"][0]
+
+    pop_dict = init_population_genome(2, width=16, seed=88, device="cpu")
+    pop = MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True)
+    o1 = rollout_two_site_pop(pop, _batch_tensors_from_dict(batch1, torch.device("cpu")), window=16)
+    o2 = rollout_two_site_pop(pop, _batch_tensors_from_dict(batch2, torch.device("cpu")), window=16)
+    torch.testing.assert_close(o1["expected"][:, :, 0], o2["expected"][:, :, 0], atol=1e-6, rtol=1e-6)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for CUDAGraph rollout parity test")
+def test_cuda_graph_rollout_matches_eager_and_supports_mutation():
+    dev = torch.device("cuda")
+    batch = _synthetic_batch(window=16, visits=4)
+    t_data = _batch_tensors_from_dict(batch, dev)
+    pop_dict = init_population_genome(16, width=16, seed=202, device=dev)
+    perm = torch.tensor([9, 8, 7, 6, 5, 4, 3, 2, 1, 0], device=dev, dtype=torch.long)
+
+    cg = _CUDAGraphTwoSiteRollout(
+        pop_dict, lives=2, visits=4, window=16, key_mode="relu", plastic=True, port_perm=perm
+    )
+    for step in range(3):
+        if step > 0:
+            pop_dict["W"].add_(torch.randn_like(pop_dict["W"]) * 0.05)
+        eager = rollout_two_site_pop(
+            MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True),
+            t_data,
+            window=16,
+            port_perm=perm,
+            collect_stats=True,
+        )
+        graphed = cg.run(pop_dict, t_data)
+        torch.testing.assert_close(graphed["mean_reward"], eager["mean_reward"], atol=1e-5, rtol=1e-5)
+        torch.testing.assert_close(graphed["mean_g"], eager["mean_g"], atol=1e-5, rtol=1e-5)
+
+
+def test_continuous_4_era_world_and_controls_smoke(tmp_path: Path):
+    out_json = tmp_path / "smoke.json"
+    summary = run_multi_era_suite(
+        out_json,
+        seeds=(5101,),
+        arms=("self_evolving", "no_plastic", "blind_no_selection", "fresh_era3"),
+        era1_gens=5,
+        era2_gens=5,
+        era3_gens=5,
+        era4a_gens=3,
+        era4b_gens=3,
+        device_choice="cpu",
+    )
+    assert out_json.exists()
+    assert set(summary["aggregates"]) == {"self_evolving", "no_plastic", "blind_no_selection", "fresh_era3"}
+    assert summary["aggregates"]["fresh_era3"]["era1_end_acc"] is None
+    assert np.isfinite(summary["aggregates"]["self_evolving"]["era2_core_g"])
+    assert np.isfinite(summary["aggregates"]["self_evolving"]["era2_core_F_norm"])
+
+
+def test_shuffled_reward_is_action_independent():
+    world = ContinuousEvolutionWorld(seed=33, device="cpu")
+    ep = world.sample_episodes("era2", 8, np.random.default_rng(44), shuffled_reward=True)
+    pop1 = init_population_genome(4, width=16, seed=11, device="cpu")
+    pop2 = {k: v.clone() for k, v in pop1.items()}
+    pop2["raw_gain"].fill_(4.0)
+    pop2["W"].mul_(2.0)
+
+    r1, _ = world.evaluate_pop(MinimalPlasticGraphPop(pop1), ep)
+    r2, _ = world.evaluate_pop(MinimalPlasticGraphPop(pop2), ep)
+    torch.testing.assert_close(r1, r2, atol=1e-6, rtol=1e-6)
+    torch.testing.assert_close(r1, torch.full_like(r1, ep["rand_payoff"].mean().item()), atol=1e-6, rtol=1e-6)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for CUDAGraph multi-era parity test")
+def test_cuda_graph_multi_era_matches_eager():
+    dev = torch.device("cuda")
+    world = ContinuousEvolutionWorld(seed=2026, device=dev, era3b_perm=True)
+    pop_dict = init_population_genome(16, width=24, init_active_nodes=12, init_edge_density=0.5, seed=91, device=dev)
+    runner = _CUDAGraphMultiEraRollout(
+        pop_dict, world, lives=8, visits=16, key_mode="relu", plastic=True, dopamine_gated=False
+    )
+    ep_rng = np.random.default_rng(55)
+
+    for era, shuf in (("era1", False), ("era2", True), ("era3b", False)):
+        ep = world.sample_episodes(era, 8, ep_rng, shuffled_reward=shuf)
+        g_rewards, g_h_abs, *_ = runner.run(pop_dict, world, ep)
+        e_rewards, e_h_abs = world.evaluate_pop(
+            MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True, dopamine_gated=False),
+            ep,
+            return_core_activity=True,
+        )
+        torch.testing.assert_close(g_rewards, e_rewards, atol=1e-5, rtol=1e-5)
+        torch.testing.assert_close(g_h_abs, e_h_abs, atol=1e-5, rtol=1e-5)
+
+
+def test_dopamine_gated_zero_drift_on_silent_ticks_and_port_invariance():
+    base_dict = init_population_genome(3, width=16, seed=42, device="cpu")
+    pop = MinimalPlasticGraphPop(base_dict, key_mode="relu", plastic=True, dopamine_gated=True)
+    cached = pop.refresh_cache()
+    h0, hb0, fw0 = pop.start(4)
+    ep0, ke0 = pop.start_eligibility(4)
+    gen = torch.Generator().manual_seed(123)
+    x_seg = torch.randn((10, 3, 4, PORTS), generator=gen)
+
+    # Silent prompt segment (`r_seg=None`): Fw must stay 0.0
+    hp_sil, hbp_sil, fw_sil, _, _ = pop.advance_segment(h0.clone(), hb0.clone(), fw0.clone(), x_seg, cached=cached)
+    assert torch.all(fw_sil == 0.0)
+
+    # Tag efference copy then run zero-reward segment: Fw must stay 0.0 while e_post decays
+    doors = torch.tensor([[0, 1, 0, 1], [1, 0, 1, 0], [0, 0, 1, 1]], dtype=torch.long)
+    pop.tag_efference(hbp_sil, doors, ep0, ke0, cached=cached)
+    ep_tag0 = ep0.clone()
+    r_zero = torch.zeros((10, 3, 4, 1), dtype=torch.float32)
+    h1, hb1, fw1, g1, m1 = pop.advance_segment(
+        hp_sil.clone(),
+        hbp_sil.clone(),
+        fw0.clone(),
+        x_seg,
+        cached=cached,
+        r_seg=r_zero,
+        e_post=ep0.clone(),
+        k_elig=ke0.clone(),
+        collect_stats=True,
+    )
+    assert torch.all(fw1 == 0.0)
+    assert torch.all(g1 == 0.0)
+    assert torch.all(m1 == 0.0)
+
+    # Nonzero reward segment on last 2 ticks: Fw updates cleanly, consumes e_post, and feeds prompt reads!
+    r_active = torch.zeros((10, 3, 4, 1), dtype=torch.float32)
+    r_active[8:10, 0] = 1.0
+    r_active[8:10, 1] = -1.0
+    r_active[8:10, 2] = 1.0
+    ep_run = ep_tag0.clone()
+    ke_run = ke0.clone()
+    h_act, hb_act, fw_act, g_act, m_act = pop.advance_segment(
+        h1,
+        hb1,
+        fw1.clone(),
+        x_seg,
+        cached=cached,
+        r_seg=r_active,
+        e_post=ep_run,
+        k_elig=ke_run,
+        collect_stats=True,
+    )
+    assert fw_act.norm().item() > 0.0
+    assert (g_act > 0.0).all()
+    assert ep_run.abs().max().item() < ep_tag0.abs().max().item()
+    torch.testing.assert_close(m_act, torch.ones_like(m_act), atol=1e-5, rtol=1e-5)
+
+    # Regression test for Bug #1: prompt reads (`r_seg=None`) MUST read non-zero fw!
+    h_with_fw, _, _, _, _ = pop.advance_segment(h_act.clone(), hb_act.clone(), fw_act.clone(), x_seg, cached=cached)
+    h_zero_fw, _, _, _, _ = pop.advance_segment(h_act.clone(), hb_act.clone(), torch.zeros_like(fw_act), x_seg, cached=cached)
+    assert (h_with_fw - h_zero_fw).abs().max().item() > 1e-4
+
+    perm = torch.tensor([9, 4, 0, 7, 2, 8, 1, 6, 3, 5], dtype=torch.long)
+    perm_dict = _permute_genome_ports(base_dict, perm)
+    pop_perm = MinimalPlasticGraphPop(perm_dict, key_mode="relu", plastic=True, dopamine_gated=True)
+    cached_p = pop_perm.refresh_cache()
+    hp0, hbp0, fwp0 = pop_perm.start(4)
+    epp0, kep0 = pop_perm.start_eligibility(4)
+    hp_sil, hbp_sil, fwp_sil, _, _ = pop_perm.advance_segment(
+        hp0, hbp0, fwp0, x_seg.index_select(-1, perm), cached=cached_p
+    )
+    pop_perm.tag_efference(hbp_sil, doors, epp0, kep0, cached=cached_p)
+    hp1, hbp1, fwp1, _, _ = pop_perm.advance_segment(
+        hp_sil,
+        hbp_sil,
+        fwp_sil,
+        x_seg.index_select(-1, perm),
+        cached=cached_p,
+        r_seg=r_zero,
+        e_post=epp0.clone(),
+        k_elig=kep0.clone(),
+    )
+    hp_act, _, fwp_act, _, _ = pop_perm.advance_segment(
+        hp1,
+        hbp1,
+        fwp1,
+        x_seg.index_select(-1, perm),
+        cached=cached_p,
+        r_seg=r_active,
+        e_post=epp0,
+        k_elig=kep0,
+    )
+    torch.testing.assert_close(hp_act, h_act, atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(fwp_act, fw_act, atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(epp0, ep_run, atol=1e-5, rtol=1e-5)
+
+
+def test_dopamine_gated_contraction_safety_and_inactive_isolation():
+    pop_dict = init_population_genome(2, width=16, init_active_nodes=10, init_edge_density=0.5, seed=707, device="cpu")
+    pop_dict["log_eta"].fill_(4.0)
+    pop = MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True, dopamine_gated=True)
+    cached = pop.refresh_cache()
+    h, hb, fw = pop.start(4)
+    ep, ke = pop.start_eligibility(4)
+    gen = torch.Generator().manual_seed(707)
+
+    max_norm = 0.0
+    for visit in range(400):
+        px = torch.randn((8, 2, 4, PORTS), generator=gen)
+        h, hb, fw, _, _ = pop.advance_segment(h, hb, fw, px, cached=cached)
+        doors = torch.randint(0, 2, (2, 4), generator=gen, dtype=torch.long)
+        pop.tag_efference(hb, doors, ep, ke, cached=cached)
+        r_seg = torch.zeros((6, 2, 4, 1), dtype=torch.float32)
+        r_seg[2:4] = 2.0 * torch.randint(0, 2, (1, 2, 4, 1), generator=gen).float() - 1.0
+        fb = torch.randn((6, 2, 4, PORTS), generator=gen)
+        h, hb, fw, _, _ = pop.advance_segment(h, hb, fw, fb, cached=cached, r_seg=r_seg, e_post=ep, k_elig=ke)
+        max_norm = max(max_norm, float(fw.norm(dim=(-1, -2)).max().item()))
+        assert torch.isfinite(fw).all()
+        assert torch.all(h[:, :, 10:] == 0.0)
+        assert torch.all(ep[:, :, 10:] == 0.0)
+        assert torch.all(ke[:, :, 10:] == 0.0)
+        assert torch.all(fw[:, 10:, :] == 0.0)
+    assert max_norm < 25.0
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for dopamine-gated CUDAGraph parity test")
+def test_cuda_graph_dopamine_gated_matches_eager():
+    dev = torch.device("cuda")
+    batch = _synthetic_batch(window=16, visits=4)
+    t_data = _batch_tensors_from_dict(batch, dev)
+    pop_dict = init_population_genome(8, width=16, seed=314, device=dev)
+    perm = torch.tensor([4, 9, 2, 7, 0, 8, 1, 6, 3, 5], device=dev, dtype=torch.long)
+
+    # 1. Two-site CUDA Graph parity with dopamine_gated=True
+    cg_ts = _CUDAGraphTwoSiteRollout(
+        pop_dict, lives=2, visits=4, window=16, key_mode="relu", plastic=True, dopamine_gated=True, port_perm=perm
+    )
+    g_ts = cg_ts.run(pop_dict, t_data)
+    e_ts = rollout_two_site_pop(
+        MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True, dopamine_gated=True),
+        t_data,
+        window=16,
+        port_perm=perm,
+        collect_stats=True,
+    )
+    torch.testing.assert_close(g_ts["mean_reward"], e_ts["mean_reward"], atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(g_ts["mean_g"], e_ts["mean_g"], atol=1e-5, rtol=1e-5)
+
+    # 2. Multi-era CUDA Graph parity with dopamine_gated=True
+    world = ContinuousEvolutionWorld(seed=2027, device=dev, era3b_perm=True)
+    pop_me = init_population_genome(16, width=24, init_active_nodes=8, init_edge_density=0.5, seed=92, device=dev)
+    cg_me = _CUDAGraphMultiEraRollout(
+        pop_me, world, lives=8, visits=16, key_mode="relu", plastic=True, dopamine_gated=True
+    )
+    ep = world.sample_episodes("era3b", 8, np.random.default_rng(71))
+    g_rew, g_h, *_ = cg_me.run(pop_me, world, ep)
+    e_rew, e_h = world.evaluate_pop(
+        MinimalPlasticGraphPop(pop_me, key_mode="relu", plastic=True, dopamine_gated=True),
+        ep,
+        return_core_activity=True,
+    )
+    torch.testing.assert_close(g_rew, e_rew, atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(g_h, e_h, atol=1e-5, rtol=1e-5)

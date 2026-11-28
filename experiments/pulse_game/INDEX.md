@@ -1,11 +1,28 @@
 # Pulse game 代码导航
 
+[两地点数据集 v1](../../docs/two-site-v1.md)提供[数据构建与批读取](two_site_data.py)、[交互环境](two_site_env.py)、[现有控制器的训练和冻结评估](two_site_benchmark.py)及[只依赖 NumPy 的示例](two_site_example.py)。
+
 [发布版复现命令](README.md) · [研究证据](../../docs/pulse-game-evidence-2026-11-19.md) · [报告与汇总脚本](reporting/README.md) · [回归测试](tests/README.md)
 
-## 11 月 20 日的训练和复算
+## 11 月 27–28 日：同质可塑图与自主演化
 
 | 任务 | 代码 |
 |---|---|
+| 去形式化端口盲三因子演化、两地点纯奖励冷启动与连续 4 时代自主生长 | [模型、ES 与多时代演化](self_evolving_graph.py)、[12 项单元测试](tests/test_self_evolving_graph.py)、[证据说明](../../docs/evidence/self-evolving-v1/README.md) |
+| 消除外挂 GRU 的同质三因子 Delta 可塑图、WY 三角/CUDAGraph 加速与 GPU+CPU 异构扫描 | [同质图与训练评估](unified_plastic_graph.py)、[异构扫描调度](unified_plastic_sweep.py)、[12 项单元测试](tests/test_unified_plastic_graph.py)、[v1](../../docs/evidence/unified-plastic-v1/README.md) · [v2](../../docs/evidence/unified-plastic-v2/README.md) · [v3](../../docs/evidence/unified-plastic-v3/README.md) |
+
+## 11 月 20–21 日的训练和复算
+
+| 任务 | 代码 |
+|---|---|
+| 同一困难个体的训练为什么分岔，互换经历能否改变结果 | [旧轨迹重放](learning_fork_path.py)、[整段交换](learning_fork_swap.py)、[新前史与新后续](learning_fork_future.py)、[单批互换](learning_fork_single.py)、[报告](../../docs/learning-fork-2026-11-26.md) |
+| 定位哪次写入伤到旧地，验证两地能否共同习得 | [逐拍贡献](cross_write_ticks.py)、[冻结停写](cross_write_cut.py)、[规则翻转](cross_write_reversal.py)、[同状态分问训练](cross_write_practice.py)、[报告](../../docs/cross-write-2026-11-21.md) |
+| 分开感觉与收益的发生时刻和符号，再看回访 | [物理世界](receipt_order_world.py)、[五组续训](receipt_order_fit.py)、[一次回执的四格分叉](receipt_order_fork.py)、[单一先后训练](receipt_order_direction.py)、[报告](../../docs/receipt-order-2026-11-21.md) |
+| 回执时间不固定时自主保留地址、选时写入 | [原生训练](delayed_binding_native.py)、[原生和已学接口的行为](delayed_binding_eval.py)、[神经状态探针](delayed_binding_probe.py)、[每拍运行的控制器](delayed_binding_stream.py)、[控制器闭环评估](delayed_binding_stream_eval.py)、[报告](../../docs/delayed-binding-2026-11-21.md) |
+| 原生动作连接能否学会按地点选门，何种读写支持切回旧地 | [原生运动入边](motor_binding_native.py)、[感觉口动作读写](motor_binding_port.py)、[本体活动寻址](motor_binding_activity.py)、[报告](../../docs/motor-binding-2026-11-21.md) |
+| 等待和一个完整任务之后再学，回访 A、B 两地点 | [等待位置训练](running_start_fit.py)、[接续任务](running_start_eval.py)、[空转干预](running_start_idle.py)、[两地点游戏](running_start_sites.py)、[实收训练](running_start_sites_fit.py)、[回执归因教学](running_start_credit.py)、[结果](../../docs/running-start-2026-11-21.md) |
+| 等待时长与位置改变后，首笔记忆如何影响真实选门 | [等预算续训](wait_curriculum_fit.py)、[行为检验](wait_curriculum_eval.py)、[快权解码](wait_curriculum_memory.py)、[时间互换](wait_curriculum_transfer.py)、[观察前的状态互换](wait_curriculum_warm_start.py)、[报告](../../docs/wait-curriculum-2026-11-21.md) |
+| 训练查房地址，核验当前问题和早先事实的作用 | [模型](demand_recall_model.py)、[训练](demand_recall_fit.py)、[行为检验](demand_recall_eval.py)、[查询与矩阵互换](demand_recall_cross.py)、[报告](../../docs/demand-recall-2026-11-20.md) |
 | 双复查时核对较早事实、原生试探与实际动作 | [世界](double_visit_world.py)、[训练](double_visit_fit.py)、[直接询房定位](double_visit_localize.py)、[阶段报告](../../docs/double-visit-2026-11-20.md) |
 | 部署改道任务，复算旧图留出与副区中间房移植 | [世界](reroute_world.py)、[训练](reroute_fit.py)、[首次行动](reroute_eval.py)、[冻结旧图留出](reroute_novel.py)、[房间干预](reroute_midpoint.py)、[报告](../../docs/reroute-2026-11-20.md) |
 | 让主区利用克隆预测并行动 | [双门环境](fork_lesson_world.py)、[整体具身训练](fork_lesson_fit.py)、[冻结留出](fork_lesson_eval.py)、[内试探](fork_lesson_whatif.py)、[阶段报告](../../docs/fork-lesson-2026-11-20.md) |

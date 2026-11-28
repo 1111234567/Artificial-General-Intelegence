@@ -1,0 +1,2794 @@
+{
+  "format": "pulse-game-two-site-bonus-midpoint-v1",
+  "status": "passed",
+  "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+  "training_step": 192,
+  "counts": {
+    "controllers": 39,
+    "matched_groups": 13,
+    "measurements": {
+      "archive_checkpoint_sha256_verified": 13,
+      "compact_replay": 26
+    }
+  },
+  "pair_plan_sha256": "542736b782a61ffb9da2d8edfcbde25d29bd279e46e2e4850e18351594960191",
+  "archived_midpoint_sha256": "bd152b0b47329d7cb21b9516f2fb1725344fa67c0355c3c808e7ef459cca351c",
+  "implementation_sha256": {
+    "reward": "dcebc00235b48f3e6cbbb436bcdd7c9fe12a0be62efbe4b231283223b2cb38cc",
+    "pair_plan": "9c7e58851797bd8c7f845cdd869c0c316e7c2d3f88741750e17c3d3b091eb3de",
+    "rollout": "1449cac3c866e04903c59e70335d120964ff4a3498facd1626beb98d48ff16ff",
+    "initialization": "11ad4c79322f965e4c8db814796249e117ef7589ab34c72c7e97fcca4e872c21",
+    "order": "3ffc7445f961e897eb42b5a6c0c321b00ed8b5dc7b912602365e1f928380375e",
+    "original_trainer": "d3c3cb4f85bae09abe5b245ddf36b38785103aa42b9b21a44b3f9acebe908831",
+    "trainer": "ffe50241d47d2a8dc043b3ab7fd1225a36c7b093f6f742c281536e9984cd8dcd"
+  },
+  "panel": {
+    "split": "validation",
+    "snapshots": 852,
+    "lives": 852,
+    "families": 213,
+    "sample_sha256": "3b01a0c9d373783590832cbb105aa1c74cfae38d9adb0ef815a08eecb6888ccd",
+    "lived_visits_through_snapshot": 6276,
+    "replay_batching": "compact"
+  },
+  "protocol": "Each checkpoint replays the original validation choices under its own policy through the first changed receipt. Two independent site probes use copies of that post-receipt state, on the registered snapshots with opposite correct doors.",
+  "paths": {
+    "fresh-733-37927801-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 733,
+      "shuffle_seed": 37927801,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "da338c3b53d45be9e510e912b6c0838c7ac219082e46e2f79f3d6ecc84c5cb6f",
+        "head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "c454867242c1e48f292ab703436c6df8e7949466b1d5210be3efebec917e0bb2",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-733.pt",
+        "frozen_body_sha256": "7f8dab5b8e123cfba2fefe243be74af969e8a4fa15cbb3df4ddb147aae197288",
+        "frozen_inherited_sha256": "b1f5c4fdc14c538ff3060d146e012270973e260881ff1cf95b56f241b72be3bd",
+        "initial_head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277",
+        "head_seed": 37927901,
+        "trainable_at_birth_sha256": "036603a025e8ec78c8a8060e6d68d859cb4cc9f564449dad10512ff59c9357ba"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-733-37927801-joint_bonus/step192.pt",
+        "sha256": "153fb98fee7d372fd27d9224d541545c4797c9cd705fe46183d0a1422915866c",
+        "head_sha256": "21f8980de7554abafc0d43cca4e72f9f9ac23800b4ca96de5d47afe05c65ce74"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "784c37b5e8410a594b3afae796bbf976986d20ea48e79a482c448941fe98257b"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5792,
+          "new_only": 6114,
+          "old_only": 6027,
+          "both_correct": 6643
+        },
+        "bonus_count": 6643,
+        "bonus_sum": 6643.0,
+        "outer_reward_sum": 18253.0,
+        "physical_reward_sum": 11610,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5662231676000664,
+        "old_site_expected": 0.4335175617204481,
+        "both_sites_expected": 0.12802901308086675
+      }
+    },
+    "fresh-733-37927801-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 733,
+      "shuffle_seed": 37927801,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "a1dc4cf8e8fe119816133e1f2deb6074848b10e7a675b7733e7a665024e7aaed",
+        "head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "c454867242c1e48f292ab703436c6df8e7949466b1d5210be3efebec917e0bb2",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-733.pt",
+        "frozen_body_sha256": "7f8dab5b8e123cfba2fefe243be74af969e8a4fa15cbb3df4ddb147aae197288",
+        "frozen_inherited_sha256": "b1f5c4fdc14c538ff3060d146e012270973e260881ff1cf95b56f241b72be3bd",
+        "initial_head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277",
+        "head_seed": 37927901,
+        "trainable_at_birth_sha256": "036603a025e8ec78c8a8060e6d68d859cb4cc9f564449dad10512ff59c9357ba"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-733-37927801-linear_bonus/step192.pt",
+        "sha256": "66552f0d66c4cced6c4283b730c80e522a34f36bf4d25317ec89a3cad29acc56",
+        "head_sha256": "4a8659c0f874c7db105b33abf23e4730cfc5e41cbb56266ca8f9dd9b4d59d944"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "ad49a34ca5fbcd5dc5ae276212c5923d8519bbef6e7e62de83fb55a89376f7cc"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5726,
+          "new_only": 6081,
+          "old_only": 6030,
+          "both_correct": 6739
+        },
+        "bonus_count": 18850,
+        "bonus_sum": 12794.5,
+        "outer_reward_sum": 25258.5,
+        "physical_reward_sum": 12464,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5713226686340009,
+        "old_site_expected": 0.42815849391804756,
+        "both_sites_expected": 0.08649288990713565
+      }
+    },
+    "fresh-733-37927801-per_visit": {
+      "cohort": "fresh",
+      "birth": 733,
+      "shuffle_seed": 37927801,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "03d9f75f34779762dd4df737305f52c3d96e5da48961ba794df248193b9d0cad",
+        "head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "c454867242c1e48f292ab703436c6df8e7949466b1d5210be3efebec917e0bb2",
+        "frozen_body_sha256": "7f8dab5b8e123cfba2fefe243be74af969e8a4fa15cbb3df4ddb147aae197288",
+        "frozen_inherited_sha256": "b1f5c4fdc14c538ff3060d146e012270973e260881ff1cf95b56f241b72be3bd",
+        "initial_head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/fresh/733-native/step192.pt",
+        "sha256": "22a464af4c60431c646906f23635ac3254cfd008b8fd6f610dadfb854f48940c",
+        "head_sha256": "9bcbf65e2ad3daf77db76782113465a3958c580a35425459c5a7aafb80b0679d"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "lives_by_scenario": {
+          "reversal_stale": 6272,
+          "reversal_truthful": 5632,
+          "stable_fixed_misleading": 6912,
+          "stable_truthful": 5760
+        },
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.3637266702842877,
+        "old_site_expected": 0.6349604656141549,
+        "both_sites_expected": 0.12645687302383224
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "fresh-733-37927802-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 733,
+      "shuffle_seed": 37927802,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "444cd7e760470196c6047f5a7472fcedc0aba929b77bb77ecb0837e07b2c411c",
+        "head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "c454867242c1e48f292ab703436c6df8e7949466b1d5210be3efebec917e0bb2",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-733.pt",
+        "frozen_body_sha256": "7f8dab5b8e123cfba2fefe243be74af969e8a4fa15cbb3df4ddb147aae197288",
+        "frozen_inherited_sha256": "b1f5c4fdc14c538ff3060d146e012270973e260881ff1cf95b56f241b72be3bd",
+        "initial_head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277",
+        "head_seed": 37927901,
+        "trainable_at_birth_sha256": "036603a025e8ec78c8a8060e6d68d859cb4cc9f564449dad10512ff59c9357ba"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-733-37927802-joint_bonus/step192.pt",
+        "sha256": "d0db01c2dbc1da8401b0dc4aa42ba19409ceac06ce8a1bc4e53525671654eb55",
+        "head_sha256": "b13931e0e174c963988a6529edcbb55e0886f57dd688abd2c7b76816d715dbb6"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "2d3d40df168f4b548a7a4a25355d7888fc5290513b36a107af27aa8a79696d74"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 6004,
+          "new_only": 6123,
+          "old_only": 6078,
+          "both_correct": 6371
+        },
+        "bonus_count": 6371,
+        "bonus_sum": 6371.0,
+        "outer_reward_sum": 10863.0,
+        "physical_reward_sum": 4492,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.4903031985314799,
+        "old_site_expected": 0.5098092286222278,
+        "both_sites_expected": 0.1761426654876048
+      }
+    },
+    "fresh-733-37927802-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 733,
+      "shuffle_seed": 37927802,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "f553ca823e20e700c3616350f5b9195c4d5dc28ab6d9aee8e8cda1f686596300",
+        "head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "c454867242c1e48f292ab703436c6df8e7949466b1d5210be3efebec917e0bb2",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-733.pt",
+        "frozen_body_sha256": "7f8dab5b8e123cfba2fefe243be74af969e8a4fa15cbb3df4ddb147aae197288",
+        "frozen_inherited_sha256": "b1f5c4fdc14c538ff3060d146e012270973e260881ff1cf95b56f241b72be3bd",
+        "initial_head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277",
+        "head_seed": 37927901,
+        "trainable_at_birth_sha256": "036603a025e8ec78c8a8060e6d68d859cb4cc9f564449dad10512ff59c9357ba"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-733-37927802-linear_bonus/step192.pt",
+        "sha256": "2be2576d0314e39a0e810303ad34f26750627c9c57c5afffd224c69f94574323",
+        "head_sha256": "e0e2fb787a9669cc25d70ae0bcf49f5e9f442aeb8c4626bc6b444511c76a1e60"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "a2126217a197678d7b28fd845ea9a2006c83951f617132729a357fb89d0f2960"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5938,
+          "new_only": 6136,
+          "old_only": 6069,
+          "both_correct": 6433
+        },
+        "bonus_count": 18638,
+        "bonus_sum": 12535.5,
+        "outer_reward_sum": 18955.5,
+        "physical_reward_sum": 6420,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.39104485598353433,
+        "old_site_expected": 0.6086364024506768,
+        "both_sites_expected": 0.14168961585921283
+      }
+    },
+    "fresh-733-37927802-per_visit": {
+      "cohort": "fresh",
+      "birth": 733,
+      "shuffle_seed": 37927802,
+      "objective": "per_visit",
+      "reused_native": false,
+      "initial_checkpoint": {
+        "sha256": "d2fbe86099e33a93710fae745b3ae55b9750fede9acb7de30f93941b1996df0a",
+        "head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "c454867242c1e48f292ab703436c6df8e7949466b1d5210be3efebec917e0bb2",
+        "frozen_body_sha256": "7f8dab5b8e123cfba2fefe243be74af969e8a4fa15cbb3df4ddb147aae197288",
+        "frozen_inherited_sha256": "b1f5c4fdc14c538ff3060d146e012270973e260881ff1cf95b56f241b72be3bd",
+        "initial_head_sha256": "03f42347b0f36d8826c33eec29a85c08451f2f6643c57cb606a5d1aa9987f277",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-733.pt",
+        "head_seed": 37927901,
+        "trainable_at_birth_sha256": "036603a025e8ec78c8a8060e6d68d859cb4cc9f564449dad10512ff59c9357ba"
+      },
+      "checkpoint": {
+        "path": "data/two-site-pair-credit-v1/fresh-733-37927802-per_visit/step192.pt",
+        "sha256": "2b0ce294b48d533a3f389b82dddc2e22658596c1fa27b59ac8a5205311455d4b",
+        "head_sha256": "701c4ba87fe9affea0c58e5c1e58264378d88aa34c4fe09c272c6d86dee84186"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "d65efc46cbe47bbd5a9789d25ef41e335dce1f6d38efbe09f4e418b98d5df03b"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "lives_by_scenario": {
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040,
+          "stable_truthful": 6016
+        },
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.4168055916528607,
+        "old_site_expected": 0.5831900557389421,
+        "both_sites_expected": 0.13950449054592898
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "fresh-734-37927801-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 734,
+      "shuffle_seed": 37927801,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "612cc9f042a22c72f8ca47fd8c8e3a34eaaa1921b9a0e7f6ae6296dbc6b16c30",
+        "head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "35471cafcce24f4e60a9ed9a2475b0c6216e629b258ac7dee090dbc5a030e2c4",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-734.pt",
+        "frozen_body_sha256": "f0dfefa8fff9a9254efcb2e64a4e6bf82fd31fb89c314d2fbf94e46b6af10d70",
+        "frozen_inherited_sha256": "310fda356c14c967268f7366330b99ffa526e77aac1553401189317f4e7dd763",
+        "initial_head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad",
+        "head_seed": 37927902,
+        "trainable_at_birth_sha256": "7408777f26fe78ff66b8a5b9b63f473fd1c5591328eed2ba04854f927e630bfb"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-734-37927801-joint_bonus/step192.pt",
+        "sha256": "76e7a7a6cd536788a213010cf44d7aa33a544981971958a891944bcd3406c4ed",
+        "head_sha256": "6b5b52e2356e6c8079014b0106f50d037c2ad1ad573087404804004d5e6de8c4"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "cdbd37cb0e0e027137bd84f393e3ee1b6c1768bd992ea5f2b6659679a402b0a0"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5621,
+          "new_only": 6016,
+          "old_only": 6354,
+          "both_correct": 6585
+        },
+        "bonus_count": 6585,
+        "bonus_sum": 6585.0,
+        "outer_reward_sum": 20095.0,
+        "physical_reward_sum": 13510,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.08478412615952952,
+        "old_site_expected": 0.916184854717759,
+        "both_sites_expected": 0.04701736933421103
+      }
+    },
+    "fresh-734-37927801-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 734,
+      "shuffle_seed": 37927801,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "4f7f0589ee820d99ec41b1c92aca9d55256dcd6be038f86f44b6a7422e7002cb",
+        "head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "35471cafcce24f4e60a9ed9a2475b0c6216e629b258ac7dee090dbc5a030e2c4",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-734.pt",
+        "frozen_body_sha256": "f0dfefa8fff9a9254efcb2e64a4e6bf82fd31fb89c314d2fbf94e46b6af10d70",
+        "frozen_inherited_sha256": "310fda356c14c967268f7366330b99ffa526e77aac1553401189317f4e7dd763",
+        "initial_head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad",
+        "head_seed": 37927902,
+        "trainable_at_birth_sha256": "7408777f26fe78ff66b8a5b9b63f473fd1c5591328eed2ba04854f927e630bfb"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-734-37927801-linear_bonus/step192.pt",
+        "sha256": "9b6cc17b6fba92de470adc1256fa172c1941693f9654cc6aea77a5cab35aecd5",
+        "head_sha256": "4f54d1e733eef82f636d543d602c8efa9ebafcf6004eaff8e1cebe440f545a8e"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "0697bef7fed0f089a4ca8fdd600ee3039576ce73602895a8c6894f0cbb97d5a3"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5566,
+          "new_only": 6000,
+          "old_only": 6392,
+          "both_correct": 6618
+        },
+        "bonus_count": 19010,
+        "bonus_sum": 12814.0,
+        "outer_reward_sum": 25892.0,
+        "physical_reward_sum": 13078,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.14668539562153285,
+        "old_site_expected": 0.8544799133767964,
+        "both_sites_expected": 0.08480345734975524
+      }
+    },
+    "fresh-734-37927801-per_visit": {
+      "cohort": "fresh",
+      "birth": 734,
+      "shuffle_seed": 37927801,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "56da65d1b9ae92937c6fe3bbd4e56c0c1a46586d34d0bbab7b493d1b64fbbdb5",
+        "head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "35471cafcce24f4e60a9ed9a2475b0c6216e629b258ac7dee090dbc5a030e2c4",
+        "frozen_body_sha256": "f0dfefa8fff9a9254efcb2e64a4e6bf82fd31fb89c314d2fbf94e46b6af10d70",
+        "frozen_inherited_sha256": "310fda356c14c967268f7366330b99ffa526e77aac1553401189317f4e7dd763",
+        "initial_head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/fresh/734-native/step192.pt",
+        "sha256": "ac88e91dc830d883c02566131b5108d9a65100d403fd5ebf5cd41fdb7ae46494",
+        "head_sha256": "871fe816893e1dfeb7825fd3dff40980dc55bec1b0938af82f55cdd0328bd632"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "lives_by_scenario": {
+          "reversal_stale": 6272,
+          "reversal_truthful": 5632,
+          "stable_fixed_misleading": 6912,
+          "stable_truthful": 5760
+        },
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.16031934766912123,
+        "old_site_expected": 0.8402914876083323,
+        "both_sites_expected": 0.07853559598254538
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "fresh-734-37927802-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 734,
+      "shuffle_seed": 37927802,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "756a296c2816bc4acda8bf97d9681dfb2f92e4cdade609cc6ccfd9c191ba486b",
+        "head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "35471cafcce24f4e60a9ed9a2475b0c6216e629b258ac7dee090dbc5a030e2c4",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-734.pt",
+        "frozen_body_sha256": "f0dfefa8fff9a9254efcb2e64a4e6bf82fd31fb89c314d2fbf94e46b6af10d70",
+        "frozen_inherited_sha256": "310fda356c14c967268f7366330b99ffa526e77aac1553401189317f4e7dd763",
+        "initial_head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad",
+        "head_seed": 37927902,
+        "trainable_at_birth_sha256": "7408777f26fe78ff66b8a5b9b63f473fd1c5591328eed2ba04854f927e630bfb"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-734-37927802-joint_bonus/step192.pt",
+        "sha256": "823a21538df8034c96d24a95b4283019fe77c28089ed9520a3792e325dfd31bb",
+        "head_sha256": "6bdcd071f5573289cd55529550d2aea9625b9eb4c19129d2e4764cf3fadb3384"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "21d71eab394f3230cf25a070a55578c608ca083bef9fc59b8ada22ce40ff8408"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5690,
+          "new_only": 5898,
+          "old_only": 6299,
+          "both_correct": 6689
+        },
+        "bonus_count": 6689,
+        "bonus_sum": 6689.0,
+        "outer_reward_sum": 20011.0,
+        "physical_reward_sum": 13322,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.11161745098603129,
+        "old_site_expected": 0.8891015491774087,
+        "both_sites_expected": 0.05890925653907907
+      }
+    },
+    "fresh-734-37927802-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 734,
+      "shuffle_seed": 37927802,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "7966d99c0bcb57303c8d85dcfbfd26cdbbe2835c3ac7c6f9d7c559705f8a360e",
+        "head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "35471cafcce24f4e60a9ed9a2475b0c6216e629b258ac7dee090dbc5a030e2c4",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-734.pt",
+        "frozen_body_sha256": "f0dfefa8fff9a9254efcb2e64a4e6bf82fd31fb89c314d2fbf94e46b6af10d70",
+        "frozen_inherited_sha256": "310fda356c14c967268f7366330b99ffa526e77aac1553401189317f4e7dd763",
+        "initial_head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad",
+        "head_seed": 37927902,
+        "trainable_at_birth_sha256": "7408777f26fe78ff66b8a5b9b63f473fd1c5591328eed2ba04854f927e630bfb"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-734-37927802-linear_bonus/step192.pt",
+        "sha256": "ce835bb1b98c4647a78874768135d79a7f721bd260f93cb61c25c81d99b1fae9",
+        "head_sha256": "baf094961ba642e3df8db75573bb77204a68f84caab75714e1bde41fb8a29046"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "c32fd8799497a4a8bbd19d75d342b4cc902d2f2b08abe33bccd2c0c8fceac0b8"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5399,
+          "new_only": 5706,
+          "old_only": 6533,
+          "both_correct": 6938
+        },
+        "bonus_count": 19177,
+        "bonus_sum": 13057.5,
+        "outer_reward_sum": 31993.5,
+        "physical_reward_sum": 18936,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.07199567838182822,
+        "old_site_expected": 0.9292046997014066,
+        "both_sites_expected": 0.041612029650594004
+      }
+    },
+    "fresh-734-37927802-per_visit": {
+      "cohort": "fresh",
+      "birth": 734,
+      "shuffle_seed": 37927802,
+      "objective": "per_visit",
+      "reused_native": false,
+      "initial_checkpoint": {
+        "sha256": "486ef082dde8b06b2b892681949656898bb5c1c801cce79f425971c15cb2cef3",
+        "head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "35471cafcce24f4e60a9ed9a2475b0c6216e629b258ac7dee090dbc5a030e2c4",
+        "frozen_body_sha256": "f0dfefa8fff9a9254efcb2e64a4e6bf82fd31fb89c314d2fbf94e46b6af10d70",
+        "frozen_inherited_sha256": "310fda356c14c967268f7366330b99ffa526e77aac1553401189317f4e7dd763",
+        "initial_head_sha256": "7d7a44d0e53c3178d64b284f08760df101f3de5ef01bd65d053f0275987620ad",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-734.pt",
+        "head_seed": 37927902,
+        "trainable_at_birth_sha256": "7408777f26fe78ff66b8a5b9b63f473fd1c5591328eed2ba04854f927e630bfb"
+      },
+      "checkpoint": {
+        "path": "data/two-site-pair-credit-v1/fresh-734-37927802-per_visit/step192.pt",
+        "sha256": "5ec2652b9c3f4d119c9bf5139f4359c0868ac153d18824fb443beae55ac39b29",
+        "head_sha256": "fa264cfed9c8e68efb3345f12e21901f6af9b8edfa3c0aab283824d1f51242fc"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "d32b15545b87b889e659347d0138ebb6d062728d355aa1d29657ce1c3dea7de5"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "lives_by_scenario": {
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040,
+          "stable_truthful": 6016
+        },
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.22510209760930336,
+        "old_site_expected": 0.7754086849362778,
+        "both_sites_expected": 0.14196651834027707
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "fresh-735-37927801-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 735,
+      "shuffle_seed": 37927801,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "af5d8a3094dc90c03e2f3fe988eac56c80ec97cfc50db3e18f8d9609439d315f",
+        "head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "acae857a20b7f845bf69ab53a61709c085dde110ccefb834597965a056493891",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-735.pt",
+        "frozen_body_sha256": "bf0bcc58e82fb725fd860ac505748ecdf47189b94ebce6869603b544398e8965",
+        "frozen_inherited_sha256": "2f0491b50ec6bceb6fd7bdf8fa10d84dec3f5c13f93bd09c3304e14a4fb2d716",
+        "initial_head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005",
+        "head_seed": 37927903,
+        "trainable_at_birth_sha256": "aae5bcc8f50e93627741163b9f078feee98f6260ddb813fed66d9c6f90b079f0"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-735-37927801-joint_bonus/step192.pt",
+        "sha256": "259a0bb4d809acfcc9e59279aed45f87f1b2fea3ca8ca1b0521bd7990f12a116",
+        "head_sha256": "7915a548fc4a97fe0347972696f8d60fedacc942b4f2e5a34ae22df4bc554f68"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "28685d25980e984b03cd6810789de63268572493682859ec9a0f8fc166f5e6ef"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 4684,
+          "new_only": 5105,
+          "old_only": 6356,
+          "both_correct": 8431
+        },
+        "bonus_count": 8431,
+        "bonus_sum": 8431.0,
+        "outer_reward_sum": 51135.0,
+        "physical_reward_sum": 42704,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.16253681566824543,
+        "old_site_expected": 0.8383718886357479,
+        "both_sites_expected": 0.05976221224786136
+      }
+    },
+    "fresh-735-37927801-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 735,
+      "shuffle_seed": 37927801,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "82e7f807af6989610492e91516486eb885dfe8afefd4dd632b311512146ba105",
+        "head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "acae857a20b7f845bf69ab53a61709c085dde110ccefb834597965a056493891",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-735.pt",
+        "frozen_body_sha256": "bf0bcc58e82fb725fd860ac505748ecdf47189b94ebce6869603b544398e8965",
+        "frozen_inherited_sha256": "2f0491b50ec6bceb6fd7bdf8fa10d84dec3f5c13f93bd09c3304e14a4fb2d716",
+        "initial_head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005",
+        "head_seed": 37927903,
+        "trainable_at_birth_sha256": "aae5bcc8f50e93627741163b9f078feee98f6260ddb813fed66d9c6f90b079f0"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-735-37927801-linear_bonus/step192.pt",
+        "sha256": "8c9a4825bec4d3d13683df28909925d713a7ea21f140a9b41663793c5e5c2df9",
+        "head_sha256": "7876bf57a672c02e4db5817f3b8b3468294f1b8d114b7028bd2fbac553f1ca26"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "677d643f1dc7a942e09c2d85e774ad7e375d9888a1bb65a01fc1bd491f44bd00"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 4913,
+          "new_only": 5718,
+          "old_only": 5617,
+          "both_correct": 8328
+        },
+        "bonus_count": 19663,
+        "bonus_sum": 13995.5,
+        "outer_reward_sum": 55797.5,
+        "physical_reward_sum": 41802,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.514270414908727,
+        "old_site_expected": 0.486851021761913,
+        "both_sites_expected": 0.021931723958957216
+      }
+    },
+    "fresh-735-37927801-per_visit": {
+      "cohort": "fresh",
+      "birth": 735,
+      "shuffle_seed": 37927801,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "5cf3c722abc480691ce14757f884a8d896b1b1e2451e3679f433f7870de78dc9",
+        "head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "acae857a20b7f845bf69ab53a61709c085dde110ccefb834597965a056493891",
+        "frozen_body_sha256": "bf0bcc58e82fb725fd860ac505748ecdf47189b94ebce6869603b544398e8965",
+        "frozen_inherited_sha256": "2f0491b50ec6bceb6fd7bdf8fa10d84dec3f5c13f93bd09c3304e14a4fb2d716",
+        "initial_head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/fresh/735-native/step192.pt",
+        "sha256": "e53523b7a3b871fc9d81783ddb2745013f7fcaeb31b636408dfb9af85e8b3a18",
+        "head_sha256": "752b785a57f3875b6711fc46911a5096dddd439cbd9706a77085d3f966d79110"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "lives_by_scenario": {
+          "reversal_stale": 6272,
+          "reversal_truthful": 5632,
+          "stable_fixed_misleading": 6912,
+          "stable_truthful": 5760
+        },
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.4800914622528452,
+        "old_site_expected": 0.5205049469959875,
+        "both_sites_expected": 0.01980128770929256
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "fresh-735-37927802-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 735,
+      "shuffle_seed": 37927802,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "894049c6aed537257581e041ea63266a5261598dfc238ee63047e6f160bafc7d",
+        "head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "acae857a20b7f845bf69ab53a61709c085dde110ccefb834597965a056493891",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-735.pt",
+        "frozen_body_sha256": "bf0bcc58e82fb725fd860ac505748ecdf47189b94ebce6869603b544398e8965",
+        "frozen_inherited_sha256": "2f0491b50ec6bceb6fd7bdf8fa10d84dec3f5c13f93bd09c3304e14a4fb2d716",
+        "initial_head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005",
+        "head_seed": 37927903,
+        "trainable_at_birth_sha256": "aae5bcc8f50e93627741163b9f078feee98f6260ddb813fed66d9c6f90b079f0"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-735-37927802-joint_bonus/step192.pt",
+        "sha256": "f3616beac0b5ea5f6e4154de8e7827cfc85650df1635a172e7b8dbba23d39784",
+        "head_sha256": "40115056c024baf8dec781facf1545a2a77f4ce97240c08a947651a8c4362684"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "93b445cb71713871c01b1e745a9e042888893d8adec9f4096d4bbf558d61185e"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 4878,
+          "new_only": 5327,
+          "old_only": 6260,
+          "both_correct": 8111
+        },
+        "bonus_count": 8111,
+        "bonus_sum": 8111.0,
+        "outer_reward_sum": 45665.0,
+        "physical_reward_sum": 37554,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.20661678860513744,
+        "old_site_expected": 0.7946872732850672,
+        "both_sites_expected": 0.043489683876859794
+      }
+    },
+    "fresh-735-37927802-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 735,
+      "shuffle_seed": 37927802,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "1e9d04f2c4170e0ee2549be7784a1018f4f4c1d565828d41615835c06a06b1ea",
+        "head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "acae857a20b7f845bf69ab53a61709c085dde110ccefb834597965a056493891",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-735.pt",
+        "frozen_body_sha256": "bf0bcc58e82fb725fd860ac505748ecdf47189b94ebce6869603b544398e8965",
+        "frozen_inherited_sha256": "2f0491b50ec6bceb6fd7bdf8fa10d84dec3f5c13f93bd09c3304e14a4fb2d716",
+        "initial_head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005",
+        "head_seed": 37927903,
+        "trainable_at_birth_sha256": "aae5bcc8f50e93627741163b9f078feee98f6260ddb813fed66d9c6f90b079f0"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-735-37927802-linear_bonus/step192.pt",
+        "sha256": "7ec0c6a07b13cb417ad0ccb40b57ab0f4b376606010bdc2e39ca1f43ab267077",
+        "head_sha256": "41a347c510fa57efa5499f4523463d64014908a30ad343f4bbe14dd38c8c0996"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "a45c80bf827edec4141c11a126bcfa43fc8626dea8e8ceace7d575d2fc454f2f"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 4681,
+          "new_only": 5271,
+          "old_only": 6336,
+          "both_correct": 8288
+        },
+        "bonus_count": 19895,
+        "bonus_sum": 14091.5,
+        "outer_reward_sum": 54987.5,
+        "physical_reward_sum": 40896,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.30880007971626894,
+        "old_site_expected": 0.6932652870431317,
+        "both_sites_expected": 0.0631727296252067
+      }
+    },
+    "fresh-735-37927802-per_visit": {
+      "cohort": "fresh",
+      "birth": 735,
+      "shuffle_seed": 37927802,
+      "objective": "per_visit",
+      "reused_native": false,
+      "initial_checkpoint": {
+        "sha256": "dae457b748ecf0babbb5c6d4adc7105258316b867ce4848b4c4482c36d987cb1",
+        "head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "acae857a20b7f845bf69ab53a61709c085dde110ccefb834597965a056493891",
+        "frozen_body_sha256": "bf0bcc58e82fb725fd860ac505748ecdf47189b94ebce6869603b544398e8965",
+        "frozen_inherited_sha256": "2f0491b50ec6bceb6fd7bdf8fa10d84dec3f5c13f93bd09c3304e14a4fb2d716",
+        "initial_head_sha256": "269c40221926f3e1b80ae34be4171a07089873c8f42d41dc8e95ab8d9571e005",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-735.pt",
+        "head_seed": 37927903,
+        "trainable_at_birth_sha256": "aae5bcc8f50e93627741163b9f078feee98f6260ddb813fed66d9c6f90b079f0"
+      },
+      "checkpoint": {
+        "path": "data/two-site-pair-credit-v1/fresh-735-37927802-per_visit/step192.pt",
+        "sha256": "295119097ae0d33644ed730dd2474a58df47a53f3d4ef40f9e776c83261e1355",
+        "head_sha256": "bd80b0330b6bb0e30b6bcf00366618978ac4d6a9b195cd44540bf0b3b8dcdd44"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "7773d32af11353d510f87b64f54415bd5fa2bd86dc8ffbee87becfa5734a6183"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "lives_by_scenario": {
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040,
+          "stable_truthful": 6016
+        },
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.24337935861544557,
+        "old_site_expected": 0.7570184009784899,
+        "both_sites_expected": 0.03764278131200225
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "fresh-736-37927801-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 736,
+      "shuffle_seed": 37927801,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "f3e75d57aae2ddc5f39ec34b0bb7c47484edbd27e337bca857fa09059ec3c663",
+        "head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac",
+        "head_seed": 37927904,
+        "trainable_at_birth_sha256": "c702949628f6efbee34a36d725e266b1144d5eaa73062161d97ef2f5725e61d8"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-736-37927801-joint_bonus/step192.pt",
+        "sha256": "e0a1709723eb1d362c9929dc91f0baf290adb654bf7ac74ab081e354842d90fc",
+        "head_sha256": "ac9dfdd4c1346f2ed5bbbcb2e80d4560d9924061d6bd32f70848b9c63b7660ed"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "2513337c5a1e255af1cf93e39fef6da573eebb51d51c38277ada09592507a6bd"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 6194,
+          "new_only": 6040,
+          "old_only": 6198,
+          "both_correct": 6144
+        },
+        "bonus_count": 6144,
+        "bonus_sum": 6144.0,
+        "outer_reward_sum": 5484.0,
+        "physical_reward_sum": -660,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.49993063569560703,
+        "old_site_expected": 0.5000571751218588,
+        "both_sites_expected": 8.240332342827424e-05
+      }
+    },
+    "fresh-736-37927801-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 736,
+      "shuffle_seed": 37927801,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "0dd1dd59fe254ab00ba509aa2fca21b8d6b2a9ca868d7779767717a8b38896a8",
+        "head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac",
+        "head_seed": 37927904,
+        "trainable_at_birth_sha256": "c702949628f6efbee34a36d725e266b1144d5eaa73062161d97ef2f5725e61d8"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-736-37927801-linear_bonus/step192.pt",
+        "sha256": "b4123a045bbe7a9ab83144771f571e6ee09b26d1125efc94220a9e863fc12ba1",
+        "head_sha256": "b012e3befa3a367ff1a06856a6576271fb1a1f6150d944638cf82fb01ce598ef"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "4aca4bf44f847e5c8db1a2aba8263abcc44d1ffc9ab442f0f0790eee0ac4e833"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 6194,
+          "new_only": 6040,
+          "old_only": 6198,
+          "both_correct": 6144
+        },
+        "bonus_count": 18382,
+        "bonus_sum": 12263.0,
+        "outer_reward_sum": 11611.0,
+        "physical_reward_sum": -652,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.49995881465819003,
+        "old_site_expected": 0.5000343246993822,
+        "both_sites_expected": 5.0739315495268836e-05
+      }
+    },
+    "fresh-736-37927801-per_visit": {
+      "cohort": "fresh",
+      "birth": 736,
+      "shuffle_seed": 37927801,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "683d2c354a58c283df55fcf282a7a2502c5a4dbc45dd5057e2b1f76e33d99f0b",
+        "head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/fresh/736-native/step192.pt",
+        "sha256": "5b7a1f5f676d147770a1e009d7ace8caf301c13b089b488ac0cf9589ea1b8dd3",
+        "head_sha256": "41c1adcee712303b120186b8401efea97d019275b9ee5b37e9cbbaefbdb1939d"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "lives_by_scenario": {
+          "reversal_stale": 6272,
+          "reversal_truthful": 5632,
+          "stable_fixed_misleading": 6912,
+          "stable_truthful": 5760
+        },
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.4999544153246407,
+        "old_site_expected": 0.5000378903101556,
+        "both_sites_expected": 5.599941775420596e-05
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "fresh-736-37927802-joint_bonus": {
+      "cohort": "fresh",
+      "birth": 736,
+      "shuffle_seed": 37927802,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "c7d09859e521330a9714c326c252b9361a0d08ef82a469f4ab513c2820bc9bc6",
+        "head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac",
+        "head_seed": 37927904,
+        "trainable_at_birth_sha256": "c702949628f6efbee34a36d725e266b1144d5eaa73062161d97ef2f5725e61d8"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-736-37927802-joint_bonus/step192.pt",
+        "sha256": "7496f6192f3ac59d8d8e304aed306cca53db595670f255c3b4ad56e3363af16d",
+        "head_sha256": "b3737d4f3d1161f98f55058a90529d1e1e5815899250d96ec57da1e9620c1487"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "cd29eac3af90d07fc994fac779406262af73e57fee797c42861de665c8c87b97"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 6209,
+          "new_only": 6070,
+          "old_only": 6111,
+          "both_correct": 6186
+        },
+        "bonus_count": 6186,
+        "bonus_sum": 6186.0,
+        "outer_reward_sum": 6564.0,
+        "physical_reward_sum": 378,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.49989829234246363,
+        "old_site_expected": 0.5000542317078484,
+        "both_sites_expected": 0.0001266038658657651
+      }
+    },
+    "fresh-736-37927802-linear_bonus": {
+      "cohort": "fresh",
+      "birth": 736,
+      "shuffle_seed": 37927802,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "b9a85f9fd74f36b15fef313dcf2e4f175aa599f9bca19b5e97ab697aaad6d765",
+        "head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac",
+        "head_seed": 37927904,
+        "trainable_at_birth_sha256": "c702949628f6efbee34a36d725e266b1144d5eaa73062161d97ef2f5725e61d8"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/fresh-736-37927802-linear_bonus/step192.pt",
+        "sha256": "6e88b3b1cfed085ff726b2d34e4a7d5355c32c4d94f0524f366b75e4a75afe80",
+        "head_sha256": "d5f55fc20df3d593bf71c8d96b27aa97e4b432e41ff5cc33277fc150c42a264e"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "b7c6d2c5f3062e8001082788ad3cbb7b57ecfef6694e2e16d18a2a699b9f09b4"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 6212,
+          "new_only": 6070,
+          "old_only": 6107,
+          "both_correct": 6187
+        },
+        "bonus_count": 18364,
+        "bonus_sum": 12275.5,
+        "outer_reward_sum": 12603.5,
+        "physical_reward_sum": 328,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.4986473469261281,
+        "old_site_expected": 0.5010750625242539,
+        "both_sites_expected": 0.0015732960103640226
+      }
+    },
+    "fresh-736-37927802-per_visit": {
+      "cohort": "fresh",
+      "birth": 736,
+      "shuffle_seed": 37927802,
+      "objective": "per_visit",
+      "reused_native": false,
+      "initial_checkpoint": {
+        "sha256": "a53d0566269d147d33172380f24b120a8aad8e6fd0f99f34ee091640df923d5e",
+        "head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "fresh-sensory-head-on-frozen-inherited-body",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "7dddba1dfb27e081e3ec979c6e555e960a140082f88d582a840269725366f8ac",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "head_seed": 37927904,
+        "trainable_at_birth_sha256": "c702949628f6efbee34a36d725e266b1144d5eaa73062161d97ef2f5725e61d8"
+      },
+      "checkpoint": {
+        "path": "data/two-site-pair-credit-v1/fresh-736-37927802-per_visit/step192.pt",
+        "sha256": "ead7d78ef289031cfe944a040bb9aca4df16928d772970807d960d904a4350c2",
+        "head_sha256": "846141280e8ed37cb080882f55cfe0f1a7d4d8715a883e0af2424328036cfae1"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "936a388632c57d9b22fda8ca821adf306ae751300ba3769ca9912e52d90e9688"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "lives_by_scenario": {
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040,
+          "stable_truthful": 6016
+        },
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.48774631286661463,
+        "old_site_expected": 0.5006329268298706,
+        "both_sites_expected": 0.11272761815651056
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "warm-731-37927801-joint_bonus": {
+      "cohort": "warm",
+      "birth": 731,
+      "shuffle_seed": 37927801,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "ed8bfb2de4750a67fb7489fe44136a32119a37059d966f42ad88a19d4fa736ec",
+        "head_sha256": "54aa6863c335d854f0d69cd5dbb0265d14e3f4d49331097e744e8911468f2c50"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "26805320a39b4935ee9bbd1359fa5d1dd88864dd04567c3cffd85bda1fbf61b6",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-731.pt",
+        "frozen_body_sha256": "5eaa63853fc6ca9f2cbd53889f582d64c8aaea10f167ec1482fbe866ecdf537c",
+        "frozen_inherited_sha256": "a54ec34f2397205379c12af8a9eed8ca4b506a20dc047470bea57bc7ceff307d",
+        "initial_head_sha256": "54aa6863c335d854f0d69cd5dbb0265d14e3f4d49331097e744e8911468f2c50"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-731-37927801-joint_bonus/step192.pt",
+        "sha256": "d0a825572858249c1c4b81bc299978d4489ecb6ddd61a4df7b6d06ae91c5f643",
+        "head_sha256": "7bb50137aed2b728c73f941c7d17a1ecb2b4d0d4a7cefa0393248294872b3b96"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "effbfcdee8e9686f2affb76b0bc4c4cccf41f4a358e20002ee1b65aae4512e69"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 96,
+          "new_only": 1436,
+          "old_only": 1369,
+          "both_correct": 21675
+        },
+        "bonus_count": 21675,
+        "bonus_sum": 21675.0,
+        "outer_reward_sum": 216929.0,
+        "physical_reward_sum": 195254,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.9994177026368083,
+        "old_site_expected": 0.9978311872678184,
+        "both_sites_expected": 0.9972496729501537
+      }
+    },
+    "warm-731-37927801-linear_bonus": {
+      "cohort": "warm",
+      "birth": 731,
+      "shuffle_seed": 37927801,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "390924780a2bc9a162891a1958102ece1f729031b35dfe2dbcde0012413672b3",
+        "head_sha256": "54aa6863c335d854f0d69cd5dbb0265d14e3f4d49331097e744e8911468f2c50"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "26805320a39b4935ee9bbd1359fa5d1dd88864dd04567c3cffd85bda1fbf61b6",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-731.pt",
+        "frozen_body_sha256": "5eaa63853fc6ca9f2cbd53889f582d64c8aaea10f167ec1482fbe866ecdf537c",
+        "frozen_inherited_sha256": "a54ec34f2397205379c12af8a9eed8ca4b506a20dc047470bea57bc7ceff307d",
+        "initial_head_sha256": "54aa6863c335d854f0d69cd5dbb0265d14e3f4d49331097e744e8911468f2c50"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-731-37927801-linear_bonus/step192.pt",
+        "sha256": "8637d1c759bf1b5b19b5edd82b354d07893362402924acb4fff038c5f6580e9a",
+        "head_sha256": "020cc38548cdf9d616df0c24966b1e1409b2597ede13be34c59f93bfd0c75dd9"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "dbb1edb0f60bc5cd071ceb3b099128a1094e1984be287294b15d041b3eb2a366"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 104,
+          "new_only": 1423,
+          "old_only": 1365,
+          "both_correct": 21684
+        },
+        "bonus_count": 24472,
+        "bonus_sum": 23078.0,
+        "outer_reward_sum": 218216.0,
+        "physical_reward_sum": 195138,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.9988728209000798,
+        "old_site_expected": 0.9863602996152332,
+        "both_sites_expected": 0.9852386578707628
+      }
+    },
+    "warm-731-37927801-per_visit": {
+      "cohort": "warm",
+      "birth": 731,
+      "shuffle_seed": 37927801,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "f925d4b4627cebeeb75397347712643d1c2104f308f66013545e83906fae466a",
+        "head_sha256": "54aa6863c335d854f0d69cd5dbb0265d14e3f4d49331097e744e8911468f2c50"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "26805320a39b4935ee9bbd1359fa5d1dd88864dd04567c3cffd85bda1fbf61b6",
+        "frozen_body_sha256": "5eaa63853fc6ca9f2cbd53889f582d64c8aaea10f167ec1482fbe866ecdf537c",
+        "frozen_inherited_sha256": "a54ec34f2397205379c12af8a9eed8ca4b506a20dc047470bea57bc7ceff307d",
+        "initial_head_sha256": "54aa6863c335d854f0d69cd5dbb0265d14e3f4d49331097e744e8911468f2c50"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/731-37927801-native/step192.pt",
+        "sha256": "db5772728d548b1bc999ba648338e2824aca2552841cab7d071db196a7b6e5e2",
+        "head_sha256": "246b28aaa142dbeb07fadf1c784a6e2b7cbe5cf93edb4d046c5ee5255d068504"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "lives_by_scenario": {
+          "reversal_stale": 6272,
+          "reversal_truthful": 5632,
+          "stable_fixed_misleading": 6912,
+          "stable_truthful": 5760
+        },
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.99864910913745,
+        "old_site_expected": 0.8859502715244452,
+        "both_sites_expected": 0.8846204784565426
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "warm-732-37927801-joint_bonus": {
+      "cohort": "warm",
+      "birth": 732,
+      "shuffle_seed": 37927801,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "36f02eb1a39f4e034105df7b2941b0f97f6ba2e3979236231a46adba8431efd3",
+        "head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "2b12b7d74e0526e6a98bddb07640bae396e103aa8381e2e2ea891be89063402f",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-732.pt",
+        "frozen_body_sha256": "e2a392eb98db4a10e42efd4b23fde85cccc68ee9f21baf27acec2d7a2d1c73d4",
+        "frozen_inherited_sha256": "c558f68bec7cc0048d831d68905d2fba8e71323373ad479797ba5d18f4d94890",
+        "initial_head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-732-37927801-joint_bonus/step192.pt",
+        "sha256": "86905c181a48356dd1efd18988f174fe9d6db9893fb0c0360a80c130298df6ce",
+        "head_sha256": "09a65911c0aeceaf9a32f897158be8691276e15b354ef0881230fe034e76d410"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "42890f8f4e01bef4f35c3350b2b7e84fc13759c8470a4e993d62f34c02988df0"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 4734,
+          "new_only": 5119,
+          "old_only": 4406,
+          "both_correct": 10317
+        },
+        "bonus_count": 10317,
+        "bonus_sum": 10317.0,
+        "outer_reward_sum": 89961.0,
+        "physical_reward_sum": 79644,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.8558563979090074,
+        "old_site_expected": 0.14594982510602178,
+        "both_sites_expected": 0.06036195288704713
+      }
+    },
+    "warm-732-37927801-linear_bonus": {
+      "cohort": "warm",
+      "birth": 732,
+      "shuffle_seed": 37927801,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "68b22a19fd19e99399a648d48cf6a4877f586aa475eca0c4b84b876cc7e3b055",
+        "head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "2b12b7d74e0526e6a98bddb07640bae396e103aa8381e2e2ea891be89063402f",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-732.pt",
+        "frozen_body_sha256": "e2a392eb98db4a10e42efd4b23fde85cccc68ee9f21baf27acec2d7a2d1c73d4",
+        "frozen_inherited_sha256": "c558f68bec7cc0048d831d68905d2fba8e71323373ad479797ba5d18f4d94890",
+        "initial_head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-732-37927801-linear_bonus/step192.pt",
+        "sha256": "14f6c2a59eafb38790fd0edc3fa10716a18ea03994f0cc802e75f0c9ebdce5e4",
+        "head_sha256": "ef059be078529f910f1f3447f93c464b0d87c486780a0be5972a465866b872b1"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "f71a248495d0d6c07c71b5125ac46945c1e373c4005989ee6a177b2769822814"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 3266,
+          "new_only": 4963,
+          "old_only": 5400,
+          "both_correct": 10947
+        },
+        "bonus_count": 21310,
+        "bonus_sum": 16128.5,
+        "outer_reward_sum": 111178.5,
+        "physical_reward_sum": 95050,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.627466410834285,
+        "old_site_expected": 0.6596965848906015,
+        "both_sites_expected": 0.3554536611448347
+      }
+    },
+    "warm-732-37927801-per_visit": {
+      "cohort": "warm",
+      "birth": 732,
+      "shuffle_seed": 37927801,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "09b9915201c1b8d7e25549d720e58f5b02103bf662eb24024ce1b180257ab14e",
+        "head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "2b12b7d74e0526e6a98bddb07640bae396e103aa8381e2e2ea891be89063402f",
+        "frozen_body_sha256": "e2a392eb98db4a10e42efd4b23fde85cccc68ee9f21baf27acec2d7a2d1c73d4",
+        "frozen_inherited_sha256": "c558f68bec7cc0048d831d68905d2fba8e71323373ad479797ba5d18f4d94890",
+        "initial_head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/732-37927801-native/step192.pt",
+        "sha256": "aadba7c48ae6c4f0bc99ca4a28a3bce1fef39205febd47d1ce5b2cd19470df92",
+        "head_sha256": "9808b6fbe63923060ea1e5aca6edaecbc4302a20e916fbe474b02a5c86e7579c"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "lives_by_scenario": {
+          "reversal_stale": 6272,
+          "reversal_truthful": 5632,
+          "stable_fixed_misleading": 6912,
+          "stable_truthful": 5760
+        },
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.9820093909899393,
+        "old_site_expected": 0.013677851378050446,
+        "both_sites_expected": 0.006591027229257532
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "warm-732-37927802-joint_bonus": {
+      "cohort": "warm",
+      "birth": 732,
+      "shuffle_seed": 37927802,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "3a2fa5e1555855d5acb3a551674f3ceb738139190cf4d83817137e1a3d246a71",
+        "head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "2b12b7d74e0526e6a98bddb07640bae396e103aa8381e2e2ea891be89063402f",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-732.pt",
+        "frozen_body_sha256": "e2a392eb98db4a10e42efd4b23fde85cccc68ee9f21baf27acec2d7a2d1c73d4",
+        "frozen_inherited_sha256": "c558f68bec7cc0048d831d68905d2fba8e71323373ad479797ba5d18f4d94890",
+        "initial_head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-732-37927802-joint_bonus/step192.pt",
+        "sha256": "74b2e7a8430e564a4bda07c1efc32b939ac86dba9e9a67128109e4dccd897441",
+        "head_sha256": "0e56d7cd20c6cdae2e018eb8eb25a3c6e5ec17390d7ed2971d11d0143c2e2555"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "f4e2ae8539a0098e4de5b8f8062235c0c1f556a904e40d7ba5ede0a3232e8cb4"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 5909,
+          "new_only": 4702,
+          "old_only": 3617,
+          "both_correct": 10348
+        },
+        "bonus_count": 10348,
+        "bonus_sum": 10348.0,
+        "outer_reward_sum": 88492.0,
+        "physical_reward_sum": 78144,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.964020153435309,
+        "old_site_expected": 0.03544758255769049,
+        "both_sites_expected": 0.015478184548763232
+      }
+    },
+    "warm-732-37927802-linear_bonus": {
+      "cohort": "warm",
+      "birth": 732,
+      "shuffle_seed": 37927802,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "72288418afa55a91a43fb36f592918e37a34f2eb337db3bf374874b270e77dad",
+        "head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "2b12b7d74e0526e6a98bddb07640bae396e103aa8381e2e2ea891be89063402f",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-732.pt",
+        "frozen_body_sha256": "e2a392eb98db4a10e42efd4b23fde85cccc68ee9f21baf27acec2d7a2d1c73d4",
+        "frozen_inherited_sha256": "c558f68bec7cc0048d831d68905d2fba8e71323373ad479797ba5d18f4d94890",
+        "initial_head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-732-37927802-linear_bonus/step192.pt",
+        "sha256": "8548d8753b71f50b7cfe31ae132ea3e7405282359b68dddf693616587909e0ae",
+        "head_sha256": "c0ad7a3c2fbf8aabdd1d7cf57477ecdf482926eb2df8673d4ada70dd2a4ed453"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "9e18fce288d1cf99776da9e127298e62a776bfeb69f4b3c96a3a3e8d67baf98a"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 4803,
+          "new_only": 5322,
+          "old_only": 4171,
+          "both_correct": 10280
+        },
+        "bonus_count": 19773,
+        "bonus_sum": 15026.5,
+        "outer_reward_sum": 94278.5,
+        "physical_reward_sum": 79252,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.6605220898234901,
+        "old_site_expected": 0.33947080765313037,
+        "both_sites_expected": 0.04404758368184069
+      }
+    },
+    "warm-732-37927802-per_visit": {
+      "cohort": "warm",
+      "birth": 732,
+      "shuffle_seed": 37927802,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "dc51f767d04d21d8f7d4b342df4c2f98d1c778cb3502d833a521768c3bad90e9",
+        "head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "2b12b7d74e0526e6a98bddb07640bae396e103aa8381e2e2ea891be89063402f",
+        "frozen_body_sha256": "e2a392eb98db4a10e42efd4b23fde85cccc68ee9f21baf27acec2d7a2d1c73d4",
+        "frozen_inherited_sha256": "c558f68bec7cc0048d831d68905d2fba8e71323373ad479797ba5d18f4d94890",
+        "initial_head_sha256": "48bded0e2ab4460756e782e8c6a5ba893d3667f0296b6b5a0f972db44dca7c95"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/732-37927802-native/step192.pt",
+        "sha256": "4e5cf92d885486354bd8c27bd0c30a59d6a81fcdbf1e843f764096a4990b6c9d",
+        "head_sha256": "9059592883dee1a5c6a2e458b16c4ba203cd58112b46cf0480d967a4a691e2e6"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "lives_by_scenario": {
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040,
+          "stable_truthful": 6016
+        },
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5152480840224465,
+        "old_site_expected": 0.48499607067431333,
+        "both_sites_expected": 0.018774869116716046
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "warm-736-37927801-joint_bonus": {
+      "cohort": "warm",
+      "birth": 736,
+      "shuffle_seed": 37927801,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "fee6ed4f589bb5b77ea63aa01f5da45818ff9210015ac76c141241a24c443634",
+        "head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-736-37927801-joint_bonus/step192.pt",
+        "sha256": "8b48a26a01ea939df1792ca3d01dcc0debb41f3023c616b29974e062cc44df88",
+        "head_sha256": "b4430bbc626599d10207fd96e9e084c64d59cc53603e3cde30e618bfafddaa29"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "646aacddd36c1a76669d296f76e79d05e6e1f9a0928898e64b24965e662b9f8f"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 1366,
+          "new_only": 1983,
+          "old_only": 6128,
+          "both_correct": 15099
+        },
+        "bonus_count": 15099,
+        "bonus_sum": 15099.0,
+        "outer_reward_sum": 169031.0,
+        "physical_reward_sum": 153932,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5043547479816382,
+        "old_site_expected": 0.9659043670601338,
+        "both_sites_expected": 0.47131199460697176
+      }
+    },
+    "warm-736-37927801-linear_bonus": {
+      "cohort": "warm",
+      "birth": 736,
+      "shuffle_seed": 37927801,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "919b42d62905db5801f7e207c44c6de53a43979682070e9c2aa59ecf62ebbd44",
+        "head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-736-37927801-linear_bonus/step192.pt",
+        "sha256": "1edd0d71ecf4eeab7bf35c94dfc29223ce9e30c5f19a4f0f80e0ab3d505e6b2d",
+        "head_sha256": "cbe9f5ddd95b093fb9a19f1eaf3c3b234a1a56ebd0a8b331cb547de1bc4f6a98"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "5a282c8e3413c554170d31e8b93ee5d64a6ab7d98601de28b51d46bc8ad70966"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 1347,
+          "new_only": 2057,
+          "old_only": 6114,
+          "both_correct": 15058
+        },
+        "bonus_count": 23229,
+        "bonus_sum": 19143.5,
+        "outer_reward_sum": 173183.5,
+        "physical_reward_sum": 154040,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "ordered_pair_indices_sha256": "03bdb0fd21bee31523defbd3168691619158e4b6e157cf366dfcb5a788170c73",
+        "ordered_batches_sha256": "f9adf690e63742fca8a1a9418ccc3c56b9fbee656e1ea419ea261670a075dbd3",
+        "lives_by_scenario": {
+          "stable_fixed_misleading": 6912,
+          "reversal_truthful": 5632,
+          "stable_truthful": 5760,
+          "reversal_stale": 6272
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.50299034660056,
+        "old_site_expected": 0.9475252803269131,
+        "both_sites_expected": 0.45113407616787715
+      }
+    },
+    "warm-736-37927801-per_visit": {
+      "cohort": "warm",
+      "birth": 736,
+      "shuffle_seed": 37927801,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "b7affe7e51eb4b742e98e603b9ecf470da0335aa2d88174399082b92735da863",
+        "head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/736-37927801-native/step192.pt",
+        "sha256": "7961dd7547e8d6957f9e2ce34f306d80bf2de0e7561c697a60ae789219f9f3a7",
+        "head_sha256": "621b0a4036b6a14b2faf8537989642519f7ccef27c9a98c78cf1dbd37eb155a9"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "24c1c19c227e2e75a8b291dc627547d62606e4cdf43118f5e09c66b01dc9f876",
+        "native_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8",
+        "lives_by_scenario": {
+          "reversal_stale": 6272,
+          "reversal_truthful": 5632,
+          "stable_fixed_misleading": 6912,
+          "stable_truthful": 5760
+        },
+        "effective_sites_sha256": "92f67e33e61e57d594dbf5a57c708271460241bc9f7ae2bd629f1a740fe14be8"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5033074178880205,
+        "old_site_expected": 0.9751721005012312,
+        "both_sites_expected": 0.47945912931489504
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    },
+    "warm-736-37927802-joint_bonus": {
+      "cohort": "warm",
+      "birth": 736,
+      "shuffle_seed": 37927802,
+      "objective": "joint_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "0a6c8f394a4a5f79a3f9f2875f195789629e9fdec67dd72ee4e9aee2595c9575",
+        "head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-736-37927802-joint_bonus/step192.pt",
+        "sha256": "c8ffddf396933e3b695a348454a1eff771410fb019bbdb34a87feafac4a920b3",
+        "head_sha256": "6724d6721f7c10e15ba48386ebd939e6fdb66842dbcb0bd22cf50739dee04827"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "4578c65b9773a210bac4501c527df83b6796d84de4e0dea075e1ac4a8988ee33"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 1399,
+          "new_only": 2025,
+          "old_only": 6036,
+          "both_correct": 15116
+        },
+        "bonus_count": 15116,
+        "bonus_sum": 15116.0,
+        "outer_reward_sum": 168630.0,
+        "physical_reward_sum": 153514,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5025385159949004,
+        "old_site_expected": 0.9747771606015417,
+        "both_sites_expected": 0.47827356536296933
+      }
+    },
+    "warm-736-37927802-linear_bonus": {
+      "cohort": "warm",
+      "birth": 736,
+      "shuffle_seed": 37927802,
+      "objective": "linear_bonus",
+      "measurement": "compact_replay",
+      "initial_checkpoint": {
+        "sha256": "3f476aaac14541504f60a4971f7eb400a570356a9ee2f1027dee8bbf4127bc03",
+        "head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "source_path": "data/receipt-order-20261121/fit/independent_mixed-736.pt",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "checkpoint": {
+        "path": "data/two-site-bonus-v1/warm-736-37927802-linear_bonus/step192.pt",
+        "sha256": "55b6dc84d8fe2c7fb6148619f315aa04c1fa2d8d9171b34601c273f0a32b7be1",
+        "head_sha256": "5629797b800f1aaf4da9e8f574e03edd58bf8b51a7933be25c417d5dfc6bab34"
+      },
+      "optimizer": {
+        "status": "verified",
+        "step": 192,
+        "parameter_tensors": 10,
+        "parameter_elements": 526,
+        "sha256": "e9b67e56f61055b056a2dafb869d0c9165f775705f0c3cdb888a1b64dc5e4980"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "pair_outcomes": {
+          "neither_correct": 1432,
+          "new_only": 2074,
+          "old_only": 5990,
+          "both_correct": 15080
+        },
+        "bonus_count": 23144,
+        "bonus_sum": 19112.0,
+        "outer_reward_sum": 172882.0,
+        "physical_reward_sum": 153770,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "ordered_pair_indices_sha256": "9ced4809f844f82b220a1b7078e09f5517953816d44bbcb2f35c2c14dd337ce8",
+        "ordered_batches_sha256": "273f3ad8ce0393139c92ed29145140b1b33bbe739a8cffe9c3da3628214b7e0f",
+        "lives_by_scenario": {
+          "stable_truthful": 6016,
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040
+        }
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5023836212012908,
+        "old_site_expected": 0.9404384085169049,
+        "both_sites_expected": 0.44301779069549413
+      }
+    },
+    "warm-736-37927802-per_visit": {
+      "cohort": "warm",
+      "birth": 736,
+      "shuffle_seed": 37927802,
+      "objective": "per_visit",
+      "reused_native": true,
+      "initial_checkpoint": {
+        "sha256": "7ea14cba4864f9bb8aae1a03d2d22d6b5abe26f7736008564d548848ac9bbdbd",
+        "head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "warm_start": {
+        "kind": "independent_mixed",
+        "initialization": "independent_mixed",
+        "sha256": "4ecfcbcb51a39ad2874a035521ceaf54597e318c4cd84104922734a1d822f47a",
+        "frozen_body_sha256": "ad92333fda73e8e8078f73ff5603b2cd5fe80179aa383d20e61df8f90dafbf68",
+        "frozen_inherited_sha256": "cff120212ea2cb6eb299d74aa4a4f3f84f43e2a6e87be40df073f7bfbeea7353",
+        "initial_head_sha256": "fca07c56f340cacb28a338f6d72ceebf519c5da75e62b03eff315e76cffff7e5"
+      },
+      "checkpoint": {
+        "path": "data/two-site-return-v1/736-37927802-native/step192.pt",
+        "sha256": "5b4f6440e287e38fadf8cbc556280d10608c17799daafd4255f1febdfcc08c01",
+        "head_sha256": "f5d091aa4fe514649c097e0e76ac302f804f844c1940849d61cda066af97ad83"
+      },
+      "optimizer": {
+        "status": "not_stored_in_original_checkpoint"
+      },
+      "training": {
+        "updates": 192,
+        "lives": 24576,
+        "visits": 294912,
+        "body_ticks": 10911744,
+        "ordered_case_ids_sha256": "d7f9f2c9b0e36a5087c6a259f48a30a7433dc36ba9e72b98454da3e3497a6e36",
+        "native_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174",
+        "lives_by_scenario": {
+          "reversal_stale": 6144,
+          "reversal_truthful": 5376,
+          "stable_fixed_misleading": 7040,
+          "stable_truthful": 6016
+        },
+        "effective_sites_sha256": "f68733be35bd6e11ab151c039b5a94c78714bdbdbc34348cad4f890efcdf5174"
+      },
+      "probe": {
+        "snapshots": 852,
+        "lives": 852,
+        "families": 213,
+        "new_site_expected": 0.5025330797511711,
+        "old_site_expected": 0.946853997265025,
+        "both_sites_expected": 0.45031005870990376
+      },
+      "measurement": "archive_checkpoint_sha256_verified"
+    }
+  },
+  "pairs": {
+    "fresh/733/37927801": {
+      "members": {
+        "linear_bonus": "fresh-733-37927801-linear_bonus",
+        "per_visit": "fresh-733-37927801-per_visit",
+        "joint_bonus": "fresh-733-37927801-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": -0.005099501033934528,
+        "old_site_expected": 0.00535906780240053,
+        "both_sites_expected": 0.04153612317373111
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": 0.20249649731577873,
+        "old_site_expected": -0.20144290389370678,
+        "both_sites_expected": 0.0015721400570345156
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": 0.20759599834971326,
+        "old_site_expected": -0.2068019716961073,
+        "both_sites_expected": -0.03996398311669659
+      }
+    },
+    "fresh/733/37927802": {
+      "members": {
+        "linear_bonus": "fresh-733-37927802-linear_bonus",
+        "per_visit": "fresh-733-37927802-per_visit",
+        "joint_bonus": "fresh-733-37927802-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.09925834254794558,
+        "old_site_expected": -0.09882717382844908,
+        "both_sites_expected": 0.03445304962839196
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": 0.07349760687861923,
+        "old_site_expected": -0.07338082711671434,
+        "both_sites_expected": 0.036638174941675816
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": -0.02576073566932635,
+        "old_site_expected": 0.025446346711734735,
+        "both_sites_expected": 0.0021851253132838533
+      }
+    },
+    "fresh/734/37927801": {
+      "members": {
+        "linear_bonus": "fresh-734-37927801-linear_bonus",
+        "per_visit": "fresh-734-37927801-per_visit",
+        "joint_bonus": "fresh-734-37927801-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": -0.06190126946200333,
+        "old_site_expected": 0.061704941340962605,
+        "both_sites_expected": -0.03778608801554421
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": -0.07553522150959172,
+        "old_site_expected": 0.07589336710942673,
+        "both_sites_expected": -0.03151822664833435
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": -0.013633952047588382,
+        "old_site_expected": 0.01418842576846413,
+        "both_sites_expected": 0.006267861367209859
+      }
+    },
+    "fresh/734/37927802": {
+      "members": {
+        "linear_bonus": "fresh-734-37927802-linear_bonus",
+        "per_visit": "fresh-734-37927802-per_visit",
+        "joint_bonus": "fresh-734-37927802-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.039621772604203076,
+        "old_site_expected": -0.04010315052399793,
+        "both_sites_expected": 0.01729722688848507
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": -0.11348464662327207,
+        "old_site_expected": 0.1136928642411309,
+        "both_sites_expected": -0.08305726180119799
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": -0.15310641922747514,
+        "old_site_expected": 0.15379601476512883,
+        "both_sites_expected": -0.10035448868968307
+      }
+    },
+    "fresh/735/37927801": {
+      "members": {
+        "linear_bonus": "fresh-735-37927801-linear_bonus",
+        "per_visit": "fresh-735-37927801-per_visit",
+        "joint_bonus": "fresh-735-37927801-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": -0.35173359924048164,
+        "old_site_expected": 0.3515208668738348,
+        "both_sites_expected": 0.037830488288904146
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": -0.31755464658459975,
+        "old_site_expected": 0.31786694163976037,
+        "both_sites_expected": 0.039960924538568796
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": 0.034178952655881834,
+        "old_site_expected": -0.033653925234074455,
+        "both_sites_expected": 0.0021304362496646564
+      }
+    },
+    "fresh/735/37927802": {
+      "members": {
+        "linear_bonus": "fresh-735-37927802-linear_bonus",
+        "per_visit": "fresh-735-37927802-per_visit",
+        "joint_bonus": "fresh-735-37927802-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": -0.1021832911111315,
+        "old_site_expected": 0.10142198624193544,
+        "both_sites_expected": -0.01968304574834691
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": -0.03676257001030814,
+        "old_site_expected": 0.03766887230657723,
+        "both_sites_expected": 0.005846902564857544
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": 0.06542072110082336,
+        "old_site_expected": -0.06375311393535821,
+        "both_sites_expected": 0.025529948313204452
+      }
+    },
+    "fresh/736/37927801": {
+      "members": {
+        "linear_bonus": "fresh-736-37927801-linear_bonus",
+        "per_visit": "fresh-736-37927801-per_visit",
+        "joint_bonus": "fresh-736-37927801-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": -2.817896258300312e-05,
+        "old_site_expected": 2.285042247651692e-05,
+        "both_sites_expected": 3.16640079330054e-05
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": -2.3779629033660044e-05,
+        "old_site_expected": 1.9284811703212945e-05,
+        "both_sites_expected": 2.6403905674068277e-05
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": 4.399333549343076e-06,
+        "old_site_expected": -3.5656107733039732e-06,
+        "both_sites_expected": -5.260102258937124e-06
+      }
+    },
+    "fresh/736/37927802": {
+      "members": {
+        "linear_bonus": "fresh-736-37927802-linear_bonus",
+        "per_visit": "fresh-736-37927802-per_visit",
+        "joint_bonus": "fresh-736-37927802-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.001250945416335525,
+        "old_site_expected": -0.0010208308164055824,
+        "both_sites_expected": -0.0014466921444982576
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": 0.012151979475849006,
+        "old_site_expected": -0.0005786951220222436,
+        "both_sites_expected": -0.11260101429064479
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": 0.010901034059513481,
+        "old_site_expected": 0.0004421356943833388,
+        "both_sites_expected": -0.11115432214614654
+      }
+    },
+    "warm/731/37927801": {
+      "members": {
+        "linear_bonus": "warm-731-37927801-linear_bonus",
+        "per_visit": "warm-731-37927801-per_visit",
+        "joint_bonus": "warm-731-37927801-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.0005448817367285086,
+        "old_site_expected": 0.011470887652585193,
+        "both_sites_expected": 0.012011015079390841
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": 0.0007685934993583166,
+        "old_site_expected": 0.11188091574337322,
+        "both_sites_expected": 0.11262919449361108
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": 0.00022371176262980796,
+        "old_site_expected": 0.10041002809078803,
+        "both_sites_expected": 0.10061817941422024
+      }
+    },
+    "warm/732/37927801": {
+      "members": {
+        "linear_bonus": "warm-732-37927801-linear_bonus",
+        "per_visit": "warm-732-37927801-per_visit",
+        "joint_bonus": "warm-732-37927801-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.22838998707472236,
+        "old_site_expected": -0.5137467597845797,
+        "both_sites_expected": -0.2950917082577875
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": -0.12615299308093197,
+        "old_site_expected": 0.13227197372797134,
+        "both_sites_expected": 0.0537709256577896
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": -0.35454298015565433,
+        "old_site_expected": 0.646018733512551,
+        "both_sites_expected": 0.34886263391557715
+      }
+    },
+    "warm/732/37927802": {
+      "members": {
+        "linear_bonus": "warm-732-37927802-linear_bonus",
+        "per_visit": "warm-732-37927802-per_visit",
+        "joint_bonus": "warm-732-37927802-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.30349806361181886,
+        "old_site_expected": -0.3040232250954399,
+        "both_sites_expected": -0.028569399133077458
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": 0.4487720694128625,
+        "old_site_expected": -0.44954848811662285,
+        "both_sites_expected": -0.0032966845679528144
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": 0.14527400580104366,
+        "old_site_expected": -0.14552526302118296,
+        "both_sites_expected": 0.025272714565124643
+      }
+    },
+    "warm/736/37927801": {
+      "members": {
+        "linear_bonus": "warm-736-37927801-linear_bonus",
+        "per_visit": "warm-736-37927801-per_visit",
+        "joint_bonus": "warm-736-37927801-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.001364401381078184,
+        "old_site_expected": 0.01837908673322075,
+        "both_sites_expected": 0.02017791843909461
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": 0.0010473300936176821,
+        "old_site_expected": -0.009267733441097326,
+        "both_sites_expected": -0.008147134707923276
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": -0.00031707128746050195,
+        "old_site_expected": -0.027646820174318076,
+        "both_sites_expected": -0.028325053147017887
+      }
+    },
+    "warm/736/37927802": {
+      "members": {
+        "linear_bonus": "warm-736-37927802-linear_bonus",
+        "per_visit": "warm-736-37927802-per_visit",
+        "joint_bonus": "warm-736-37927802-joint_bonus"
+      },
+      "joint_bonus_minus_linear_bonus": {
+        "new_site_expected": 0.00015489479360963898,
+        "old_site_expected": 0.03433875208463688,
+        "both_sites_expected": 0.035255774667475204
+      },
+      "joint_bonus_minus_per_visit": {
+        "new_site_expected": 5.436243729284307e-06,
+        "old_site_expected": 0.027923163336516788,
+        "both_sites_expected": 0.027963506653065573
+      },
+      "linear_bonus_minus_per_visit": {
+        "new_site_expected": -0.00014945854988035467,
+        "old_site_expected": -0.0064155887481200935,
+        "both_sites_expected": -0.007292268014409631
+      }
+    }
+  }
+}

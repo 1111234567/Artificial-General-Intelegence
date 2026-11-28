@@ -1,0 +1,302 @@
+{
+  "format": "pulse-game-two-site-v-window-dose-v1",
+  "torch_version": "2.11.0+cu130",
+  "numpy_version": "2.5.4",
+  "threads_per_worker": 1,
+  "interop_threads_per_worker": 1,
+  "arms": [
+    {
+      "order": "original",
+      "permutation_seed": null,
+      "early": "01",
+      "replacement": "02",
+      "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+      "source_anchor": {
+        "path": "data/two-site-v-window-v1/anchors/h01-m01-v01-original.pt",
+        "sha256": "1677bc29f1d541381fdd7290ba75975f0f9ad6555f960bdddedc65e6000132b5"
+      },
+      "control_step_208": {
+        "path": "data/two-site-order-v1/replay/37927101/step-208.pt",
+        "sha256": "15a721b579813d0d4aeeab0eaae771e1cdf38566f88a95f56d5c08b214567ee6"
+      },
+      "control_step_384": {
+        "path": "data/two-site-order-v1/replay/37927101/step-384.pt",
+        "sha256": "d534c1b55a455c8b5d5738e8ec8f059972c8c5245d1b86db1d624c910b02a38a"
+      },
+      "mature_report": {
+        "path": "docs/evidence/two-site-v-window-v1/mature-original.json",
+        "sha256": "f9848b097161f979d9016be22304f81889c7ed033cd5ad764b0ddd039d5e8424"
+      },
+      "training_tape": {
+        "future_seed": 37927101,
+        "original_one_based_steps": [
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208
+        ],
+        "ordered_block_ids_sha256": "53c821b77e4d4bfa7382cb158b7bb3578586c5531eece2c188e461aecc568761",
+        "ordered_suffix_ids_sha256": "e92ff768e1d5a56261b8ec04f3a42b7b02e65f9264673f0a696eccad5aeaa0d8"
+      },
+      "replayed_suffix_updates": 176,
+      "native_shadow_bitwise_verified_each_step": true,
+      "terminal_head_and_adam_bitwise_equal": true,
+      "updates": [
+        {
+          "switch_after_step": 208,
+          "first_update_step": 209,
+          "batch_seed": 37927101,
+          "scenario": "stable_fixed_misleading",
+          "case_ids_sha256": "6f62dce661f19834c14ec74f428b1df4521a730a6bedc789f47dc4a832f64dd0",
+          "clipped_gradient_sha256": "c769df0602a33ca9ab4488d73d0d84c24283531b5dd12bc68922a07ad614cb7a",
+          "training": {
+            "loss": -0.24899990856647491,
+            "unclipped_gradient_l2": 1.21539306640625,
+            "successes": 1027,
+            "lives": 128,
+            "visits": 1536
+          },
+          "native_v_sha256": "796ccc93c15fdcfd4256b404680cd8e5169950218b08e65d5efabe6c3dadbadd",
+          "shadow_v_sha256": "420ccd17d0226b61e30cc0db7932311b4aa9211b6c2a571557b97fd6ce7872d9",
+          "head_sha256": "af93b8173970012e7508d43a5a947714f47767bf856eada364d196a1b2094caa",
+          "optimizer_sha256": "7a028b42ea9e9cddc3742dbe6764adbe913dcd37bba6ffe60d2a1fa0db9f320b",
+          "keep_update_l2": 0.164262428279057,
+          "switch_update_l2": 0.16843525729491435,
+          "angle_degrees": 16.973206267511138,
+          "length_ratio": 1.0254034294973915,
+          "difference_l2": 0.04927206434124522,
+          "relative_displacement_l2": 0.2999594299040767,
+          "scalar_parameters": 526,
+          "effective_step_ratio_quantiles": {
+            "0": 0.09307883960442495,
+            "0.1": 0.6099609613354844,
+            "0.25": 0.8190002966268222,
+            "0.5": 1.0172561979576646,
+            "0.75": 1.2804376060211227,
+            "0.9": 1.6963212728851589,
+            "1": 13.072630437186914
+          },
+          "independently_verified_adam_updates_per_tensor": {
+            "trace.weight_ih_l0": 2,
+            "trace.weight_hh_l0": 2,
+            "trace.bias_ih_l0": 2,
+            "trace.bias_hh_l0": 2,
+            "address.weight": 2,
+            "address.bias": 2,
+            "direction.weight": 2,
+            "direction.bias": 2,
+            "when.weight": 2,
+            "when.bias": 2
+          }
+        },
+        {
+          "switch_after_step": 384,
+          "first_update_step": 385,
+          "batch_seed": 37927601,
+          "scenario": "reversal_truthful",
+          "case_ids_sha256": "ca80ebc20daf8c2e8fec2b0ae22034e8af93b954e7b315f07b69dc1047b7e2a0",
+          "clipped_gradient_sha256": "c3695413877be9a033495358a10ecbb5b61b9150fd12cf6fc71258452f322727",
+          "training": {
+            "loss": -0.21808727085590363,
+            "unclipped_gradient_l2": 0.2369798719882965,
+            "successes": 1049,
+            "lives": 128,
+            "visits": 1536
+          },
+          "native_v_sha256": "60691b3be4ca2aa54142867a516d41687a604a1dedd7d3f57415d036916eec8f",
+          "shadow_v_sha256": "5bd51a782690c34bd5875eadc49769fc6f003bbdae70f6c3a3ca325f859245b4",
+          "head_sha256": "55af16847bff5146b9d6b0ee06005e2fcaabac538dda32c1a87b378ad729a14d",
+          "optimizer_sha256": "8309f3532a021e23bb0fc66a653121f746bb80e08f47eab34c7be0264ec9dc22",
+          "keep_update_l2": 0.034573864482996305,
+          "switch_update_l2": 0.03373019453881127,
+          "angle_degrees": 15.083087178876323,
+          "length_ratio": 0.9755980432965496,
+          "difference_l2": 0.00900349928073398,
+          "relative_displacement_l2": 0.26041344857940224,
+          "scalar_parameters": 526,
+          "effective_step_ratio_quantiles": {
+            "0": 0.3351682459415188,
+            "0.1": 0.7678931398171133,
+            "0.25": 0.9238643164577179,
+            "0.5": 1.0039731778046477,
+            "0.75": 1.1129585426613477,
+            "0.9": 1.3214627025619867,
+            "1": 12.79574586913005
+          },
+          "independently_verified_adam_updates_per_tensor": {
+            "trace.weight_ih_l0": 2,
+            "trace.weight_hh_l0": 2,
+            "trace.bias_ih_l0": 2,
+            "trace.bias_hh_l0": 2,
+            "address.weight": 2,
+            "address.bias": 2,
+            "direction.weight": 2,
+            "direction.bias": 2,
+            "when.weight": 2,
+            "when.bias": 2
+          }
+        }
+      ]
+    },
+    {
+      "order": "perm37927501",
+      "permutation_seed": 37927501,
+      "early": "02",
+      "replacement": "01",
+      "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+      "source_anchor": {
+        "path": "data/two-site-v-window-v1/anchors/h01-m01-v02-perm37927501.pt",
+        "sha256": "a538b5d67a4e818e42df776951f03dcdc4db9d471a492f034d9a05a77328dd41"
+      },
+      "control_step_208": {
+        "path": "data/two-site-adam-v1/h01-m01-v02-perm37927501/step-208.pt",
+        "sha256": "d1c40517d6ce6c593304bb091de43d890d9b9ff0c79be3034b6c949989d24f1c"
+      },
+      "control_step_384": {
+        "path": "data/two-site-adam-v1/h01-m01-v02-perm37927501/step-384.pt",
+        "sha256": "22e82c6532817f82e1cc2446b76b766f2ceb227052cf0967cbfbdab4231d0e86"
+      },
+      "mature_report": {
+        "path": "docs/evidence/two-site-v-window-v1/mature-perm37927501.json",
+        "sha256": "5a3096a66f50e7cac2573e8ae224b8037e525d0f33d836953503d7082a5ee287"
+      },
+      "training_tape": {
+        "future_seed": 37927101,
+        "original_one_based_steps": [
+          193,
+          206,
+          197,
+          208,
+          200,
+          196,
+          203,
+          201,
+          202,
+          195,
+          194,
+          207,
+          205,
+          204,
+          198,
+          199
+        ],
+        "ordered_block_ids_sha256": "d8358d6beb6b02f7a51720e472f1e52a18d0a62b4759e7c2fde73be3ed9fa287",
+        "ordered_suffix_ids_sha256": "e92ff768e1d5a56261b8ec04f3a42b7b02e65f9264673f0a696eccad5aeaa0d8"
+      },
+      "replayed_suffix_updates": 176,
+      "native_shadow_bitwise_verified_each_step": true,
+      "terminal_head_and_adam_bitwise_equal": true,
+      "updates": [
+        {
+          "switch_after_step": 208,
+          "first_update_step": 209,
+          "batch_seed": 37927101,
+          "scenario": "stable_fixed_misleading",
+          "case_ids_sha256": "6f62dce661f19834c14ec74f428b1df4521a730a6bedc789f47dc4a832f64dd0",
+          "clipped_gradient_sha256": "0e865df9f03d35a58a0afba614d66d90e565fc20c2c82286e15068b06d476460",
+          "training": {
+            "loss": -0.28148153424263,
+            "unclipped_gradient_l2": 0.27505388855934143,
+            "successes": 1004,
+            "lives": 128,
+            "visits": 1536
+          },
+          "native_v_sha256": "1a92a7ec9f2ca6bd89d9035e9e68dc89b2a250f41dde51bfb4cfbc610dbbd212",
+          "shadow_v_sha256": "6a9ff39699b3e031a4f667e309e173efae340228d5b2498133df783144d553c1",
+          "head_sha256": "c747fe663a948596158e98312b1af69be01096a479dcb4e2de971d87641d2f9a",
+          "optimizer_sha256": "507ca3f06159c20b4c3ce4a1e0f0c24e283a9966d08dadb12714d390c1527261",
+          "keep_update_l2": 0.05755891793926818,
+          "switch_update_l2": 0.05430035779421274,
+          "angle_degrees": 24.49047283776516,
+          "length_ratio": 0.943387397440417,
+          "difference_l2": 0.023937709195336217,
+          "relative_displacement_l2": 0.4158818485884929,
+          "scalar_parameters": 526,
+          "effective_step_ratio_quantiles": {
+            "0": 0.07653456727723264,
+            "0.1": 0.5599967314792433,
+            "0.25": 0.7268510136671775,
+            "0.5": 0.9740370065603091,
+            "0.75": 1.2788539396444005,
+            "0.9": 1.7355192913909636,
+            "1": 11.245977159256755
+          },
+          "independently_verified_adam_updates_per_tensor": {
+            "trace.weight_ih_l0": 2,
+            "trace.weight_hh_l0": 2,
+            "trace.bias_ih_l0": 2,
+            "trace.bias_hh_l0": 2,
+            "address.weight": 2,
+            "address.bias": 2,
+            "direction.weight": 2,
+            "direction.bias": 2,
+            "when.weight": 2,
+            "when.bias": 2
+          }
+        },
+        {
+          "switch_after_step": 384,
+          "first_update_step": 385,
+          "batch_seed": 37927601,
+          "scenario": "reversal_truthful",
+          "case_ids_sha256": "ca80ebc20daf8c2e8fec2b0ae22034e8af93b954e7b315f07b69dc1047b7e2a0",
+          "clipped_gradient_sha256": "d8eedb701c76c05dba78c098466e6da1e29d421335638739843ea21aa437e347",
+          "training": {
+            "loss": -0.2201487421989441,
+            "unclipped_gradient_l2": 0.1913759857416153,
+            "successes": 1009,
+            "lives": 128,
+            "visits": 1536
+          },
+          "native_v_sha256": "c2f0d70c6ae76c308f8153c4e0b49c97839b347ff9169e9e28f94435df70ba89",
+          "shadow_v_sha256": "806fd09436297e50efde22d7ea90b900108ad8e109edae52874581652d105433",
+          "head_sha256": "bc3c7f4f54bce67a9ab8760953d7281d4b16240ea279b604dedd3491881c1c78",
+          "optimizer_sha256": "b9a088914d763461df442d2253e51d219f21ef423122c83b4e021439cca1f5b2",
+          "keep_update_l2": 0.058497814455844156,
+          "switch_update_l2": 0.058922528472941584,
+          "angle_degrees": 12.632962485210369,
+          "length_ratio": 1.0072603399126647,
+          "difference_l2": 0.012925507250658334,
+          "relative_displacement_l2": 0.2209570967888874,
+          "scalar_parameters": 526,
+          "effective_step_ratio_quantiles": {
+            "0": 0.1078869199856936,
+            "0.1": 0.757886770798803,
+            "0.25": 0.8859808071347163,
+            "0.5": 0.9944637879650395,
+            "0.75": 1.0960404634779948,
+            "0.9": 1.2851445368865249,
+            "1": 6.571902930008821
+          },
+          "independently_verified_adam_updates_per_tensor": {
+            "trace.weight_ih_l0": 2,
+            "trace.weight_hh_l0": 2,
+            "trace.bias_ih_l0": 2,
+            "trace.bias_hh_l0": 2,
+            "address.weight": 2,
+            "address.bias": 2,
+            "direction.weight": 2,
+            "direction.bias": 2,
+            "when.weight": 2,
+            "when.bias": 2
+          }
+        }
+      ]
+    }
+  ],
+  "effective_step_ratio_definition": "Switch divided by keep, using the reciprocal of Adam's bias-corrected denominator after incorporating the same first clipped gradient, including epsilon. Quantiles weight each scalar parameter equally.",
+  "relative_displacement_definition": "L2(switch update - keep update) / L2(keep update).",
+  "interpretation": "Within each row the checkpoints and first batches are identical. Across the two switch times the gradient, first batch, weights, and Adam age differ."
+}

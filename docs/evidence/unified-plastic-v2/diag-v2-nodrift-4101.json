@@ -1,0 +1,135 @@
+{
+  "format": "pulse-game-unified-plastic-diagnostic-v2",
+  "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+  "snapshots": 852,
+  "families": 213,
+  "state_ablation": {
+    "full": {
+      "new_site_expected": 0.9974357275895669,
+      "old_site_expected": 0.9974935298234644,
+      "both_sites_expected": 0.9949356852003106,
+      "same_side_prob": 0.005057887012410056
+    },
+    "zero_F": {
+      "new_site_expected": 0.5099068902467898,
+      "old_site_expected": 0.5551315291474263,
+      "both_sites_expected": 0.1051292643002934,
+      "same_side_prob": 0.8547798907936294
+    },
+    "zero_h": {
+      "new_site_expected": 0.9972519654903054,
+      "old_site_expected": 0.9970957073667239,
+      "both_sites_expected": 0.9943555720815076,
+      "same_side_prob": 0.005636528694014098
+    },
+    "zero_both": {
+      "new_site_expected": 0.5,
+      "old_site_expected": 0.5,
+      "both_sites_expected": 0.006491867637375431,
+      "same_side_prob": 0.9870162647252492
+    }
+  },
+  "write_intervention": {
+    "normal": {
+      "new_site_expected": 0.9974357275895669,
+      "old_site_expected": 0.9974935298234644,
+      "both_sites_expected": 0.9949356852003106,
+      "same_side_prob": 0.005057887012410056
+    },
+    "taste_off": {
+      "new_site_expected": 0.15917974010442204,
+      "old_site_expected": 0.9974934713381557,
+      "both_sites_expected": 0.15877587882257527,
+      "same_side_prob": 0.8391214537974272
+    },
+    "blank_off": {
+      "new_site_expected": 0.9974731317428356,
+      "old_site_expected": 0.9974935203790665,
+      "both_sites_expected": 0.994972986304704,
+      "same_side_prob": 0.005020679512494075
+    },
+    "normal_minus_taste_off": {
+      "delta_new": 0.8382559871309799,
+      "delta_old": 5.848530872327061e-08,
+      "delta_both": 0.8361598065061748,
+      "conflict_tradeoff_fraction": 0.0
+    },
+    "normal_minus_blank_off": {
+      "delta_new": -3.740415326866186e-05,
+      "delta_old": 9.4443979397626e-09,
+      "delta_both": -3.7301104393363556e-05
+    }
+  },
+  "write_gate": {
+    "taste_ticks_mean": 0.9495748850693329,
+    "non_taste_feedback_mean": 0.05111313140658728,
+    "prompt_ticks_mean": 0.012294077733897062
+  },
+  "key_geometry_at_choice": {
+    "valid_snapshots": 852,
+    "zero_key_fraction": 0.0,
+    "mean_cosine": 0.0,
+    "mean_abs_cosine": 0.0,
+    "mean_acute_angle_deg": 90.0,
+    "taste_key_alignment": 0.9998824230522058
+  },
+  "site_decoder_5fold": {
+    "h_cue_end_tick1": {
+      "correct": 1704,
+      "queries": 1704,
+      "accuracy": 1.0,
+      "fold_accuracy": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "h_choice_tick14": {
+      "correct": 1704,
+      "queries": 1704,
+      "accuracy": 1.0,
+      "fold_accuracy": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "k_choice_tick14": {
+      "correct": 1704,
+      "queries": 1704,
+      "accuracy": 1.0,
+      "fold_accuracy": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "checkpoint": {
+    "path": "data\\unified-plastic-v2\\v2-nodrift-4101\\best.pt",
+    "sha256": "80d94e97f29cf39f30aa9ea85d900b7983252a94569ec83c5266b1b3ca350cf5",
+    "config": {
+      "width": 24,
+      "ports": 10,
+      "key_mode": "relu",
+      "plastic": true,
+      "value_scale": 2.0,
+      "eps": 0.0001,
+      "seed": 4101,
+      "gate_bias_min": -0.5,
+      "gate_bias_max": 3.4,
+      "param_count": 5473
+    },
+    "selection": {
+      "selected_update": 576,
+      "selected_epoch": 3,
+      "val_dual_both": 0.9949357487226316
+    }
+  }
+}

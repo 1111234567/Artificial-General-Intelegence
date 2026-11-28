@@ -1,0 +1,135 @@
+{
+  "format": "pulse-game-unified-plastic-diagnostic-v2",
+  "manifest_sha256": "a111125df413659997d747f9512bde081c08302cd67ef3905abef8637de2287d",
+  "snapshots": 852,
+  "families": 213,
+  "state_ablation": {
+    "full": {
+      "new_site_expected": 0.2348856822854813,
+      "old_site_expected": 0.7661899587542842,
+      "both_sites_expected": 0.021833950624705025,
+      "same_side_prob": 0.9574077397903554
+    },
+    "zero_F": {
+      "new_site_expected": 0.4338781321552438,
+      "old_site_expected": 0.5634175102475664,
+      "both_sites_expected": 0.24221369073214666,
+      "same_side_prob": 0.5128682609385168
+    },
+    "zero_h": {
+      "new_site_expected": 0.006126909491883705,
+      "old_site_expected": 0.9940123676274304,
+      "both_sites_expected": 0.004405955998817275,
+      "same_side_prob": 0.9913273651216795
+    },
+    "zero_both": {
+      "new_site_expected": 0.5000000002098756,
+      "old_site_expected": 0.499999999720166,
+      "both_sites_expected": 0.2461291801691615,
+      "same_side_prob": 0.5077416395917185
+    }
+  },
+  "write_intervention": {
+    "normal": {
+      "new_site_expected": 0.2348856822854813,
+      "old_site_expected": 0.7661899587542842,
+      "both_sites_expected": 0.021833950624705025,
+      "same_side_prob": 0.9574077397903554
+    },
+    "taste_off": {
+      "new_site_expected": 0.0031257904590514135,
+      "old_site_expected": 0.9968744889251503,
+      "both_sites_expected": 0.0031159666146615196,
+      "same_side_prob": 0.9937683461548787
+    },
+    "blank_off": {
+      "new_site_expected": 0.23512778733856976,
+      "old_site_expected": 0.7659477380483123,
+      "both_sites_expected": 0.021903437960449117,
+      "same_side_prob": 0.9572686494659839
+    },
+    "normal_minus_taste_off": {
+      "delta_new": 0.23175989189556856,
+      "delta_old": -0.23068453042719844,
+      "delta_both": 0.01871798406989082,
+      "conflict_tradeoff_fraction": 0.2899061143398285
+    },
+    "normal_minus_blank_off": {
+      "delta_new": -0.00024210505308845724,
+      "delta_old": 0.00024222070597190883,
+      "delta_both": -6.94873357440909e-05
+    }
+  },
+  "write_gate": {
+    "taste_ticks_mean": 0.42447951498402525,
+    "non_taste_feedback_mean": 0.02253216817984627,
+    "prompt_ticks_mean": 0.007329419247403778
+  },
+  "key_geometry_at_choice": {
+    "valid_snapshots": 852,
+    "zero_key_fraction": 0.0,
+    "mean_cosine": 0.9994229615574152,
+    "mean_abs_cosine": 0.9994229615574152,
+    "mean_acute_angle_deg": 1.8585615406783533,
+    "taste_key_alignment": 0.9605912105158461
+  },
+  "site_decoder_5fold": {
+    "h_cue_end_tick1": {
+      "correct": 1704,
+      "queries": 1704,
+      "accuracy": 1.0,
+      "fold_accuracy": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "h_choice_tick14": {
+      "correct": 1686,
+      "queries": 1704,
+      "accuracy": 0.9894366197183099,
+      "fold_accuracy": [
+        0.9738372093023255,
+        0.9941860465116279,
+        1.0,
+        0.9851190476190477,
+        0.9940476190476191
+      ]
+    },
+    "k_choice_tick14": {
+      "correct": 1283,
+      "queries": 1704,
+      "accuracy": 0.7529342723004695,
+      "fold_accuracy": [
+        0.7267441860465116,
+        0.7703488372093024,
+        0.7063953488372093,
+        0.7678571428571429,
+        0.7946428571428571
+      ]
+    }
+  },
+  "checkpoint": {
+    "path": "data\\unified-plastic-v2\\v2-w32-relu-4102\\best.pt",
+    "sha256": "f29599865968a7698b9fea8881f7be99b5234ecd152cd8808408c60360d13167",
+    "config": {
+      "width": 32,
+      "ports": 10,
+      "key_mode": "relu",
+      "plastic": true,
+      "value_scale": 2.0,
+      "eps": 0.0001,
+      "seed": 4102,
+      "gate_bias_min": 0.0,
+      "gate_bias_max": 5.0,
+      "param_count": 9089
+    },
+    "selection": {
+      "selected_update": 192,
+      "selected_epoch": 1,
+      "val_dual_both": 0.021834585825232747
+    }
+  }
+}

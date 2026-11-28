@@ -4,6 +4,42 @@
 
 ## 阅读结果与取得完整材料
 
+[去形式化自主演化 self-evolving-v1](self-evolving-v1/README.md)收录端口盲三因子运动传出可塑图的[两地点纯奖励受控汇总](self-evolving-v1/two_site_reward_only.json)（14 组冷启动与端口洗牌对照）以及[连续 4 时代演化流汇总](self-evolving-v1/multi_era_self_evolution.json)（5 种子 × 7 对照组 + Era 3b 洗牌）。
+
+[同质可塑图 v3](unified-plastic-v3/README.md)收录 14/14 零塌缩收敛的[逐运行汇总](unified-plastic-v3/summary.json)与异构调度记录；中间版扫描与 83.4× `CUDAGraph` 实测见[v2 速度基准与中间扫描](unified-plastic-v2/README.md)（[速度基准](unified-plastic-v2/speed-benchmark.json) · [v2 汇总](unified-plastic-v2/summary.json)）；首轮去外挂 GRU 从零训练见[同质可塑图 v1](unified-plastic-v1/README.md)（[v1 汇总](unified-plastic-v1/summary.json)）。
+
+[两地点数据集 v1](two-site-v1/README.md)列出正式分区、独立审计和冻结控制器的参考成绩。[首轮全量续训](two-site-training-v1/README.md)比较同一批生命上学新门、保旧门和长等待后的实际选门。
+
+[732 的两地点训练顺序](two-site-order-v1/README.md)对照同一组训练批次的原序和重排，并测量回执后清除可写系数的行为变化。
+
+[权重与 Adam 历史的交换](two-site-adam-v1/README.md)在相同的后续训练批次上，比较第 192 步的网络参数、梯度一阶矩和二阶矩对两地记忆的影响。
+
+[二阶矩在训练窗口内外的作用](two-site-v-window-v1/README.md)在训练第 208 步、以及能力已经出现的第 384 步切换更新尺度，分别观察能力怎样形成与保持。
+
+[改门后立刻回访另一地](two-site-return-v1/README.md)在相同行动预算下改变训练经历，比较多个出生能否学会并保持两地规则。
+
+[两次实际走门的联合收益](two-site-pair-credit-v1/README.md)固定原访问经历与预算，比较逐次计分、延后相加和两次都对才给正收益。
+
+[失败已确定后的动作归因](two-site-settled-v1/README.md)保留原联合收益，只修正第一次已错、第二次尚未走完时的训练优势，比较再次实走与新旧两地独立问答。
+
+[逐次实收与双对奖励](two-site-bonus-v1/README.md)保留单次纠错信号，比较额外线性奖励和两地都对奖励，并在相同生命上强制一次旧地失误测补救。
+
+[732 的训练分岔](learning-fork-20261121/README.md)收录轨迹复现、训练经历的反事实互换与新后续验证。
+
+[跨地点写入](cross-write-20261121/README.md)给出逐拍归因、同体停写、单地改门、有效读方向和同状态分问的训练对照。
+
+[终点与收益分离](receipt-order-20261121/README.md)保存等预算续训、相反视觉线索、同一状态的收益与显示四格干预和未练过的事件先后。
+
+[延迟回执](delayed-binding-20261121/README.md)保留随机延迟的训练与实走、单体地点解码、每拍写入与训练期指导的对照。
+
+[地点与动作的绑定](motor-binding-20261121/README.md)收录反转访问顺序、只训原生运动入边、真实收益驱动的动作端读写及局部改门。
+
+[运行中学习](running-start-20261121/README.md)包括等预算等待位置训练、空转写入干预、两地点的真实回执与归因教学，以及冻结后的记忆和行动。
+
+[等待课程](wait-curriculum-20261120/README.md)比较多时长与近固定时长训练后的首次选门、跨时间解码，以及将等待移到不同位置的影响。
+
+[按需读取](demand-recall-20261120/README.md)检查本生快权读电流对真实选门的影响，以及查询方向、旧事实是否仍适用和等待时长。
+
 [11 月 20 日复算包目录](reproduce-2026-11-20.md)列出八份研究包、需要先取得的检查点和解压方法。按实验之间的关系找报告，可从[实验总索引](../experiments.md#研究脉络)进入。
 
 [双复查与第一笔旧事实](double-visit-20261120/README.md)保存完整旧图留出、真实行动账本、冻结解码和跨历史状态互换。

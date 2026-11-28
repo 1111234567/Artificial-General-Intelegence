@@ -8,16 +8,20 @@
 
 ## 研究进展
 
-最新的双复查实验中，两份生命只有第一次看到的出口不同，正确门恰好相反。第二次复查后，较早出口仍能从完整状态读出，互换生内快权重与待写增量也会改变实际选择。额外教终点身份让预测更准，却没有提高两次首次选门都正确的概率。[双复查](docs/double-visit-2026-11-20.md) · [单次改道](docs/reroute-2026-11-20.md) · [内部试探](docs/fork-lesson-2026-11-20.md)
+最新两轮围绕“消除外挂拼接结构、得到真正自主进化的全同质模型”推进：11 月 27 日的同质可塑图系列取消了 40 节点冻结身体与外挂 8 单元 GRU 的拆分，经分块 WY 三角求解、`CUDAGraph` 加速（`B=256` 提速 **83.4×**）与对数壁垒正交对比后，`v3` 在两地点验证相反门双对达成 **14 / 14 零塌缩（99.49%–99.50%）**。11 月 28 日的 `self-evolving-v1` 进一步彻底去形式化，去掉全部 5 项端口/事件人工辅助损失、GRU 外壳与 BPTT 梯度，仅靠全局标量 `±1` 多巴胺延迟门控与运动传出三因子资格迹，用 **536 参数**冷启动即在两地点演化出 **96.87%–99.06%** 验证双对（4/5 常规、2/5 全端口洗牌）；在连续 4 时代无中断演化流中 **5 / 5** 种子跨过新线索、双语境翻转与全 10 端口洗牌（Era 3 仅 **15.4 代**达 78%，提速 **3.17×**，Era 3b 洗牌达 **85.77%**）。[去形式化自主演化](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [同质图基线 v1](docs/evidence/unified-plastic-v1/README.md)
 
 | 想看什么 | 从这里进入 |
 |---|---|
+| 看最新的同质可塑图与去形式化自主演化 | [自主演化 self-evolving-v1](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [自主演化代码](experiments/pulse_game/self_evolving_graph.py) |
+| 用统一的两地点任务训练、选模型并测试长程冲突 | [数据集 v1 与接入示例](docs/two-site-v1.md) · [下载完整数据包](docs/evidence/two-site-v1/two-site-v1.zip) |
 | 实验走过哪些方向，哪些结论值得保留 | [研究脉络](docs/experiments.md#研究脉络) · [当前证据](agi.md#当前证据) |
 | 如何核对最近结果，下载哪些原始数据 | [11 月 20 日复算包](docs/evidence/reproduce-2026-11-20.md) · [证据索引](docs/evidence/README.md) |
 | 运行模型或沿用已有实现 | [连续游戏代码](experiments/pulse_game/INDEX.md) · [神经元模块](src/neurons/README.md) |
 
 <details>
 <summary>11 月 19–20 日期间的其它主要实验</summary>
+
+11 月 20 日的双复查实验中，两份生命只有第一次看到的出口不同，正确门恰好相反。第二次复查后，较早出口仍能从完整状态读出，互换生内快权重与待写增量也会改变实际选择。额外教终点身份让预测更准，却没有提高两次首次选门都正确的概率。[双复查](docs/double-visit-2026-11-20.md) · [单次改道](docs/reroute-2026-11-20.md) · [内部试探](docs/fork-lesson-2026-11-20.md)
 
 11 月 20 日的两项研究检查了同一生命里多段经验如何互相影响。20 节点的可塑图学会依据实际反馈选择写入时机；当两个对象的奖惩刚变得冲突时，写对一个仍会损害另一个。给网络四个选路系数后，仅凭亲自走过的路线也能学会在长局优先复习未知对象。[主动复习、反馈与写入](docs/active-review-2026-11-20.md) · [连续生命中的多对象记忆](docs/interleaved-learning-2026-11-20.md)
 

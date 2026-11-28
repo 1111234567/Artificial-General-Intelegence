@@ -1,0 +1,100 @@
+{
+  "plan_sha256": "34451cad4d2136887b590a6a1fb3ac4cfd506fe3e221eed680ef3ee70cc00859",
+  "parent_protocol_sha256": "830f7c0e225584ea55dddbe4ff67c782f3510633ad4c051f2b0c542db2acce4d",
+  "sources": {
+    "experiments/pulse_game/receipt_order_inside_fit.py": "4273f4108d6692d5f942c5c447e2d8f9836b77967b5355aa9454b6f647a07f1c",
+    "experiments/pulse_game/receipt_order_inside.py": "f1b14564e33293efec682a16ae1661dbeb0a8184be0d969fb8bb68059510156c",
+    "experiments/pulse_game/receipt_order_world.py": "e319c7c5f3dbdda1c3e2c49660108926e272f2e6d004a8171f6932a51a081ea3",
+    "experiments/pulse_game/delayed_binding_inside_fit.py": "01884ef1263e5ff474cf21f71293c607027782f1e247116160146c744d9597f0",
+    "experiments/pulse_game/delayed_binding_inside.py": "bc6a82668c99feeebedca028c4230dc22e166afba3131425d06b1dffa583fa72",
+    "experiments/pulse_game/delayed_binding_stream.py": "c14b8b1b2acb173a99f89548c2f465d8843ed6a91b631b723c304d9a9cd06190",
+    "experiments/pulse_game/demand_recall_model.py": "9436a7953ae582f7c635cb945e4c4cd3bdb525ef9f37e4cc3059735750e60cf1",
+    "experiments/pulse_game/double_visit_world.py": "8df4590d535ccfedd69e4d6d2b8b3c66da2c6b9e817428629c6e9f811b5225b4",
+    "experiments/pulse_game/demand_recall_fit.py": "6aed27009332ba40c6d42ce8edcc5499667cd7c2965ae83fa3e59846b7050738"
+  },
+  "parents": {
+    "731": {
+      "checkpoint": "11bcf0a7386e6d81ba00a97ce998b1c76fb303fe74a4bea3499f3f334a7c3e01",
+      "body": "ad198e17f8804477ab6f61c4712ead5786d812ce4f9a4563da28a650fef35689",
+      "head": "c75af205271f1cb41df1ba9ef864039e144be6edeb8ca0a2e1077603c774321d"
+    },
+    "732": {
+      "checkpoint": "d792dceadec6d0c979b8c3631a861aa1bcc514ec847cba8760f1495ffe87fa99",
+      "body": "bbfe0c33d5bebf8b1f01ad17d9e8fa4fcb638f54e57eb0b11cda984bafaa6720",
+      "head": "1d8e99d306e686061b6046684c698d0f84e7ca8dade45606050d3d26a2ccb664"
+    },
+    "733": {
+      "checkpoint": "c928990d3320389ab6c583780da1b46708d8e9fd73c4df389859ba248c54c8ff",
+      "body": "421fe31cccdcd5864ada81f8b72413734924597d43ab3c7a5034cfc5c0cccc62",
+      "head": "fe57922e6ed9144c323de0e57e6b78f5c9fbcd5d4298bdc7c0065c0181b873e8"
+    },
+    "734": {
+      "checkpoint": "699919fdc8997e858829823d4abacbb1cd62f242237183c2bf60665abdc4e123",
+      "body": "9444714679e5750f71e88287649412143c166302eb420403165907b56754ab40",
+      "head": "ea071e60844e6c0bc80cabb0f5da886b5779d21c74fd89df8705c633542383fc"
+    },
+    "735": {
+      "checkpoint": "c24da44a2a8a2968a534bdba3d2a99abdd7753f8063a1f15196b05256208a088",
+      "body": "3f62390d6834308c77a3e1988b15631990e1537db17dd7c817a2e423d3e0c9d7",
+      "head": "bf357618d897d2ae6c9f5f9f5567093c891a2da10635a1347979251fbc14c5c9"
+    },
+    "736": {
+      "checkpoint": "312b6c7f1c664f890fd89548451e433a4e8a0b0c1ae0f94492df3651f1e908b4",
+      "body": "f7421f1fc0bd43354064632d8d272d05102fb054e0f0b75aaaa892d99a6d27e3",
+      "head": "1084a157cf65658c4ca1fa869c35b2a802a4435c6c7bcf06ca701a57a1d663c9"
+    }
+  },
+  "births": [
+    731,
+    732,
+    733,
+    734,
+    735,
+    736
+  ],
+  "arms": [
+    "together_true",
+    "independent_mixed"
+  ],
+  "updates": 192,
+  "batch": 24,
+  "visits": 6,
+  "checkpoint_interval": 64,
+  "route_prefix_ticks": 6,
+  "window_ticks": 16,
+  "event_ticks": 2,
+  "training_starts": [
+    0,
+    6,
+    12
+  ],
+  "query_exploration": 0.0,
+  "exploration": 0.12,
+  "learning_rates": [
+    0.012,
+    0.003
+  ],
+  "gradient_clip_per_group": 2.0,
+  "optimizer": "new Adam, foreach=False, fused=False",
+  "log_columns": [
+    "paid",
+    "policy",
+    "guidance",
+    "readout_grad_l2",
+    "body_grad_l2"
+  ],
+  "route_columns": [
+    "site",
+    "query",
+    "door",
+    "room",
+    "endpoint",
+    "displayed_endpoint",
+    "paid"
+  ],
+  "backend": "CPU",
+  "threads_per_worker": 1,
+  "deterministic": true,
+  "torch": "2.11.0+cu130",
+  "numpy": "2.5.4"
+}

@@ -1,0 +1,274 @@
+{
+  "plan_sha256": "ff0c5fceb6f13b427a7e81687264eac30684891c476fd66c43bee06009d8e928",
+  "births": [
+    731,
+    732,
+    733,
+    734,
+    735,
+    736
+  ],
+  "conditions": {
+    "active": "live",
+    "static": "static",
+    "native_ref": "none"
+  },
+  "updates": 1792,
+  "batch": 64,
+  "easy_updates": 256,
+  "checkpoint_interval": 128,
+  "world_seed": [
+    30261977,
+    "birth",
+    "step",
+    0
+  ],
+  "motor_seed": [
+    30261977,
+    "birth",
+    "step",
+    1
+  ],
+  "smoke_domain": 30262001,
+  "training_maps": [
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      1,
+      2,
+      0
+    ],
+    [
+      2,
+      0,
+      1
+    ]
+  ],
+  "heldout_maps": [
+    [
+      0,
+      2,
+      1
+    ],
+    [
+      1,
+      0,
+      2
+    ],
+    [
+      2,
+      1,
+      0
+    ]
+  ],
+  "inheritance": {
+    "condition": "identity",
+    "update": 1792,
+    "protocol_sha256": "5d682c041928a4abc6a804eee6b88fa55b3fcc34a9a54261b91450842332b2c0",
+    "optimizer_inherited": false,
+    "files": {
+      "731": {
+        "path": "data/double-visit-20261120/fit-identity-731.pt",
+        "sha256": "d220dd49170dbf06edf0b1ea72f651dd97975d846682c8cdacf95a97f1a998d2"
+      },
+      "732": {
+        "path": "data/double-visit-20261120/fit-identity-732.pt",
+        "sha256": "47e19e71335767652f2c9dda633f2e595e6d93e6ac528f5d41914d85a1d00095"
+      },
+      "733": {
+        "path": "data/double-visit-20261120/fit-identity-733.pt",
+        "sha256": "a5e3d7ce7127d280443a96a48fc8e63c25aab858143644071bffec7b3f39ec24"
+      },
+      "734": {
+        "path": "data/double-visit-20261120/fit-identity-734.pt",
+        "sha256": "788eda4f7fa5cc7a1a3aeca3729924dd296b9f49bb7ed9a920754981fab6ea6a"
+      },
+      "735": {
+        "path": "data/double-visit-20261120/fit-identity-735.pt",
+        "sha256": "c99868ad4dcabe843ce778530cb4daa9c95e8d265f5fe9564d9cd722572bd162"
+      },
+      "736": {
+        "path": "data/double-visit-20261120/fit-identity-736.pt",
+        "sha256": "9721dd209ca8be2e810e1827d0f5ca9ed5cb19cfc2b019c7022c711956d29649"
+      }
+    }
+  },
+  "clock": {
+    "history": 24,
+    "goal": 3,
+    "preparation": 3,
+    "trial": 7,
+    "commit": 8,
+    "reader_trial_tick": 4
+  },
+  "calibration_clock": {
+    "room_trial_tick": 3,
+    "payoff_trial_tick": 5,
+    "identity_trial_tick": 5
+  },
+  "exploration": {
+    "trial": 0.45,
+    "commit": 0.3
+  },
+  "objective": {
+    "policy": "two mixture log-likelihoods with actual payoff and leave-one-out centering",
+    "room_and_payoff": "MSE on the physically taken, self-tried route, divided by its action propensity",
+    "identity": "additional CE on the same eligible route, physical endpoint 0–2 at the three existing primary units",
+    "identity_coefficient": 1.0,
+    "normalize_by_weight_sum": true,
+    "settlement_after_action_is_gradient_free": true,
+    "detach_prefix": false,
+    "conditions_with_identity": [
+      "active",
+      "static",
+      "native_ref"
+    ],
+    "reader_target": null,
+    "one_physical_route_per_life": true
+  },
+  "optimizer": {
+    "name": "Adam",
+    "lr": 0.003,
+    "gradient_norm_max": 2.0,
+    "decay": 0.0,
+    "fresh": true,
+    "foreach": false,
+    "fused": false
+  },
+  "parameter_shapes": {
+    "weight": [
+      20,
+      40
+    ],
+    "bias": [
+      40
+    ],
+    "gate": [
+      40,
+      40
+    ],
+    "keep_logit": [
+      40
+    ],
+    "edit_rate": [
+      40
+    ],
+    "post_bias": [
+      40
+    ],
+    "leak_logit": [
+      40
+    ],
+    "return_weight": [
+      20,
+      20
+    ],
+    "adopt_bias": [
+      20
+    ],
+    "adopt_receiver": [
+      20
+    ],
+    "adopt_sender": [
+      20
+    ],
+    "trial_gain": [
+      2
+    ],
+    "recall_address": [
+      20,
+      20
+    ],
+    "recall_gate": [
+      1,
+      20
+    ],
+    "recall_gate_bias": [
+      1
+    ],
+    "recall_output": [
+      20,
+      20
+    ]
+  },
+  "parameter_count": 3883,
+  "nodes": 40,
+  "backend": "cpu",
+  "threads_per_worker": 1,
+  "deterministic": true,
+  "dtype": "torch.float32",
+  "torch": "2.11.0+cu130",
+  "numpy": "2.5.4",
+  "world_columns": [
+    "left_room",
+    "right_room",
+    "prior_room0",
+    "prior_room1",
+    "first_inspected_room",
+    "second_inspected_room",
+    "first_observed_endpoint",
+    "second_observed_endpoint",
+    "first_visited_door",
+    "second_visited_door",
+    "goal_endpoint0",
+    "goal_endpoint1",
+    "goal_endpoint2"
+  ],
+  "trace_columns": [
+    "query_draw",
+    "query_right_probability",
+    "query",
+    "action_draw",
+    "action_right_probability",
+    "action",
+    "actual_room",
+    "actual_endpoint",
+    "paid",
+    "predicted_room",
+    "predicted_payoff",
+    "endpoint_logit0",
+    "endpoint_logit1",
+    "endpoint_logit2",
+    "eligible",
+    "calibration_weight",
+    "endpoint_teacher_target",
+    "query_logit",
+    "action_logit",
+    "read_gate",
+    "read_address_norm",
+    "read_matrix_norm",
+    "read_response_norm",
+    "read_current_norm"
+  ],
+  "curve_columns": [
+    "paid",
+    "eligible",
+    "payoff_mse",
+    "room_mse",
+    "room_accuracy",
+    "identity_ce",
+    "identity_accuracy",
+    "policy_loss",
+    "gradient_norm"
+  ],
+  "source_sha256": {
+    "experiments/pulse_game/demand_recall_fit.py": "6aed27009332ba40c6d42ce8edcc5499667cd7c2965ae83fa3e59846b7050738",
+    "experiments/pulse_game/demand_recall_model.py": "9436a7953ae582f7c635cb945e4c4cd3bdb525ef9f37e4cc3059735750e60cf1",
+    "experiments/pulse_game/double_visit_fit.py": "6b05168e9eab95fcfa9deab0bbc9699c99abeb30c0f7d13e28ad42e5a6d4e117",
+    "experiments/pulse_game/double_visit_world.py": "8df4590d535ccfedd69e4d6d2b8b3c66da2c6b9e817428629c6e9f811b5225b4",
+    "experiments/pulse_game/fork_lesson_bit_relay.py": "511cb627d35f3214ddc202e694bd01a95395199306bf25309a990524043d9b0e",
+    "experiments/pulse_game/fork_lesson_native_request.py": "434f2e453bb0b8e80439b344467d1e5efa10707ebca7844a601614bcfc807d06",
+    "experiments/pulse_game/fork_lesson_whatif.py": "cd4f530efba47de2bbe6adde2d4628e0a483cb0bbabfc7d5ae3ede9b884a8673",
+    "experiments/pulse_game/fork_lesson_world.py": "6229dbd9de18ea6b4db4ef383bcebb2ee702556f73501e4d748020d9bce5064f",
+    "experiments/pulse_game/local_trace_graph.py": "8bdd13b8a6954fae00d27ae56b585cc8073442221929a510813d0b10e728b31a",
+    "experiments/pulse_game/local_trace_train.py": "666eac678846ec83410e1dd6c879a4b9a925fc5fab190a1eb89525f0627a3a6f",
+    "experiments/pulse_game/native_rehearsal_graph.py": "f6bacf5e397ff8251ad591acfc16fb2764a9550f438759c406bf7e7f38ffeea0",
+    "experiments/pulse_game/native_rehearsal_trial.py": "9e71c2944dd9ee6052ee70b7a08679092f2030464754375f94472f970cf4c511",
+    "experiments/pulse_game/reroute_fit.py": "f9e4f9e85843db28415ad9cc79ef0aef91cbc7a17533d1b69ebf0be7d3d1d951",
+    "experiments/pulse_game/reroute_fit_transfer.py": "70a845e5123910afce978c824a8ab18801c8e00b80fc81ee8a84ca6fdd88df8c",
+    "experiments/pulse_game/reroute_world.py": "ae1f81af8204e471a088a28a8732b986d170a6cd2a1c6b2008deede6cb998bf1"
+  }
+}
