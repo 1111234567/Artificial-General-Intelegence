@@ -24,6 +24,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from .self_evolving_cuda import FusedMultiEraRunner, FusedTwoSiteRunner, cuda_fused_available
 from .two_site_benchmark import (
     HELD_OUT,
     METRICS,
@@ -39,6 +40,26 @@ from .two_site_env import GOALS, PORTS, PROMPT_TICKS, ROUTE_PREFIX_TICKS
 EPS = 1e-4
 ETA_MAX = 4.0
 LOGIT_CAP = 6.0
+
+
+def _resolve_backend(backend: str, device: torch.device, width: int, *, use_cuda_graph: bool = True) -> str:
+    if backend not in ("auto", "fused", "cudagraph", "eager"):
+        raise ValueError(f"Unsupported backend {backend!r}")
+    if device.type != "cuda":
+        if backend in ("fused", "cudagraph"):
+            raise RuntimeError(f"Backend {backend!r} requires a CUDA device")
+        return "eager"
+    if backend == "fused":
+        if not cuda_fused_available(device, width):
+            raise RuntimeError(f"Fused NVRTC backend unavailable for width={width} on {device}")
+        return "fused"
+    if backend == "cudagraph":
+        return "cudagraph"
+    if backend == "eager":
+        return "eager"
+    if cuda_fused_available(device, width) and use_cuda_graph:
+        return "fused"
+    return "cudagraph" if use_cuda_graph else "eager"
 
 CONTINUOUS_PARAM_NAMES = (
     "W",
@@ -725,6 +746,7 @@ def evaluate_two_site_organism(
     dual_probe: bool = True,
     ablate: str | None = None,
     device: torch.device | str = "cuda",
+    backend: str = "auto",
 ) -> dict:
     """Evaluate a single MinimalPlasticGraphPop organism on held-out `two-site-v1` split."""
     if split not in HELD_OUT:
@@ -733,10 +755,25 @@ def evaluate_two_site_organism(
         raise ValueError(f"Unsupported ablation {ablate!r}")
 
     dev = torch.device(device)
+    width = int(genome["U"].shape[0])
     pop_genome = {k: v.to(dev).unsqueeze(0) for k, v in genome.items()}
     pop = MinimalPlasticGraphPop(pop_genome, key_mode=key_mode, plastic=plastic, dopamine_gated=dopamine_gated)
     cached = pop.refresh_cache()
     perm_t = port_perm.to(dev) if port_perm is not None else None
+    active_backend = _resolve_backend(backend, dev, width)
+    fused_eval = (
+        FusedTwoSiteRunner(
+            width,
+            1,
+            key_mode=key_mode,
+            plastic=plastic,
+            dopamine_gated=dopamine_gated,
+            with_dual=bool(dual_probe),
+            device=dev,
+        )
+        if active_backend == "fused"
+        else None
+    )
 
     overall, by_scenario = {}, {}
     all_probes, opp_probes = ProbeTally(), ProbeTally()
@@ -760,95 +797,112 @@ def evaluate_two_site_organism(
             t_data = {k: torch.cat([e[3][k] for e in entries], dim=0) for k in t_keys}
             group_dual_mask = np.concatenate([e[2] for e in entries], axis=0) if dual_probe else None
 
-        sites = t_data["site"]
-        best = t_data["best"]
-        shown = t_data["shown"]
-        starts = t_data["starts"]
-        draws = t_data["draws"]
-        goal_vec = t_data["goal_vec"]
-        site_flip = t_data["site_flip"]
-        room_flip = t_data["room_flip"]
-        lives = int(sites.shape[0])
-        rows_l = torch.arange(lives, device=dev)
-
-        h, h_bar, fw = pop.start(lives)
-        e_post, k_elig = pop.start_eligibility(lives) if (plastic and dopamine_gated) else (None, None)
-        paid_rows, expected_rows = [], []
-        dual = goal_vec.new_zeros((lives, visits, 3)) if group_dual_mask is not None else None
-
-        for t in range(visits):
-            site_t = sites[:, t]
-            prompt = build_two_site_prompt_pop(site_t, site_flip, goal_vec, rows_l, port_perm=perm_t)
-            h, h_bar, fw, _, _ = pop.advance_segment(h, h_bar, fw, prompt, cached=cached)
-            p_exec = pop.logit(h, cached=cached)[0].sigmoid()
-            door = (draws[:, t, 1] < p_exec).long()
-            if plastic and dopamine_gated:
-                pop.tag_efference(h_bar, door.unsqueeze(0), e_post, k_elig, cached=cached)
-            select_right = best[:, t].gather(1, site_t[:, None]).squeeze(1).bool()
-            expected_rows.append(torch.where(select_right, p_exec, 1.0 - p_exec))
-
-            if dopamine_gated:
-                feedback, paid, r_seg = build_two_site_feedback_pop(
-                    site_t,
-                    best[:, t],
-                    shown[:, t],
-                    room_flip,
-                    goal_vec,
-                    door.unsqueeze(0),
-                    starts[:, t],
-                    window,
-                    1,
-                    rows_l,
-                    port_perm=perm_t,
-                    return_reward_pulse=True,
-                )
-            else:
-                r_seg = None
-                feedback, paid = build_two_site_feedback_pop(
-                    site_t,
-                    best[:, t],
-                    shown[:, t],
-                    room_flip,
-                    goal_vec,
-                    door.unsqueeze(0),
-                    starts[:, t],
-                    window,
-                    1,
-                    rows_l,
-                    port_perm=perm_t,
-                )
-            h, h_bar, fw, _, _ = pop.advance_segment(
-                h, h_bar, fw, feedback, cached=cached, r_seg=r_seg, e_post=e_post, k_elig=k_elig
+        if fused_eval is not None:
+            dm_t = torch.from_numpy(group_dual_mask.astype(np.int32)) if group_dual_mask is not None else None
+            fres = fused_eval.run(
+                cached,
+                t_data,
+                window=window,
+                port_perm=perm_t,
+                exploration=0.0,
+                collect_stats=False,
+                write_per_visit=True,
+                dual_mask_t=dm_t,
+                ablate=ablate,
             )
-            paid_rows.append(paid[0])
+            expected_all = fres["expected"][0].cpu().numpy()
+            actual_all = fres["paid"][0].cpu().numpy() > 0
+            scores_all = fres["dual"].cpu().numpy() if "dual" in fres else None
+        else:
+            sites = t_data["site"]
+            best = t_data["best"]
+            shown = t_data["shown"]
+            starts = t_data["starts"]
+            draws = t_data["draws"]
+            goal_vec = t_data["goal_vec"]
+            site_flip = t_data["site_flip"]
+            room_flip = t_data["room_flip"]
+            lives = int(sites.shape[0])
+            rows_l = torch.arange(lives, device=dev)
 
-            if dual is not None:
-                idxs = torch.from_numpy(np.flatnonzero(group_dual_mask[:, t])).to(dev)
-                if len(idxs):
-                    h_p = h[:, idxs].clone()
-                    hb_p = h_bar[:, idxs].clone()
-                    fw_p = fw[idxs].clone()
-                    if ablate == "zero_F":
-                        fw_p.zero_()
-                    elif ablate == "zero_h":
-                        h_p.zero_()
-                        hb_p.zero_()
-                    dual[idxs, t] = _probe_sites_single(
-                        pop,
-                        cached,
-                        h_p,
-                        hb_p,
-                        fw_p,
-                        site_flip[idxs],
-                        goal_vec[idxs],
-                        best[idxs, t],
-                        site_t[idxs],
+            h, h_bar, fw = pop.start(lives)
+            e_post, k_elig = pop.start_eligibility(lives) if (plastic and dopamine_gated) else (None, None)
+            paid_rows, expected_rows = [], []
+            dual = goal_vec.new_zeros((lives, visits, 3)) if group_dual_mask is not None else None
+
+            for t in range(visits):
+                site_t = sites[:, t]
+                prompt = build_two_site_prompt_pop(site_t, site_flip, goal_vec, rows_l, port_perm=perm_t)
+                h, h_bar, fw, _, _ = pop.advance_segment(h, h_bar, fw, prompt, cached=cached)
+                p_exec = pop.logit(h, cached=cached)[0].sigmoid()
+                door = (draws[:, t, 1] < p_exec).long()
+                if plastic and dopamine_gated:
+                    pop.tag_efference(h_bar, door.unsqueeze(0), e_post, k_elig, cached=cached)
+                select_right = best[:, t].gather(1, site_t[:, None]).squeeze(1).bool()
+                expected_rows.append(torch.where(select_right, p_exec, 1.0 - p_exec))
+
+                if dopamine_gated:
+                    feedback, paid, r_seg = build_two_site_feedback_pop(
+                        site_t,
+                        best[:, t],
+                        shown[:, t],
+                        room_flip,
+                        goal_vec,
+                        door.unsqueeze(0),
+                        starts[:, t],
+                        window,
+                        1,
+                        rows_l,
+                        port_perm=perm_t,
+                        return_reward_pulse=True,
+                    )
+                else:
+                    r_seg = None
+                    feedback, paid = build_two_site_feedback_pop(
+                        site_t,
+                        best[:, t],
+                        shown[:, t],
+                        room_flip,
+                        goal_vec,
+                        door.unsqueeze(0),
+                        starts[:, t],
+                        window,
+                        1,
+                        rows_l,
                         port_perm=perm_t,
                     )
+                h, h_bar, fw, _, _ = pop.advance_segment(
+                    h, h_bar, fw, feedback, cached=cached, r_seg=r_seg, e_post=e_post, k_elig=k_elig
+                )
+                paid_rows.append(paid[0])
 
-        expected_all = torch.stack(expected_rows, dim=1).cpu().numpy()
-        actual_all = torch.stack(paid_rows, dim=1).cpu().numpy() > 0
-        scores_all = dual.cpu().numpy() if dual is not None else None
+                if dual is not None:
+                    idxs = torch.from_numpy(np.flatnonzero(group_dual_mask[:, t])).to(dev)
+                    if len(idxs):
+                        h_p = h[:, idxs].clone()
+                        hb_p = h_bar[:, idxs].clone()
+                        fw_p = fw[idxs].clone()
+                        if ablate == "zero_F":
+                            fw_p.zero_()
+                        elif ablate == "zero_h":
+                            h_p.zero_()
+                            hb_p.zero_()
+                        dual[idxs, t] = _probe_sites_single(
+                            pop,
+                            cached,
+                            h_p,
+                            hb_p,
+                            fw_p,
+                            site_flip[idxs],
+                            goal_vec[idxs],
+                            best[idxs, t],
+                            site_t[idxs],
+                            port_perm=perm_t,
+                        )
+
+            expected_all = torch.stack(expected_rows, dim=1).cpu().numpy()
+            actual_all = torch.stack(paid_rows, dim=1).cpu().numpy() > 0
+            scores_all = dual.cpu().numpy() if dual is not None else None
 
         offset = 0
         for batch, masks, dual_mask, _t_sub, n_rows in entries:
@@ -955,6 +1009,7 @@ def run_two_site_reward_evolution(
     eval_every: int = 250,
     use_cuda_graph: bool = True,
     device_choice: str = "auto",
+    backend: str = "auto",
 ) -> dict:
     """Evolve `MinimalPlasticGraphPop` on `two-site-v1` using ONLY pure scalar `+1/-1` reward."""
     if pop_size % 2 != 0 or pop_size < 4:
@@ -962,10 +1017,12 @@ def run_two_site_reward_evolution(
     dev = torch.device("cuda" if (device_choice == "auto" and torch.cuda.is_available()) else (
         "cpu" if device_choice == "auto" else device_choice
     ))
+    active_backend = _resolve_backend(backend, dev, width, use_cuda_graph=use_cuda_graph)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     torch_rng = torch.Generator(device="cpu").manual_seed(int(seed) + 7919)
+    gpu_rng = torch.Generator(device=dev).manual_seed(int(seed) + 7919) if dev.type == "cuda" else None
     port_perm_np = np.random.default_rng(int(seed) + 991).permutation(PORTS) if permute_ports else np.arange(PORTS)
     port_perm = torch.tensor(port_perm_np, device=dev, dtype=torch.long)
 
@@ -984,11 +1041,25 @@ def run_two_site_reward_evolution(
     n_train = int(train_all["site"].shape[0])
     visits = int(train_all["site"].shape[1])
 
-    sample_pop = _scatter_population_from_center(
-        center, meta, pop_template, torch.zeros((pop_size // 2, center.numel()), device=dev, dtype=center.dtype), 0.1
+    fused_runner = (
+        FusedTwoSiteRunner(
+            width,
+            pop_size,
+            key_mode=key_mode,
+            plastic=plastic,
+            dopamine_gated=dopamine_gated,
+            with_dual=False,
+            device=dev,
+        )
+        if active_backend == "fused"
+        else None
     )
-    cg = (
-        _CUDAGraphTwoSiteRollout(
+    cg = None
+    if active_backend == "cudagraph":
+        sample_pop = _scatter_population_from_center(
+            center, meta, pop_template, torch.zeros((pop_size // 2, center.numel()), device=dev, dtype=center.dtype), 0.1
+        )
+        cg = _CUDAGraphTwoSiteRollout(
             sample_pop,
             batch_lives,
             visits,
@@ -998,16 +1069,26 @@ def run_two_site_reward_evolution(
             dopamine_gated=dopamine_gated,
             port_perm=port_perm,
         )
-        if (dev.type == "cuda" and use_cuda_graph)
-        else None
-    )
+
+    # Preallocate reusable population parameter & rank buffers for zero-sync GPU loop
+    vecs_buf = torch.empty((pop_size, center.numel()), device=dev, dtype=center.dtype)
+    eps_buf = torch.empty((pop_size // 2, center.numel()), device=dev, dtype=center.dtype)
+    pop_views: dict[str, torch.Tensor] = {}
+    pos = 0
+    for name, shape, length in meta:
+        pop_views[name] = vecs_buf[:, pos : pos + length].reshape((pop_size,) + shape)
+        pos += length
+    pop_views["M"] = pop_template["M"]
+    pop_views["node_mask"] = pop_template["node_mask"]
+    pop_obj = MinimalPlasticGraphPop(pop_views, key_mode=key_mode, plastic=plastic, dopamine_gated=dopamine_gated)
+    lin_ranks = torch.linspace(-0.5, 0.5, pop_size, device=dev, dtype=center.dtype)
 
     def center_to_genome(vec: torch.Tensor) -> dict[str, torch.Tensor]:
         g = {}
-        pos = 0
+        p = 0
         for name, shape, length in meta:
-            g[name] = vec[pos : pos + length].reshape(shape).detach().clone()
-            pos += length
+            g[name] = vec[p : p + length].reshape(shape).detach().clone()
+            p += length
         g["M"] = single0["M"].detach().clone()
         g["node_mask"] = single0["node_mask"].detach().clone()
         return g
@@ -1022,28 +1103,42 @@ def run_two_site_reward_evolution(
         frac = float(gen_idx - 1) / float(max(1, generations - 1))
         sigma = sigma_end + 0.5 * (sigma_start - sigma_end) * (1.0 + math.cos(math.pi * frac))
 
-        idx_cpu = torch.randint(0, n_train, (batch_lives,), generator=torch_rng)
-        idx_dev = idx_cpu.to(dev)
-        batch_dev = {k: v.index_select(0, idx_dev) for k, v in train_all.items()}
-
-        eps = torch.randn((pop_size // 2, center.numel()), generator=torch_rng, dtype=center.dtype).to(dev)
-        pop_dict = _scatter_population_from_center(center, meta, pop_template, eps, sigma)
-
-        if cg is not None:
-            out = cg.run(pop_dict, batch_dev)
+        if gpu_rng is not None and active_backend == "fused":
+            idx_dev = torch.randint(0, n_train, (batch_lives,), device=dev, generator=gpu_rng)
+            torch.randn((pop_size // 2, center.numel()), device=dev, dtype=center.dtype, generator=gpu_rng, out=eps_buf)
         else:
-            out = rollout_two_site_pop(
-                MinimalPlasticGraphPop(pop_dict, key_mode=key_mode, plastic=plastic, dopamine_gated=dopamine_gated),
+            idx_dev = torch.randint(0, n_train, (batch_lives,), generator=torch_rng).to(dev)
+            eps_buf.copy_(torch.randn((pop_size // 2, center.numel()), generator=torch_rng, dtype=center.dtype).to(dev))
+
+        batch_dev = {k: v.index_select(0, idx_dev) for k, v in train_all.items()}
+        torch.add(center.unsqueeze(0), eps_buf, alpha=sigma, out=vecs_buf[0::2])
+        torch.add(center.unsqueeze(0), eps_buf, alpha=-sigma, out=vecs_buf[1::2])
+
+        need_stats = (gen_idx % eval_every == 0) or (gen_idx == generations)
+        if fused_runner is not None:
+            out = fused_runner.run(
+                pop_obj.refresh_cache(),
                 batch_dev,
                 window=train_window,
                 port_perm=port_perm,
-                collect_stats=True,
+                collect_stats=need_stats,
+            )
+        elif cg is not None:
+            out = cg.run(pop_views, batch_dev)
+        else:
+            out = rollout_two_site_pop(
+                pop_obj,
+                batch_dev,
+                window=train_window,
+                port_perm=port_perm,
+                collect_stats=need_stats,
             )
 
         rewards = out["mean_reward"]
-        u = _centered_ranks(rewards)
+        u = torch.empty_like(rewards)
+        u[torch.argsort(rewards)] = lin_ranks
         antithetic_u = (u[0::2] - u[1::2]).unsqueeze(1)
-        grad = (antithetic_u * eps).mean(dim=0) / sigma - weight_decay * center
+        grad = (antithetic_u * eps_buf).mean(dim=0) / sigma - weight_decay * center
 
         m_adam.mul_(0.9).add_(grad, alpha=0.1)
         v_adam.mul_(0.999).addcmul_(grad, grad, value=0.001)
@@ -1051,7 +1146,7 @@ def run_two_site_reward_evolution(
         v_hat = v_adam / (1.0 - 0.999 ** gen_idx)
         center.add_(m_hat / (torch.sqrt(v_hat) + 1e-8), alpha=lr)
 
-        if gen_idx % eval_every == 0 or gen_idx == generations:
+        if need_stats:
             cur_genome = center_to_genome(center)
             val_res = evaluate_two_site_organism(
                 cur_genome,
@@ -1064,6 +1159,7 @@ def run_two_site_reward_evolution(
                 batch_size=4096,
                 dual_probe=True,
                 device=dev,
+                backend=active_backend,
             )
             val_dual = float(val_res["dual_probe"]["true_map_agreement"]["opposite_best_doors"]["both_sites_expected"]) if "true_map_agreement" in val_res["dual_probe"] else float(val_res["dual_probe"]["opposite_best_doors"]["both_sites_expected"])
             val_all = float(val_res["overall"]["all"]["actual"])
@@ -1102,6 +1198,7 @@ def run_two_site_reward_evolution(
         dopamine_gated=dopamine_gated,
         port_perm=port_perm,
         device=dev,
+        backend=active_backend,
     )
     ext_best = evaluate_two_site_organism(
         best_genome,
@@ -1112,6 +1209,7 @@ def run_two_site_reward_evolution(
         dopamine_gated=dopamine_gated,
         port_perm=port_perm,
         device=dev,
+        backend=active_backend,
     )
     zero_f = evaluate_two_site_organism(
         best_genome,
@@ -1123,6 +1221,7 @@ def run_two_site_reward_evolution(
         port_perm=port_perm,
         ablate="zero_F",
         device=dev,
+        backend=active_backend,
     )
     zero_h = evaluate_two_site_organism(
         best_genome,
@@ -1134,6 +1233,7 @@ def run_two_site_reward_evolution(
         port_perm=port_perm,
         ablate="zero_h",
         device=dev,
+        backend=active_backend,
     )
 
     torch.save(
@@ -1152,6 +1252,7 @@ def run_two_site_reward_evolution(
                 "batch_lives": batch_lives,
                 "generations": generations,
                 "lr": lr,
+                "backend": active_backend,
             },
             "selection": best_meta,
             "genome": best_genome,
@@ -1174,6 +1275,7 @@ def run_two_site_reward_evolution(
             "batch_lives": batch_lives,
             "generations": generations,
             "device": str(dev),
+            "backend": active_backend,
             "cuda_graph": cg is not None,
         },
         "elapsed_sec": total_sec,
@@ -1279,6 +1381,60 @@ class ContinuousEvolutionWorld:
             "distractor_scale": distractor_scale,
             "draws": torch.tensor(draws, device=self.device, dtype=torch.float32),
             "rand_payoff": torch.tensor(rand_payoff, device=self.device, dtype=torch.float32),
+            "shuffled_reward": bool(shuffled_reward),
+        }
+
+    @torch.no_grad()
+    def sample_episodes_gpu(
+        self,
+        era: str,
+        lives: int,
+        gen_gpu: torch.Generator,
+        *,
+        shuffled_reward: bool = False,
+    ) -> dict[str, torch.Tensor | float | bool | str]:
+        """Branchless vectorized GPU episode sampler (zero CPU loops, zero H2D copies)."""
+        visits = 16
+        dev = self.device
+        base_half = getattr(self, "_base_half_t", None)
+        if base_half is None or base_half.device != dev:
+            base_half = torch.tensor([0, 1] * (visits // 2), device=dev, dtype=torch.long)
+            self._base_half_t = base_half
+        perm_idx = torch.argsort(torch.rand((lives, visits), device=dev, generator=gen_gpu), dim=1)
+        cues_idx = base_half.unsqueeze(0).expand(lives, visits).gather(1, perm_idx)
+
+        if era == "era1":
+            best = torch.zeros((lives, visits, 2), device=dev, dtype=torch.long)
+            best[:, :, 1] = 1
+            distractor_dir = torch.zeros((lives, visits), device=dev, dtype=torch.long)
+            distractor_scale = 0.0
+        elif era in ("era2", "era3", "era3b"):
+            init_best = torch.randint(0, 2, (lives, 2), device=dev, dtype=torch.long, generator=gen_gpu)
+            best = init_best.unsqueeze(1).expand(lives, visits, 2).clone()
+            flip_visit = torch.randint(7, 11, (lives, 1), device=dev, generator=gen_gpu)
+            flip_ctx = torch.randint(0, 2, (lives, 1), device=dev, generator=gen_gpu)
+            v_grid = torch.arange(visits, device=dev, dtype=torch.long).unsqueeze(0)
+            after_flip = v_grid >= flip_visit
+            flip_mask = torch.stack(
+                (after_flip & (flip_ctx == 0), after_flip & (flip_ctx == 1)),
+                dim=-1,
+            )
+            best = torch.where(flip_mask, 1 - best, best)
+            distractor_dir = torch.randint(0, 2, (lives, visits), device=dev, dtype=torch.long, generator=gen_gpu)
+            distractor_scale = 0.45
+        else:
+            raise ValueError(f"Unknown era {era!r}")
+
+        draws = torch.rand((lives, visits), device=dev, dtype=torch.float32, generator=gen_gpu)
+        rand_payoff = 2.0 * torch.randint(0, 2, (lives, visits), device=dev, dtype=torch.float32, generator=gen_gpu) - 1.0
+        return {
+            "era": era,
+            "cues_idx": cues_idx,
+            "best": best,
+            "distractor_dir": distractor_dir,
+            "distractor_scale": distractor_scale,
+            "draws": draws,
+            "rand_payoff": rand_payoff,
             "shuffled_reward": bool(shuffled_reward),
         }
 
@@ -1541,6 +1697,11 @@ class SelfEvolvingLineage:
         self.clone_count = int(clone_count)
         self.rng = np.random.default_rng(int(seed) + 4049)
         self.torch_rng = torch.Generator(device="cpu").manual_seed(int(seed) + 12347)
+        self.gpu_rng = (
+            torch.Generator(device=self.device).manual_seed(int(seed) + 12347)
+            if self.device.type == "cuda"
+            else None
+        )
 
         init_pop = init_population_genome(
             1,
@@ -1575,7 +1736,13 @@ class SelfEvolvingLineage:
         copy.blind_mode = self.blind_mode
         copy.clone_count = self.clone_count
         copy.rng = np.random.default_rng(int(self.rng.integers(2**31)))
-        copy.torch_rng = torch.Generator(device="cpu").manual_seed(int(self.rng.integers(2**31)))
+        sub_seed = int(self.rng.integers(2**31))
+        copy.torch_rng = torch.Generator(device="cpu").manual_seed(sub_seed)
+        copy.gpu_rng = (
+            torch.Generator(device=self.device).manual_seed(sub_seed)
+            if self.device.type == "cuda"
+            else None
+        )
         copy.core = {k: v.clone() for k, v in self.core.items()}
         copy.log_sigma = self.log_sigma
         copy.ema_reward = self.ema_reward
@@ -1597,7 +1764,13 @@ class SelfEvolvingLineage:
         return int(((self.core["M"] > 0.5) & (nm[:, None] & nm[None, :])).sum().item())
 
     @torch.no_grad()
-    def evaluate_probe(self, world: ContinuousEvolutionWorld, ep: dict) -> tuple[float, float]:
+    def evaluate_probe(
+        self,
+        world: ContinuousEvolutionWorld,
+        ep: dict,
+        *,
+        runner: FusedMultiEraRunner | None = None,
+    ) -> tuple[float, float]:
         """Zero-mutation probe returning `(accuracy, opp_acc)` of the current core organism."""
         pop_dict = repeat_single_genome(self.core, 1)
         pop = MinimalPlasticGraphPop(
@@ -1605,28 +1778,52 @@ class SelfEvolvingLineage:
         )
         era = str(ep["era"])
         perm = world.perm_era3b if (era == "era3b" and world.perm_era3b is not None) else world.identity_perm
-        rewards, _, _, opp_acc, _, _, _ = world.evaluate_pop_tensors(
-            pop,
-            cue_bank=world.cues[era],
-            action_echo=world.action_echo,
-            perm=perm,
-            cues_idx=ep["cues_idx"],
-            best=ep["best"],
-            distractor_dir=ep["distractor_dir"],
-            distractor_scale=torch.tensor(float(ep["distractor_scale"]), device=self.device, dtype=torch.float32),
-            draws=ep["draws"],
-            rand_payoff=ep["rand_payoff"],
-            use_shuffled=torch.tensor(1.0 if ep["shuffled_reward"] else 0.0, device=self.device, dtype=torch.float32),
-            return_core_activity=False,
-            collect_stats=False,
-        )
-        acc = 0.5 * (float(rewards[0].item()) + 1.0)
-        return acc, float(opp_acc.item())
+        if runner is not None:
+            rewards, _, _, opp_acc, _, _, _ = runner.run(
+                pop.refresh_cache(),
+                cue_bank=world.cues[era],
+                action_echo=world.action_echo,
+                perm=perm,
+                cues_idx=ep["cues_idx"],
+                best=ep["best"],
+                distractor_dir=ep["distractor_dir"],
+                distractor_scale=float(ep["distractor_scale"]),
+                draws=ep["draws"],
+                rand_payoff=ep["rand_payoff"],
+                use_shuffled=bool(ep["shuffled_reward"]),
+                return_core_activity=False,
+                collect_stats=False,
+            )
+        else:
+            rewards, _, _, opp_acc, _, _, _ = world.evaluate_pop_tensors(
+                pop,
+                cue_bank=world.cues[era],
+                action_echo=world.action_echo,
+                perm=perm,
+                cues_idx=ep["cues_idx"],
+                best=ep["best"],
+                distractor_dir=ep["distractor_dir"],
+                distractor_scale=torch.tensor(float(ep["distractor_scale"]), device=self.device, dtype=torch.float32),
+                draws=ep["draws"],
+                rand_payoff=ep["rand_payoff"],
+                use_shuffled=torch.tensor(1.0 if ep["shuffled_reward"] else 0.0, device=self.device, dtype=torch.float32),
+                return_core_activity=False,
+                collect_stats=False,
+            )
+        vals = torch.stack((rewards[0], opp_acc)).tolist()
+        acc = 0.5 * (float(vals[0]) + 1.0)
+        return acc, float(vals[1])
 
     @torch.no_grad()
-    def evaluate_only(self, world: ContinuousEvolutionWorld, ep: dict) -> float:
+    def evaluate_only(
+        self,
+        world: ContinuousEvolutionWorld,
+        ep: dict,
+        *,
+        runner: FusedMultiEraRunner | None = None,
+    ) -> float:
         """Zero-mutation probe evaluation of the current core organism returning mean payoff."""
-        acc, _ = self.evaluate_probe(world, ep)
+        acc, _ = self.evaluate_probe(world, ep, runner=runner)
         return 2.0 * acc - 1.0
 
     @torch.no_grad()
@@ -1635,12 +1832,14 @@ class SelfEvolvingLineage:
         world: ContinuousEvolutionWorld,
         ep: dict,
         *,
-        runner: _CUDAGraphMultiEraRollout | None = None,
+        runner: _CUDAGraphMultiEraRollout | FusedMultiEraRunner | None = None,
     ) -> dict:
         """Run one autonomous birth/mutation/selection/commit-or-revert cycle."""
         k_pop = self.clone_count
         dev = self.device
         pop_dict = repeat_single_genome(self.core, k_pop)
+        rng_dev = self.gpu_rng if (self.gpu_rng is not None and dev.type == "cuda") else self.torch_rng
+        use_gpu_rng = (rng_dev is self.gpu_rng)
 
         active_n = self.active_node_count()
         shock = self.ema_reward < self.peak_reward - 0.12
@@ -1650,62 +1849,117 @@ class SelfEvolvingLineage:
             self.log_sigma = max(self.log_sigma, math.log(0.12))
 
         # Clone-specific self-adaptive mutation scales (clone 0 is unmutated core!)
-        sigma_noise = (torch.randn((k_pop,), generator=self.torch_rng) * 0.15).to(dev)
+        sigma_noise = torch.randn((k_pop,), device=dev if use_gpu_rng else "cpu", generator=rng_dev) * 0.15
+        if not use_gpu_rng:
+            sigma_noise = sigma_noise.to(dev)
         log_sigmas = torch.clamp(self.log_sigma + sigma_noise, math.log(0.02), math.log(0.35))
         log_sigmas[0] = self.log_sigma
         sigmas = torch.exp(log_sigmas)
 
         try_recruit = self.enable_growth and surprise and (active_n < self.max_nodes)
 
-        # Stage discrete topology & newborn edits on CPU NumPy once (avoids per-clone H2D CUDA syncs)
         if self.enable_growth:
-            nm_cpu = pop_dict["node_mask"].cpu().numpy()
-            m_cpu = pop_dict["M"].cpu().numpy()
-            w_cpu = pop_dict["W"].cpu().numpy()
-            u_cpu = pop_dict["U"].cpu().numpy()
-            lt_cpu = pop_dict["log_tau"].cpu().numpy()
-            ll_cpu = pop_dict["logit_lam"].cpu().numpy()
-            wg_cpu = pop_dict["w_gate_h"].cpu().numpy()
-            wm_cpu = pop_dict["w_mod_h"].cpu().numpy()
-            touched_struct = False
-
-            for c in range(1, k_pop):
-                if try_recruit and c <= k_pop // 2:
+            if use_gpu_rng:
+                edge_start = 1
+                if try_recruit:
+                    m_rec = k_pop // 2
                     new_idx = active_n
-                    nm_cpu[c, new_idx] = 1.0
-                    in_src = self.rng.choice(new_idx + 1, size=min(4, new_idx + 1), replace=False)
-                    out_dst = self.rng.choice(new_idx + 1, size=min(4, new_idx + 1), replace=False)
-                    m_cpu[c, new_idx, in_src] = 1.0
-                    w_cpu[c, new_idx, in_src] = self.rng.normal(0.0, 0.08, size=len(in_src)).astype(np.float32)
-                    m_cpu[c, out_dst, new_idx] = 1.0
-                    w_cpu[c, out_dst, new_idx] = self.rng.normal(0.0, 0.05, size=len(out_dst)).astype(np.float32)
-                    u_cpu[c, new_idx] = self.rng.normal(0.0, 0.25, size=PORTS).astype(np.float32)
-                    lt_cpu[c, new_idx] = float(self.rng.uniform(-2.0, 1.0))
-                    ll_cpu[c, new_idx] = float(self.rng.uniform(-0.5, 2.0))
-                    wg_cpu[c, new_idx] = float(self.rng.normal(0.0, 0.05))
-                    wm_cpu[c, new_idx] = float(self.rng.normal(0.0, 0.05))
-                    touched_struct = True
-                elif self.rng.random() < 0.25 and active_n >= 2:
-                    u = int(self.rng.integers(0, active_n))
-                    v = int(self.rng.integers(0, active_n))
-                    if m_cpu[c, u, v] < 0.5:
-                        m_cpu[c, u, v] = 1.0
-                        w_cpu[c, u, v] = float(self.rng.normal(0.0, 0.05))
-                        touched_struct = True
-                    elif m_cpu[c, u, :].sum() > 2 and m_cpu[c, :, v].sum() > 2:
-                        m_cpu[c, u, v] = 0.0
-                        w_cpu[c, u, v] = 0.0
-                        touched_struct = True
+                    k_sub = min(4, new_idx + 1)
+                    rec_sl = slice(1, m_rec + 1)
+                    rows_rec = torch.arange(1, m_rec + 1, device=dev, dtype=torch.long).unsqueeze(1)
+                    pop_dict["node_mask"][rec_sl, new_idx] = 1.0
+                    in_src = torch.topk(
+                        torch.rand((m_rec, new_idx + 1), device=dev, generator=rng_dev), k=k_sub, dim=1
+                    ).indices
+                    out_dst = torch.topk(
+                        torch.rand((m_rec, new_idx + 1), device=dev, generator=rng_dev), k=k_sub, dim=1
+                    ).indices
+                    pop_dict["M"][rows_rec, new_idx, in_src] = 1.0
+                    pop_dict["W"][rows_rec, new_idx, in_src] = (
+                        torch.randn((m_rec, k_sub), device=dev, generator=rng_dev) * 0.08
+                    )
+                    pop_dict["M"][rows_rec, out_dst, new_idx] = 1.0
+                    pop_dict["W"][rows_rec, out_dst, new_idx] = (
+                        torch.randn((m_rec, k_sub), device=dev, generator=rng_dev) * 0.05
+                    )
+                    pop_dict["U"][rec_sl, new_idx] = torch.randn((m_rec, PORTS), device=dev, generator=rng_dev) * 0.25
+                    pop_dict["log_tau"][rec_sl, new_idx] = (
+                        torch.rand((m_rec,), device=dev, generator=rng_dev) * 3.0 - 2.0
+                    )
+                    pop_dict["logit_lam"][rec_sl, new_idx] = (
+                        torch.rand((m_rec,), device=dev, generator=rng_dev) * 2.5 - 0.5
+                    )
+                    pop_dict["w_gate_h"][rec_sl, new_idx] = torch.randn((m_rec,), device=dev, generator=rng_dev) * 0.05
+                    pop_dict["w_mod_h"][rec_sl, new_idx] = torch.randn((m_rec,), device=dev, generator=rng_dev) * 0.05
+                    edge_start = m_rec + 1
 
-            if touched_struct:
-                pop_dict["node_mask"].copy_(torch.from_numpy(nm_cpu).to(dev))
-                pop_dict["M"].copy_(torch.from_numpy(m_cpu).to(dev))
-                pop_dict["W"].copy_(torch.from_numpy(w_cpu).to(dev))
-                pop_dict["U"].copy_(torch.from_numpy(u_cpu).to(dev))
-                pop_dict["log_tau"].copy_(torch.from_numpy(lt_cpu).to(dev))
-                pop_dict["logit_lam"].copy_(torch.from_numpy(ll_cpu).to(dev))
-                pop_dict["w_gate_h"].copy_(torch.from_numpy(wg_cpu).to(dev))
-                pop_dict["w_mod_h"].copy_(torch.from_numpy(wm_cpu).to(dev))
+                if active_n >= 2 and edge_start < k_pop:
+                    idx_edge = torch.arange(edge_start, k_pop, device=dev, dtype=torch.long)
+                    r_cnt = int(idx_edge.numel())
+                    do_flip = torch.rand((r_cnt,), device=dev, generator=rng_dev) < 0.25
+                    u_idx = torch.randint(0, active_n, (r_cnt,), device=dev, generator=rng_dev)
+                    v_idx = torch.randint(0, active_n, (r_cnt,), device=dev, generator=rng_dev)
+                    cur_m = pop_dict["M"][idx_edge, u_idx, v_idx]
+                    out_deg = pop_dict["M"][idx_edge, u_idx, :].sum(dim=-1)
+                    in_deg = pop_dict["M"][idx_edge, :, v_idx].sum(dim=-1)
+                    can_add = do_flip & (cur_m < 0.5)
+                    can_drop = do_flip & (cur_m >= 0.5) & (out_deg > 2.0) & (in_deg > 2.0)
+                    w_new = torch.randn((r_cnt,), device=dev, dtype=torch.float32, generator=rng_dev) * 0.05
+                    cur_w = pop_dict["W"][idx_edge, u_idx, v_idx]
+                    pop_dict["M"][idx_edge, u_idx, v_idx] = torch.where(
+                        can_add, 1.0, torch.where(can_drop, 0.0, cur_m)
+                    )
+                    pop_dict["W"][idx_edge, u_idx, v_idx] = torch.where(
+                        can_add, w_new, torch.where(can_drop, 0.0, cur_w)
+                    )
+            else:
+                nm_cpu = pop_dict["node_mask"].cpu().numpy()
+                m_cpu = pop_dict["M"].cpu().numpy()
+                w_cpu = pop_dict["W"].cpu().numpy()
+                u_cpu = pop_dict["U"].cpu().numpy()
+                lt_cpu = pop_dict["log_tau"].cpu().numpy()
+                ll_cpu = pop_dict["logit_lam"].cpu().numpy()
+                wg_cpu = pop_dict["w_gate_h"].cpu().numpy()
+                wm_cpu = pop_dict["w_mod_h"].cpu().numpy()
+                touched_struct = False
+
+                for c in range(1, k_pop):
+                    if try_recruit and c <= k_pop // 2:
+                        new_idx = active_n
+                        nm_cpu[c, new_idx] = 1.0
+                        in_src = self.rng.choice(new_idx + 1, size=min(4, new_idx + 1), replace=False)
+                        out_dst = self.rng.choice(new_idx + 1, size=min(4, new_idx + 1), replace=False)
+                        m_cpu[c, new_idx, in_src] = 1.0
+                        w_cpu[c, new_idx, in_src] = self.rng.normal(0.0, 0.08, size=len(in_src)).astype(np.float32)
+                        m_cpu[c, out_dst, new_idx] = 1.0
+                        w_cpu[c, out_dst, new_idx] = self.rng.normal(0.0, 0.05, size=len(out_dst)).astype(np.float32)
+                        u_cpu[c, new_idx] = self.rng.normal(0.0, 0.25, size=PORTS).astype(np.float32)
+                        lt_cpu[c, new_idx] = float(self.rng.uniform(-2.0, 1.0))
+                        ll_cpu[c, new_idx] = float(self.rng.uniform(-0.5, 2.0))
+                        wg_cpu[c, new_idx] = float(self.rng.normal(0.0, 0.05))
+                        wm_cpu[c, new_idx] = float(self.rng.normal(0.0, 0.05))
+                        touched_struct = True
+                    elif self.rng.random() < 0.25 and active_n >= 2:
+                        u = int(self.rng.integers(0, active_n))
+                        v = int(self.rng.integers(0, active_n))
+                        if m_cpu[c, u, v] < 0.5:
+                            m_cpu[c, u, v] = 1.0
+                            w_cpu[c, u, v] = float(self.rng.normal(0.0, 0.05))
+                            touched_struct = True
+                        elif m_cpu[c, u, :].sum() > 2 and m_cpu[c, :, v].sum() > 2:
+                            m_cpu[c, u, v] = 0.0
+                            w_cpu[c, u, v] = 0.0
+                            touched_struct = True
+
+                if touched_struct:
+                    pop_dict["node_mask"].copy_(torch.from_numpy(nm_cpu).to(dev))
+                    pop_dict["M"].copy_(torch.from_numpy(m_cpu).to(dev))
+                    pop_dict["W"].copy_(torch.from_numpy(w_cpu).to(dev))
+                    pop_dict["U"].copy_(torch.from_numpy(u_cpu).to(dev))
+                    pop_dict["log_tau"].copy_(torch.from_numpy(lt_cpu).to(dev))
+                    pop_dict["logit_lam"].copy_(torch.from_numpy(ll_cpu).to(dev))
+                    pop_dict["w_gate_h"].copy_(torch.from_numpy(wg_cpu).to(dev))
+                    pop_dict["w_mod_h"].copy_(torch.from_numpy(wm_cpu).to(dev))
 
         # Apply continuous mutations scaled by `sigma_k * local_stability_scale` on active subspace
         w_scale = 1.0 / torch.sqrt(1.0 + self.stability_strength * self.stability_w)
@@ -1720,7 +1974,14 @@ class SelfEvolvingLineage:
             mult_sigma: float = 1.0,
         ):
             buf = pop_dict[name]
-            eps = torch.randn((k_pop - 1,) + buf.shape[1:], generator=self.torch_rng, dtype=buf.dtype).to(dev)
+            eps = torch.randn(
+                (k_pop - 1,) + buf.shape[1:],
+                device=dev if use_gpu_rng else "cpu",
+                generator=rng_dev,
+                dtype=buf.dtype,
+            )
+            if not use_gpu_rng:
+                eps = eps.to(dev)
             scale = (sigmas[1:] * mult_sigma).reshape((-1,) + (1,) * (buf.ndim - 1))
             if local_mult is not None:
                 scale = scale * local_mult.unsqueeze(0)
@@ -1746,11 +2007,30 @@ class SelfEvolvingLineage:
         if self.dopamine_gated and self.plastic:
             pop_dict["log_eta"][1:].clamp_(min=-1.2, max=3.0)
 
-        if runner is not None:
+        era = str(ep["era"])
+        perm = world.perm_era3b if (era == "era3b" and world.perm_era3b is not None) else world.identity_perm
+        if isinstance(runner, FusedMultiEraRunner):
+            pop_obj = MinimalPlasticGraphPop(
+                pop_dict, key_mode=self.key_mode, plastic=self.plastic, dopamine_gated=self.dopamine_gated
+            )
+            rewards, h_abs_core, x_abs_core, opp_acc_t, core_g_t, core_m_t, core_f_t = runner.run(
+                pop_obj.refresh_cache(),
+                cue_bank=world.cues[era],
+                action_echo=world.action_echo,
+                perm=perm,
+                cues_idx=ep["cues_idx"],
+                best=ep["best"],
+                distractor_dir=ep["distractor_dir"],
+                distractor_scale=float(ep["distractor_scale"]),
+                draws=ep["draws"],
+                rand_payoff=ep["rand_payoff"],
+                use_shuffled=bool(ep["shuffled_reward"]),
+                return_core_activity=True,
+                collect_stats=True,
+            )
+        elif runner is not None:
             rewards, h_abs_core, x_abs_core, opp_acc_t, core_g_t, core_m_t, core_f_t = runner.run(pop_dict, world, ep)
         else:
-            era = str(ep["era"])
-            perm = world.perm_era3b if (era == "era3b" and world.perm_era3b is not None) else world.identity_perm
             rewards, h_abs_core, x_abs_core, opp_acc_t, core_g_t, core_m_t, core_f_t = world.evaluate_pop_tensors(
                 MinimalPlasticGraphPop(
                     pop_dict, key_mode=self.key_mode, plastic=self.plastic, dopamine_gated=self.dopamine_gated
@@ -1769,36 +2049,45 @@ class SelfEvolvingLineage:
                 collect_stats=True,
             )
 
-        core_r = float(rewards[0].item())
-        core_opp_acc = float(opp_acc_t.item())
-        core_mean_g = float(core_g_t.item())
-        core_std_m = float(core_m_t.item())
-        core_f_norm = float(core_f_t.item())
+        # Single batched scalar readback (cuts ~12 CUDA syncs per generation down to 1)
+        clone_rewards = rewards[1:]
+        top_vals, top_pos = torch.topk(clone_rewards, k=min(8, len(clone_rewards)))
+        top_indices = top_pos + 1
+        scalars = torch.stack(
+            (
+                rewards[0],
+                opp_acc_t,
+                core_g_t,
+                core_m_t,
+                core_f_t,
+                top_vals[0],
+                top_indices[0].to(rewards.dtype),
+                rewards[1],
+                log_sigmas[1],
+            )
+        ).tolist()
+        core_r = float(scalars[0])
+        core_opp_acc = float(scalars[1])
+        core_mean_g = float(scalars[2])
+        core_std_m = float(scalars[3])
+        core_f_norm = float(scalars[4])
+        best_clone_r = float(scalars[5])
+        best_clone_idx = int(scalars[6])
         self.steps += 1
         committed = False
 
         if self.blind_mode:
-            # Ablation control: commits random clone #1 unconditionally (no reward selection)
             winner_idx = 1
             for name in GENOME_KEYS:
                 self.core[name] = pop_dict[name][winner_idx].detach().clone()
-            self.log_sigma = float(log_sigmas[winner_idx].item())
-            new_r = float(rewards[winner_idx].item())
+            self.log_sigma = float(scalars[8])
+            new_r = float(scalars[7])
             committed = True
         else:
-            clone_rewards = rewards[1:]
-            top_vals, top_pos = torch.topk(clone_rewards, k=min(8, len(clone_rewards)))
-            top_indices = top_pos + 1
-            best_clone_idx = int(top_indices[0].item())
-            best_clone_r = float(top_vals[0].item())
-
             if best_clone_r > core_r:
-                # Blend only better clones sharing the #1 winner's topology/active set
                 better = top_vals > core_r
                 win_nm = pop_dict["node_mask"][best_clone_idx]
                 win_m = pop_dict["M"][best_clone_idx]
-                if int((win_nm > 0.5).sum().item()) > active_n:
-                    self.births += 1
 
                 sel_idx = top_indices[better]
                 sel_vals = top_vals[better]
@@ -1821,13 +2110,15 @@ class SelfEvolvingLineage:
                 self.core["M"] = win_m.detach().clone()
                 self.core["node_mask"] = win_nm.detach().clone()
                 self.core["W"].mul_(win_m * (win_nm[:, None] * win_nm[None, :]))
-                self.log_sigma = float((log_sigmas[sel_idx] * w_blend).sum().item())
+                birth_count, new_ls = torch.stack(((win_nm > 0.5).sum().to(torch.float32), (log_sigmas[sel_idx] * w_blend).sum())).tolist()
+                if int(birth_count) > active_n:
+                    self.births += 1
+                self.log_sigma = float(new_ls)
                 self.stagnant_steps = 0
                 committed = True
                 self.commits += 1
                 new_r = best_clone_r
             else:
-                # Strict revert: keep core unchanged, nudge sigma slightly wider if stuck
                 self.stagnant_steps += 1
                 self.log_sigma = float(min(math.log(0.35), self.log_sigma + 0.04))
                 new_r = core_r
@@ -1892,9 +2183,12 @@ def _run_multi_era_arm(
     batch_lives: int = 32,
     clone_count: int = 64,
     device: torch.device,
+    backend: str = "auto",
+    fused_cache: dict[tuple[bool, bool], FusedMultiEraRunner] | None = None,
 ) -> dict:
     world = ContinuousEvolutionWorld(seed=7000 + seed, device=device, era3b_perm=True)
     ep_rng = np.random.default_rng(10000 + seed)
+    ep_gpu_rng = torch.Generator(device=device).manual_seed(10000 + seed) if device.type == "cuda" else None
     era3_probe_ep = world.sample_episodes("era3", 256, np.random.default_rng(91000 + seed))
     era1_probe_ep = world.sample_episodes("era1", 256, np.random.default_rng(92000 + seed))
     era2_probe_ep = world.sample_episodes("era2", 256, np.random.default_rng(93000 + seed))
@@ -1921,8 +2215,27 @@ def _run_multi_era_arm(
         raise ValueError(f"Unknown arm {arm!r}")
 
     lineage = make_lineage(seed)
-    cg_runner = (
-        _CUDAGraphMultiEraRollout(
+    active_backend = _resolve_backend(backend, device, lineage.max_nodes)
+    runner = None
+    probe_runner = None
+    if active_backend == "fused":
+        cache_key = (lineage.plastic, lineage.dopamine_gated)
+        if fused_cache is not None and cache_key in fused_cache:
+            runner = fused_cache[cache_key]
+        else:
+            runner = FusedMultiEraRunner(
+                lineage.max_nodes,
+                clone_count,
+                key_mode=lineage.key_mode,
+                plastic=lineage.plastic,
+                dopamine_gated=lineage.dopamine_gated,
+                device=device,
+            )
+            if fused_cache is not None:
+                fused_cache[cache_key] = runner
+        probe_runner = runner
+    elif active_backend == "cudagraph":
+        runner = _CUDAGraphMultiEraRollout(
             repeat_single_genome(lineage.core, clone_count),
             world,
             lives=batch_lives,
@@ -1931,9 +2244,6 @@ def _run_multi_era_arm(
             plastic=lineage.plastic,
             dopamine_gated=lineage.dopamine_gated,
         )
-        if device.type == "cuda"
-        else None
-    )
 
     def run_phase(
         era_name: str, gens: int, *, cur_lineage: SelfEvolvingLineage = lineage, shuffled_reward: bool = False
@@ -1942,8 +2252,11 @@ def _run_multi_era_arm(
         opp_curve = []
         last_info = {}
         for _ in range(gens):
-            ep = world.sample_episodes(era_name, batch_lives, ep_rng, shuffled_reward=shuffled_reward)
-            last_info = cur_lineage.evolve_step(world, ep, runner=cg_runner)
+            if ep_gpu_rng is not None and active_backend == "fused":
+                ep = world.sample_episodes_gpu(era_name, batch_lives, ep_gpu_rng, shuffled_reward=shuffled_reward)
+            else:
+                ep = world.sample_episodes(era_name, batch_lives, ep_rng, shuffled_reward=shuffled_reward)
+            last_info = cur_lineage.evolve_step(world, ep, runner=runner)
             acc_curve.append(last_info["accuracy"])
             opp_curve.append(last_info["opp_acc"])
         return acc_curve, opp_curve, last_info
@@ -1961,18 +2274,18 @@ def _run_multi_era_arm(
     # Clone before Era 3 if measuring Era 3b full 10-port permutation
     branch_3b = lineage.clone_lineage() if arm in ("self_evolving", "fresh_era3") else None
 
-    era3_zero_shot, _ = lineage.evaluate_probe(world, era3_probe_ep)
+    era3_zero_shot, _ = lineage.evaluate_probe(world, era3_probe_ep, runner=probe_runner)
     era3_curve, era3_opp_curve, era3_end = run_phase("era3", era3_gens)
-    era3_probe_final, era3_probe_opp = lineage.evaluate_probe(world, era3_probe_ep)
+    era3_probe_final, era3_probe_opp = lineage.evaluate_probe(world, era3_probe_ep, runner=probe_runner)
 
     if arm != "fresh_era3":
-        era4a_zero_shot, _ = lineage.evaluate_probe(world, era1_probe_ep)
+        era4a_zero_shot, _ = lineage.evaluate_probe(world, era1_probe_ep, runner=probe_runner)
         era4a_curve, _, _ = run_phase("era1", era4a_gens)
-        era4b_zero_shot, era4b_opp_zero_shot = lineage.evaluate_probe(world, era2_probe_ep)
+        era4b_zero_shot, era4b_opp_zero_shot = lineage.evaluate_probe(world, era2_probe_ep, runner=probe_runner)
         era4b_curve, _, _ = run_phase("era2", era4b_gens)
 
     if branch_3b is not None:
-        era3b_zero_shot, _ = branch_3b.evaluate_probe(world, era3b_probe_ep)
+        era3b_zero_shot, _ = branch_3b.evaluate_probe(world, era3b_probe_ep, runner=probe_runner)
         era3b_curve, _, _ = run_phase("era3b", era3_gens, cur_lineage=branch_3b)
 
     def tail_mean(xs: list[float], k: int = 20) -> float | None:
@@ -2035,17 +2348,20 @@ def run_multi_era_suite(
     era4b_gens: int = 60,
     batch_lives: int = 32,
     device_choice: str = "auto",
+    backend: str = "auto",
 ) -> dict:
     """Run all 7 continuous 4-era autonomous self-evolution arms across seeds."""
     dev = torch.device("cuda" if (device_choice == "auto" and torch.cuda.is_available()) else (
         "cpu" if device_choice == "auto" else device_choice
     ))
+    active_backend = _resolve_backend(backend, dev, 24)
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
 
     runs = []
     by_arm: dict[str, list[dict]] = {}
+    fused_cache: dict[tuple[bool, bool], FusedMultiEraRunner] = {}
     for arm in arms:
         by_arm[arm] = []
         for s in seeds:
@@ -2059,6 +2375,8 @@ def run_multi_era_suite(
                 era4b_gens=era4b_gens,
                 batch_lives=batch_lives,
                 device=dev,
+                backend=active_backend,
+                fused_cache=fused_cache,
             )
             runs.append(rec)
             by_arm[arm].append(rec)
@@ -2110,6 +2428,7 @@ def run_multi_era_suite(
     summary = {
         "elapsed_sec": round(time.perf_counter() - t0, 2),
         "device": str(dev),
+        "backend": active_backend,
         "seeds": list(seeds),
         "era_schedule": {"era1": era1_gens, "era2": era2_gens, "era3": era3_gens, "era4a": era4a_gens, "era4b": era4b_gens},
         "aggregates": {arm: agg_arm(recs) for arm, recs in by_arm.items()},
@@ -2131,17 +2450,17 @@ def benchmark_speed(
     pop_size: int = 256,
     batch_lives: int = 32,
 ) -> dict:
-    """Measure eager vs CUDAGraph `ms/gen` and `lives/s` for `(K=256, L=32)` on `N=16` and `N=24`."""
+    """Measure eager vs CUDAGraph vs NVRTC fused `ms/gen` and `lives/s` across both suites."""
     dev = torch.device(device_choice if device_choice != "auto" else ("cuda" if torch.cuda.is_available() else "cpu"))
     dataset = Dataset(root)
     train_all, window = _preload_split_on_device(dataset, "train", dev)
     visits = int(train_all["site"].shape[1])
     batch_dev = {k: v[:batch_lives] for k, v in train_all.items()}
 
-    results = {"device": str(dev), "pop_size": pop_size, "batch_lives": batch_lives, "runs": []}
+    results = {"device": str(dev), "pop_size": pop_size, "batch_lives": batch_lives, "runs": [], "multi_era": []}
     for width in (16, 24):
         pop_dict = init_population_genome(pop_size, width, seed=4101, device=dev)
-        pop = MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True)
+        pop = MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True, dopamine_gated=True)
 
         # Eager timing
         for _ in range(2):
@@ -2163,7 +2482,9 @@ def benchmark_speed(
         })
 
         if dev.type == "cuda":
-            cg = _CUDAGraphTwoSiteRollout(pop_dict, batch_lives, visits, window, key_mode="relu", plastic=True)
+            cg = _CUDAGraphTwoSiteRollout(
+                pop_dict, batch_lives, visits, window, key_mode="relu", plastic=True, dopamine_gated=True
+            )
             for _ in range(3):
                 cg.run(pop_dict, batch_dev)
             torch.cuda.synchronize()
@@ -2181,6 +2502,66 @@ def benchmark_speed(
                 "speedup_vs_eager": round(dt_eager / dt_cg, 1),
             })
 
+            if cuda_fused_available(dev, width):
+                fr = FusedTwoSiteRunner(
+                    width, pop_size, key_mode="relu", plastic=True, dopamine_gated=True, with_dual=False, device=dev
+                )
+                cached = pop.refresh_cache()
+                for _ in range(3):
+                    fr.run(cached, batch_dev, window=window, collect_stats=True)
+                torch.cuda.synchronize()
+                t2 = time.perf_counter()
+                n_fu = 50
+                for _ in range(n_fu):
+                    fr.run(cached, batch_dev, window=window, collect_stats=True)
+                torch.cuda.synchronize()
+                dt_fu = (time.perf_counter() - t2) / n_fu
+                results["runs"].append({
+                    "width": width,
+                    "mode": "fused_nvrtc",
+                    "ms_per_gen": round(dt_fu * 1000.0, 3),
+                    "lives_per_s": round((pop_size * batch_lives) / dt_fu, 1),
+                    "speedup_vs_eager": round(dt_eager / dt_fu, 1),
+                    "speedup_vs_cudagraph": round(dt_cg / dt_fu, 1),
+                })
+
+    if dev.type == "cuda" and cuda_fused_available(dev, 24):
+        world = ContinuousEvolutionWorld(seed=12101, device=dev, era3b_perm=True)
+        ep_rng = np.random.default_rng(15101)
+        ep_gpu = torch.Generator(device=dev).manual_seed(15101)
+
+        lin_cg = SelfEvolvingLineage(seed=5101, device=dev, clone_count=64, dopamine_gated=True)
+        cg_me = _CUDAGraphMultiEraRollout(
+            repeat_single_genome(lin_cg.core, 64), world, lives=batch_lives, visits=16, dopamine_gated=True
+        )
+        for _ in range(3):
+            lin_cg.evolve_step(world, world.sample_episodes("era2", batch_lives, ep_rng), runner=cg_me)
+        torch.cuda.synchronize()
+        t_c0 = time.perf_counter()
+        for _ in range(25):
+            lin_cg.evolve_step(world, world.sample_episodes("era2", batch_lives, ep_rng), runner=cg_me)
+        torch.cuda.synchronize()
+        dt_me_cg = (time.perf_counter() - t_c0) / 25.0
+
+        lin_fu = SelfEvolvingLineage(seed=5101, device=dev, clone_count=64, dopamine_gated=True)
+        fu_me = FusedMultiEraRunner(24, 64, key_mode="relu", plastic=True, dopamine_gated=True, device=dev)
+        for _ in range(5):
+            lin_fu.evolve_step(world, world.sample_episodes_gpu("era2", batch_lives, ep_gpu), runner=fu_me)
+        torch.cuda.synchronize()
+        t_f0 = time.perf_counter()
+        for _ in range(100):
+            lin_fu.evolve_step(world, world.sample_episodes_gpu("era2", batch_lives, ep_gpu), runner=fu_me)
+        torch.cuda.synchronize()
+        dt_me_fu = (time.perf_counter() - t_f0) / 100.0
+        results["multi_era"].append({
+            "width": 24,
+            "clone_count": 64,
+            "batch_lives": batch_lives,
+            "cudagraph_evolve_step_ms": round(dt_me_cg * 1000.0, 2),
+            "fused_evolve_step_ms": round(dt_me_fu * 1000.0, 3),
+            "speedup_vs_cudagraph": round(dt_me_cg / dt_me_fu, 1),
+        })
+
     return results
 
 
@@ -2188,7 +2569,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_bench = sub.add_parser("benchmark", help="Benchmark eager vs CUDAGraph population rollout speed")
+    p_bench = sub.add_parser("benchmark", help="Benchmark eager vs CUDAGraph vs NVRTC fused rollout speed")
     p_bench.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     p_bench.add_argument("--device", choices=("auto", "cuda", "cpu"), default="cuda")
     p_bench.add_argument("--pop-size", type=int, default=256)
@@ -2210,6 +2591,7 @@ def main(argv=None):
     p_exp1.add_argument("--eval-every", type=int, default=250)
     p_exp1.add_argument("--no-cuda-graph", action="store_true")
     p_exp1.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
+    p_exp1.add_argument("--backend", choices=("auto", "fused", "cudagraph", "eager"), default="auto")
 
     p_exp2 = sub.add_parser("run-multi-era", help="Run continuous 4-era autonomous self-evolution suite")
     p_exp2.add_argument("--output", type=Path, required=True)
@@ -2238,6 +2620,7 @@ def main(argv=None):
     )
     p_exp2.add_argument("--batch-lives", type=int, default=32)
     p_exp2.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
+    p_exp2.add_argument("--backend", choices=("auto", "fused", "cudagraph", "eager"), default="auto")
 
     args = parser.parse_args(argv)
     if args.command == "benchmark":
@@ -2261,6 +2644,7 @@ def main(argv=None):
             eval_every=args.eval_every,
             use_cuda_graph=not args.no_cuda_graph,
             device_choice=args.device,
+            backend=args.backend,
         )
         print(json.dumps(res["validation"], indent=2))
     else:
@@ -2270,6 +2654,7 @@ def main(argv=None):
             arms=tuple(args.arms),
             batch_lives=args.batch_lives,
             device_choice=args.device,
+            backend=args.backend,
         )
         print(json.dumps(res["aggregates"], indent=2))
 

@@ -8,7 +8,7 @@
 
 | 范围 | 测试 |
 |---|---|
-| 去形式化自主演化、端口盲等变、多巴胺门控与连续多时代流 | [test_self_evolving_graph.py](test_self_evolving_graph.py)（12 项） |
+| 去形式化自主演化、端口盲等变、多巴胺门控与连续多时代流 | [test_self_evolving_graph.py](test_self_evolving_graph.py)（16 项） |
 | 同质三因子 Delta 可塑图、WY 三角求解与 CUDAGraph 等价 | [test_unified_plastic_graph.py](test_unified_plastic_graph.py)（12 项） |
 | 生内快照、冷启动对照、延迟回执与在线读写 | [test_portable_continuation.py](test_portable_continuation.py)、[test_online_learning_paths.py](test_online_learning_paths.py) |
 | 环形环境、实际接触与感觉训练目标 | [test_ring_world.py](test_ring_world.py)、[test_ring_metric.py](test_ring_metric.py)、[ring_alt_test.py](ring_alt_test.py) |

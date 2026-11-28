@@ -8,7 +8,7 @@
 
 | 任务 | 代码 |
 |---|---|
-| 去形式化端口盲三因子演化、两地点纯奖励冷启动与连续 4 时代自主生长 | [模型、ES 与多时代演化](self_evolving_graph.py)、[12 项单元测试](tests/test_self_evolving_graph.py)、[证据说明](../../docs/evidence/self-evolving-v1/README.md) |
+| 去形式化端口盲三因子演化、两地点纯奖励冷启动与连续 4 时代自主生长 | [模型、ES 与多时代演化](self_evolving_graph.py)、[NVRTC 融合 CUDA 内核](self_evolving_cuda.py)、[16 项单元测试](tests/test_self_evolving_graph.py)、[证据说明](../../docs/evidence/self-evolving-v1/README.md) |
 | 消除外挂 GRU 的同质三因子 Delta 可塑图、WY 三角/CUDAGraph 加速与 GPU+CPU 异构扫描 | [同质图与训练评估](unified_plastic_graph.py)、[异构扫描调度](unified_plastic_sweep.py)、[12 项单元测试](tests/test_unified_plastic_graph.py)、[v1](../../docs/evidence/unified-plastic-v1/README.md) · [v2](../../docs/evidence/unified-plastic-v2/README.md) · [v3](../../docs/evidence/unified-plastic-v3/README.md) |
 
 ## 11 月 20–21 日的训练和复算

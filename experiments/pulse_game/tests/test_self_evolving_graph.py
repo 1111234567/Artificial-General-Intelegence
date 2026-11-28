@@ -6,6 +6,11 @@ import numpy as np
 import pytest
 import torch
 
+from experiments.pulse_game.self_evolving_cuda import (
+    FusedMultiEraRunner,
+    FusedTwoSiteRunner,
+    cuda_fused_available,
+)
 from experiments.pulse_game.self_evolving_graph import (
     ContinuousEvolutionWorld,
     MinimalPlasticGraphPop,
@@ -16,6 +21,7 @@ from experiments.pulse_game.self_evolving_graph import (
     build_two_site_feedback_pop,
     build_two_site_prompt_pop,
     count_active_params,
+    evaluate_two_site_organism,
     extract_single_genome,
     init_population_genome,
     repeat_single_genome,
@@ -453,3 +459,200 @@ def test_cuda_graph_dopamine_gated_matches_eager():
     )
     torch.testing.assert_close(g_rew, e_rew, atol=1e-5, rtol=1e-5)
     torch.testing.assert_close(g_h, e_h, atol=1e-5, rtol=1e-5)
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=24), reason="CUDA NVRTC fused backend required")
+def test_fused_nvrtc_two_site_matches_eager_all_modes():
+    dev = torch.device("cuda")
+    batch = _synthetic_batch(window=16, visits=4)
+    t_data = _batch_tensors_from_dict(batch, dev)
+    perm = torch.tensor([6, 1, 9, 3, 0, 8, 2, 7, 5, 4], device=dev, dtype=torch.long)
+
+    for width, active_n in ((16, 16), (24, 18)):
+        pop_dict = init_population_genome(
+            8, width=width, init_active_nodes=active_n, init_edge_density=0.7, seed=400 + width, device=dev
+        )
+        for key_mode in ("relu", "tanh"):
+            for plastic, dg in ((False, False), (True, False), (True, True)):
+                for use_perm in (None, perm):
+                    pop = MinimalPlasticGraphPop(pop_dict, key_mode=key_mode, plastic=plastic, dopamine_gated=dg)
+                    eager = rollout_two_site_pop(
+                        pop, t_data, window=16, port_perm=use_perm, exploration=0.1, collect_stats=True
+                    )
+                    runner = FusedTwoSiteRunner(
+                        width, 8, key_mode=key_mode, plastic=plastic, dopamine_gated=dg, with_dual=False, device=dev
+                    )
+                    fused = runner.run(
+                        pop.refresh_cache(),
+                        t_data,
+                        window=16,
+                        port_perm=use_perm,
+                        exploration=0.1,
+                        collect_stats=True,
+                        write_per_visit=True,
+                    )
+                    torch.testing.assert_close(fused["mean_reward"], eager["mean_reward"], atol=1e-4, rtol=1e-4)
+                    torch.testing.assert_close(fused["mean_g"], eager["mean_g"], atol=1e-4, rtol=1e-4)
+                    torch.testing.assert_close(fused["std_m"], eager["std_m"], atol=1e-4, rtol=1e-4)
+                    torch.testing.assert_close(fused["mean_F_norm"], eager["mean_F_norm"], atol=1e-4, rtol=1e-4)
+                    torch.testing.assert_close(fused["paid"], eager["paid"], atol=1e-5, rtol=1e-5)
+                    torch.testing.assert_close(fused["expected"], eager["expected"], atol=1e-4, rtol=1e-4)
+
+
+class _DummyTwoSiteDataset:
+    """Minimal held-out split container covering multiple `(visits, window)` shapes."""
+
+    def __init__(self, batches):
+        self._batches = batches
+
+    def batches(self, split: str, batch_size: int = 4096):
+        assert split == "validation"
+        yield from self._batches
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=24), reason="CUDA NVRTC fused backend required")
+def test_fused_nvrtc_two_site_eval_and_ablations_match_eager():
+    dev = torch.device("cuda")
+    b1 = _synthetic_batch(window=16, visits=4)
+    b1["best"][0] = np.array([[0, 0], [0, 0], [1, 0], [1, 0]], dtype=np.uint8)
+    b1["scenario"] = "sc_a"
+    b2 = _synthetic_batch(window=20, visits=4)
+    b2["best"][0] = np.array([[1, 1], [1, 1], [0, 1], [0, 1]], dtype=np.uint8)
+    b2["scenario"] = "sc_b"
+    ds = _DummyTwoSiteDataset([b1, b2])
+    perm = torch.tensor([3, 7, 1, 9, 0, 5, 2, 8, 4, 6], device=dev, dtype=torch.long)
+
+    for width in (16, 24):
+        genome = extract_single_genome(init_population_genome(1, width=width, seed=500 + width, device=dev), 0)
+        for dg in (True, False):
+            for ablate in (None, "zero_F", "zero_h"):
+                e_res = evaluate_two_site_organism(
+                    genome, ds, "validation", dopamine_gated=dg, port_perm=perm,
+                    dual_probe=True, ablate=ablate, device=dev, backend="eager",
+                )
+                f_res = evaluate_two_site_organism(
+                    genome, ds, "validation", dopamine_gated=dg, port_perm=perm,
+                    dual_probe=True, ablate=ablate, device=dev, backend="fused",
+                )
+                assert abs(f_res["overall"]["all"]["actual"] - e_res["overall"]["all"]["actual"]) < 1e-6
+                assert abs(f_res["overall"]["all"]["expected"] - e_res["overall"]["all"]["expected"]) < 1e-4
+                assert (
+                    f_res["dual_probe"]["all"]["snapshots"] == e_res["dual_probe"]["all"]["snapshots"] > 0
+                )
+                for field in ("new_site_expected", "old_site_expected", "both_sites_expected"):
+                    assert abs(
+                        f_res["dual_probe"]["all"][field] - e_res["dual_probe"]["all"][field]
+                    ) < 1e-4
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=24), reason="CUDA NVRTC fused backend required")
+def test_fused_nvrtc_multi_era_matches_eager_all_modes():
+    dev = torch.device("cuda")
+    world = ContinuousEvolutionWorld(seed=2029, device=dev, era3b_perm=True)
+    ep_rng = np.random.default_rng(77)
+
+    for width, active_n in ((16, 12), (24, 16)):
+        pop_dict = init_population_genome(
+            12, width=width, init_active_nodes=active_n, init_edge_density=0.6, seed=600 + width, device=dev
+        )
+        for key_mode in ("relu", "tanh"):
+            for plastic, dg in ((False, False), (True, False), (True, True)):
+                runner = FusedMultiEraRunner(
+                    width, 12, key_mode=key_mode, plastic=plastic, dopamine_gated=dg, device=dev
+                )
+                for era, shuf in (("era1", False), ("era2", True), ("era3b", False)):
+                    ep = world.sample_episodes(era, 10, ep_rng, shuffled_reward=shuf)
+                    perm = world.perm_era3b if (era == "era3b" and world.perm_era3b is not None) else world.identity_perm
+                    pop = MinimalPlasticGraphPop(pop_dict, key_mode=key_mode, plastic=plastic, dopamine_gated=dg)
+                    e_tup = world.evaluate_pop_tensors(
+                        pop,
+                        cue_bank=world.cues[era],
+                        action_echo=world.action_echo,
+                        perm=perm,
+                        cues_idx=ep["cues_idx"],
+                        best=ep["best"],
+                        distractor_dir=ep["distractor_dir"],
+                        distractor_scale=torch.tensor(float(ep["distractor_scale"]), device=dev, dtype=torch.float32),
+                        draws=ep["draws"],
+                        rand_payoff=ep["rand_payoff"],
+                        use_shuffled=torch.tensor(1.0 if shuf else 0.0, device=dev, dtype=torch.float32),
+                        return_core_activity=True,
+                        collect_stats=True,
+                    )
+                    f_tup = runner.run(
+                        pop.refresh_cache(),
+                        cue_bank=world.cues[era],
+                        action_echo=world.action_echo,
+                        perm=perm,
+                        cues_idx=ep["cues_idx"],
+                        best=ep["best"],
+                        distractor_dir=ep["distractor_dir"],
+                        distractor_scale=float(ep["distractor_scale"]),
+                        draws=ep["draws"],
+                        rand_payoff=ep["rand_payoff"],
+                        use_shuffled=shuf,
+                        return_core_activity=True,
+                        collect_stats=True,
+                    )
+                    for idx_t in range(7):
+                        torch.testing.assert_close(f_tup[idx_t], e_tup[idx_t], atol=1e-4, rtol=1e-4)
+
+                # Dynamic reuse with K=1 (evaluate_probe pattern) on the same K=12 runner
+                ep_probe = world.sample_episodes("era3b", 24, ep_rng)
+                single_pop = MinimalPlasticGraphPop(
+                    repeat_single_genome(extract_single_genome(pop_dict, 0), 1),
+                    key_mode=key_mode,
+                    plastic=plastic,
+                    dopamine_gated=dg,
+                )
+                f1 = runner.run(
+                    single_pop.refresh_cache(),
+                    cue_bank=world.cues["era3b"],
+                    action_echo=world.action_echo,
+                    perm=world.perm_era3b,
+                    cues_idx=ep_probe["cues_idx"],
+                    best=ep_probe["best"],
+                    distractor_dir=ep_probe["distractor_dir"],
+                    distractor_scale=float(ep_probe["distractor_scale"]),
+                    draws=ep_probe["draws"],
+                    rand_payoff=ep_probe["rand_payoff"],
+                    use_shuffled=False,
+                    return_core_activity=False,
+                    collect_stats=False,
+                )
+                e1, _ = world.evaluate_pop(single_pop, ep_probe, return_core_activity=False)
+                torch.testing.assert_close(f1[0], e1, atol=1e-4, rtol=1e-4)
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=24), reason="CUDA NVRTC fused backend required")
+def test_gpu_vectorized_lineage_step_invariants():
+    dev = torch.device("cuda")
+    world = ContinuousEvolutionWorld(seed=808, device=dev, era3b_perm=True)
+    ep_gpu = torch.Generator(device=dev).manual_seed(909)
+    lin = SelfEvolvingLineage(max_nodes=24, init_active_nodes=8, clone_count=32, seed=808, device=dev)
+    runner = FusedMultiEraRunner(24, 32, key_mode="relu", plastic=True, dopamine_gated=True, device=dev)
+
+    # Trigger surprise growth and verify invariants across 20 generations
+    lin.ema_reward = 0.0
+    lin.peak_reward = 0.8
+    for _ in range(20):
+        ep = world.sample_episodes_gpu("era2", 16, ep_gpu)
+        assert set(ep["cues_idx"][0].tolist()) == {0, 1}
+        assert int(ep["cues_idx"][0].sum().item()) == 8
+        info = lin.evolve_step(world, ep, runner=runner)
+        act_n = info["active_nodes"]
+        assert torch.all(lin.core["node_mask"][act_n:] == 0.0)
+        nm = lin.core["node_mask"] > 0.5
+        m_act = lin.core["M"][:act_n, :act_n]
+        # Masked entries stay zero and active units preserve connectivity
+        assert torch.all((lin.core["W"] * (1.0 - (nm[:, None] & nm[None, :]).float())) == 0.0)
+        assert int(m_act.sum().item()) >= act_n
+    assert lin.active_node_count() >= 8
+
+    # Blind mode unconditionally steps every generation
+    blind = SelfEvolvingLineage(max_nodes=24, init_active_nodes=8, clone_count=16, blind_mode=True, seed=809, device=dev)
+    blind_runner = FusedMultiEraRunner(24, 16, key_mode="relu", plastic=True, dopamine_gated=True, device=dev)
+    for _ in range(3):
+        blind.evolve_step(world, world.sample_episodes_gpu("era1", 8, ep_gpu), runner=blind_runner)
+    assert blind.steps == 3
+
