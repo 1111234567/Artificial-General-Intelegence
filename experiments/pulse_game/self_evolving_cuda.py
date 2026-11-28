@@ -23,8 +23,10 @@ from __future__ import annotations
 
 import ctypes
 from functools import lru_cache
+import hashlib
 import os
 from pathlib import Path
+import tempfile
 
 import torch
 
@@ -2914,6 +2916,7 @@ class _NVRTCBackend:
         if not candidates:
             raise RuntimeError(f"nvrtc64_*.dll not found in {torch_lib}")
         self.nvrtc = ctypes.CDLL(str(candidates[-1]))
+        self.nvrtc_name = candidates[-1].name
         self.nvcuda = ctypes.WinDLL("nvcuda.dll")
 
         self.nvrtc.nvrtcCreateProgram.argtypes = [
@@ -2933,12 +2936,18 @@ class _NVRTCBackend:
         self.nvrtc.nvrtcGetProgramLog.restype = ctypes.c_int
         self.nvrtc.nvrtcGetPTXSize.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t)]
         self.nvrtc.nvrtcGetPTXSize.restype = ctypes.c_int
-        self.nvrtc.nvrtcGetPTX.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        self.nvrtc.nvrtcGetPTX.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
         self.nvrtc.nvrtcGetPTX.restype = ctypes.c_int
+        self.has_cubin = hasattr(self.nvrtc, "nvrtcGetCUBINSize") and hasattr(self.nvrtc, "nvrtcGetCUBIN")
+        if self.has_cubin:
+            self.nvrtc.nvrtcGetCUBINSize.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t)]
+            self.nvrtc.nvrtcGetCUBINSize.restype = ctypes.c_int
+            self.nvrtc.nvrtcGetCUBIN.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            self.nvrtc.nvrtcGetCUBIN.restype = ctypes.c_int
         self.nvrtc.nvrtcDestroyProgram.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
         self.nvrtc.nvrtcDestroyProgram.restype = ctypes.c_int
 
-        self.nvcuda.cuModuleLoadData.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_char_p]
+        self.nvcuda.cuModuleLoadData.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]
         self.nvcuda.cuModuleLoadData.restype = ctypes.c_int
         self.nvcuda.cuModuleGetFunction.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p, ctypes.c_char_p]
         self.nvcuda.cuModuleGetFunction.restype = ctypes.c_int
@@ -2955,6 +2964,14 @@ class _NVRTCBackend:
         ]
         self.nvcuda.cuLaunchKernel.restype = ctypes.c_int
 
+        if os.environ.get("AGI_NVRTC_DISABLE_CACHE", "").strip() == "1":
+            self.cache_dir: Path | None = None
+        else:
+            env_cache = os.environ.get("AGI_NVRTC_CACHE_DIR", "").strip()
+            self.cache_dir = Path(env_cache) if env_cache else (Path(tempfile.gettempdir()) / "agi_nvrtc_cache")
+        self.cache_hits = 0
+        self.cache_misses = 0
+
         self.rollout_modules: dict[
             tuple[int, int, int, int, int, int, int, int],
             tuple[ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p],
@@ -2967,44 +2984,121 @@ class _NVRTCBackend:
         ] = {}
         self.active_inquiry_modules: dict[tuple[int, int, int, int, int], tuple[ctypes.c_void_p, ctypes.c_void_p]] = {}
 
+    def _active_cache_dir(self) -> Path | None:
+        if os.environ.get("AGI_NVRTC_DISABLE_CACHE", "").strip() == "1":
+            return None
+        env_cache = os.environ.get("AGI_NVRTC_CACHE_DIR", "").strip()
+        if env_cache:
+            return Path(env_cache)
+        return self.cache_dir
+
+    def _load_image_and_functions(self, raw_bytes: bytes, fn_names: tuple[bytes, ...]):
+        buf = ctypes.create_string_buffer(raw_bytes, len(raw_bytes))
+        mod = ctypes.c_void_p()
+        rc_mod = self.nvcuda.cuModuleLoadData(ctypes.byref(mod), ctypes.cast(buf, ctypes.c_void_p))
+        if rc_mod != 0:
+            raise RuntimeError(f"cuModuleLoadData failed: rc={rc_mod}")
+        fns = []
+        for fname in fn_names:
+            fn = ctypes.c_void_p()
+            if self.nvcuda.cuModuleGetFunction(ctypes.byref(fn), mod, fname) != 0:
+                raise RuntimeError(f"cuModuleGetFunction({fname!r}) failed")
+            fns.append(fn)
+        return mod, *fns
+
+    def _nvrtc_compile_bytes(self, src: bytes, unit_name: bytes, arch_flag: str, *, use_cubin: bool) -> bytes:
+        prog = ctypes.c_void_p()
+        rc = self.nvrtc.nvrtcCreateProgram(ctypes.byref(prog), src, unit_name, 0, None, None)
+        if rc != 0:
+            raise RuntimeError(f"nvrtcCreateProgram failed: rc={rc}")
+        opts = (ctypes.c_char_p * 1)(arch_flag.encode("ascii"))
+        rc_comp = self.nvrtc.nvrtcCompileProgram(prog, 1, opts)
+        if rc_comp != 0:
+            log_sz = ctypes.c_size_t()
+            self.nvrtc.nvrtcGetProgramLogSize(prog, ctypes.byref(log_sz))
+            log_buf = ctypes.create_string_buffer(max(1, log_sz.value))
+            self.nvrtc.nvrtcGetProgramLog(prog, log_buf)
+            self.nvrtc.nvrtcDestroyProgram(ctypes.byref(prog))
+            raise RuntimeError(f"nvrtcCompileProgram failed (rc={rc_comp}):\n{log_buf.value.decode(errors='replace')}")
+        try:
+            sz = ctypes.c_size_t()
+            if use_cubin:
+                rc_sz = self.nvrtc.nvrtcGetCUBINSize(prog, ctypes.byref(sz))
+                if rc_sz != 0 or sz.value == 0:
+                    raise RuntimeError(f"nvrtcGetCUBINSize failed: rc={rc_sz}, size={sz.value}")
+                out_buf = ctypes.create_string_buffer(sz.value)
+                rc_get = self.nvrtc.nvrtcGetCUBIN(prog, ctypes.cast(out_buf, ctypes.c_void_p))
+            else:
+                rc_sz = self.nvrtc.nvrtcGetPTXSize(prog, ctypes.byref(sz))
+                if rc_sz != 0 or sz.value == 0:
+                    raise RuntimeError(f"nvrtcGetPTXSize failed: rc={rc_sz}, size={sz.value}")
+                out_buf = ctypes.create_string_buffer(sz.value)
+                rc_get = self.nvrtc.nvrtcGetPTX(prog, ctypes.cast(out_buf, ctypes.c_void_p))
+            if rc_get != 0:
+                raise RuntimeError(f"nvrtc extract binary failed: rc={rc_get}")
+            return bytes(out_buf.raw)
+        finally:
+            self.nvrtc.nvrtcDestroyProgram(ctypes.byref(prog))
+
     def _compile_and_load(self, dev_idx: int, src: bytes, unit_name: bytes, fn_names: tuple[bytes, ...]):
         with torch.cuda.device(dev_idx):
             torch.empty(1, device=torch.device("cuda", dev_idx))
             props = torch.cuda.get_device_properties(dev_idx)
-            arch = f"--gpu-architecture=compute_{props.major}{props.minor}".encode("ascii")
+            sm_tag = f"sm_{props.major}{props.minor}"
+            cuda_ver = str(torch.version.cuda or "unknown")
+            cache_dir = self._active_cache_dir()
+            cache_key = None
+            if cache_dir is not None:
+                h = hashlib.sha256(f"{self.nvrtc_name}|{cuda_ver}|{sm_tag}|".encode("ascii") + src).hexdigest()[:32]
+                cache_key = h
+                for ext in (".cubin", ".ptx"):
+                    cpath = cache_dir / f"{cache_key}{ext}"
+                    if cpath.is_file():
+                        try:
+                            raw_cached = cpath.read_bytes()
+                            if raw_cached:
+                                loaded = self._load_image_and_functions(raw_cached, fn_names)
+                                self.cache_hits += 1
+                                return loaded
+                        except Exception:
+                            try:
+                                cpath.unlink(missing_ok=True)
+                            except OSError:
+                                pass
 
-            prog = ctypes.c_void_p()
-            rc = self.nvrtc.nvrtcCreateProgram(ctypes.byref(prog), src, unit_name, 0, None, None)
-            if rc != 0:
-                raise RuntimeError(f"nvrtcCreateProgram failed: rc={rc}")
-            opts = (ctypes.c_char_p * 1)(arch)
-            rc_comp = self.nvrtc.nvrtcCompileProgram(prog, 1, opts)
-            if rc_comp != 0:
-                log_sz = ctypes.c_size_t()
-                self.nvrtc.nvrtcGetProgramLogSize(prog, ctypes.byref(log_sz))
-                log_buf = ctypes.create_string_buffer(max(1, log_sz.value))
-                self.nvrtc.nvrtcGetProgramLog(prog, log_buf)
-                self.nvrtc.nvrtcDestroyProgram(ctypes.byref(prog))
-                raise RuntimeError(f"nvrtcCompileProgram failed (rc={rc_comp}):\n{log_buf.value.decode(errors='replace')}")
+            self.cache_misses += 1
+            raw_bytes: bytes | None = None
+            compiled_ext = ".ptx"
+            if self.has_cubin:
+                try:
+                    raw_bytes = self._nvrtc_compile_bytes(src, unit_name, f"--gpu-architecture={sm_tag}", use_cubin=True)
+                    compiled_ext = ".cubin"
+                except Exception:
+                    raw_bytes = None
+            if raw_bytes is None:
+                raw_bytes = self._nvrtc_compile_bytes(
+                    src, unit_name, f"--gpu-architecture=compute_{props.major}{props.minor}", use_cubin=False
+                )
+                compiled_ext = ".ptx"
 
-            ptx_sz = ctypes.c_size_t()
-            self.nvrtc.nvrtcGetPTXSize(prog, ctypes.byref(ptx_sz))
-            ptx = ctypes.create_string_buffer(ptx_sz.value)
-            self.nvrtc.nvrtcGetPTX(prog, ptx)
-            self.nvrtc.nvrtcDestroyProgram(ctypes.byref(prog))
-
-            mod = ctypes.c_void_p()
-            rc_mod = self.nvcuda.cuModuleLoadData(ctypes.byref(mod), ptx)
-            if rc_mod != 0:
-                raise RuntimeError(f"cuModuleLoadData failed: rc={rc_mod}")
-
-            fns = []
-            for fname in fn_names:
-                fn = ctypes.c_void_p()
-                if self.nvcuda.cuModuleGetFunction(ctypes.byref(fn), mod, fname) != 0:
-                    raise RuntimeError(f"cuModuleGetFunction({fname!r}) failed")
-                fns.append(fn)
-            return mod, *fns
+            loaded = self._load_image_and_functions(raw_bytes, fn_names)
+            if cache_dir is not None and cache_key is not None:
+                try:
+                    cache_dir.mkdir(parents=True, exist_ok=True)
+                    target_path = cache_dir / f"{cache_key}{compiled_ext}"
+                    fd, tmp_name = tempfile.mkstemp(prefix=f".tmp_{cache_key}_", dir=str(cache_dir))
+                    try:
+                        with os.fdopen(fd, "wb") as f:
+                            f.write(raw_bytes)
+                        os.replace(tmp_name, target_path)
+                    except Exception:
+                        try:
+                            os.unlink(tmp_name)
+                        except OSError:
+                            pass
+                except Exception:
+                    pass
+            return loaded
 
     def get_functions(
         self,
