@@ -8,11 +8,11 @@
 
 ## 研究进展
 
-最新两轮围绕“消除外挂拼接结构、得到真正自主进化的全同质模型”推进：11 月 27 日的同质可塑图系列取消了 40 节点冻结身体与外挂 8 单元 GRU 的拆分，经分块 WY 三角求解、`CUDAGraph` 加速（`B=256` 提速 **83.4×**）与对数壁垒正交对比后，`v3` 在两地点验证相反门双对达成 **14 / 14 零塌缩（99.49%–99.50%）**。11 月 28 日的 `self-evolving-v1` 进一步彻底去形式化，去掉全部 5 项端口/事件人工辅助损失、GRU 外壳与 BPTT 梯度，仅靠全局标量 `±1` 多巴胺延迟门控与运动传出三因子资格迹，用 **536 参数**冷启动即在两地点演化出 **96.87%–99.06%** 验证双对（4/5 常规、2/5 全端口洗牌）；在连续 4 时代无中断演化流中 **5 / 5** 种子跨过新线索、双语境翻转与全 10 端口洗牌（Era 3 仅 **15.4 代**达 78%，提速 **3.17×**，Era 3b 洗牌达 **85.77%**）。[去形式化自主演化](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [同质图基线 v1](docs/evidence/unified-plastic-v1/README.md)
+最新两轮围绕“消除外挂拼接结构、得到真正自主进化的全同质模型”推进：11 月 27 日的同质可塑图系列取消了 40 节点冻结身体与外挂 8 单元 GRU 的拆分，经分块 WY 三角求解、`CUDAGraph` 加速（`B=256` 提速 **83.4×**）与对数壁垒正交对比后，`v3` 在两地点验证相反门双对达成 **14 / 14 零塌缩（99.49%–99.50%）**。11 月 28 日的 `self-evolving-v1` 进一步彻底去形式化，去掉全部 5 项端口/事件人工辅助损失、GRU 外壳与 BPTT 梯度，仅靠全局标量 `±1` 多巴胺延迟门控与运动传出三因子资格迹，用 **536 参数**冷启动即在两地点演化出 **96.87%–99.06%** 验证双对（4/5 常规、2/5 全端口洗牌）；在连续 4 时代无中断演化流中 **5 / 5** 种子跨过新线索、双语境翻转与全 10 端口洗牌（Era 3 仅 **15.4 代**达 78%，提速 **3.17×**，Era 3b 洗牌达 **85.77%**）。11 月 29 日新增零外依 NVRTC 寄存器常驻融合 CUDA 内核（`experiments/pulse_game/self_evolving_cuda.py`）：`two-site` `W=16` 单代耗时降至 **`1.695 ms`**（较 `CUDAGraph` 再提速 **28.1×**、较 eager 提速 **758.3×**，1000 代端到端 **`11.39s`** 收敛至 **99.33%** 验证双对），`run-multi-era` 5 种子 × 7 组端到端提速至 **`615.12s`**。[去形式化自主演化](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [同质图基线 v1](docs/evidence/unified-plastic-v1/README.md)
 
 | 想看什么 | 从这里进入 |
 |---|---|
-| 看最新的同质可塑图与去形式化自主演化 | [自主演化 self-evolving-v1](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [自主演化代码](experiments/pulse_game/self_evolving_graph.py) |
+| 看最新的同质可塑图与去形式化自主演化 | [自主演化 self-evolving-v1](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [自主演化代码](experiments/pulse_game/self_evolving_graph.py) · [NVRTC 融合内核](experiments/pulse_game/self_evolving_cuda.py) |
 | 用统一的两地点任务训练、选模型并测试长程冲突 | [数据集 v1 与接入示例](docs/two-site-v1.md) · [下载完整数据包](docs/evidence/two-site-v1/two-site-v1.zip) |
 | 实验走过哪些方向，哪些结论值得保留 | [研究脉络](docs/experiments.md#研究脉络) · [当前证据](agi.md#当前证据) |
 | 如何核对最近结果，下载哪些原始数据 | [11 月 20 日复算包](docs/evidence/reproduce-2026-11-20.md) · [证据索引](docs/evidence/README.md) |
