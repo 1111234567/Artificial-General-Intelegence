@@ -4,11 +4,12 @@
 
 [发布版复现命令](README.md) · [研究证据](../../docs/pulse-game-evidence-2026-11-19.md) · [报告与汇总脚本](reporting/README.md) · [回归测试](tests/README.md)
 
-## 11 月 27–28 日：同质可塑图与自主演化
+## 11 月 27–29 日：同质可塑图与自主演化
 
 | 任务 | 代码 |
 |---|---|
-| 去形式化端口盲三因子演化、两地点纯奖励冷启动与连续 4 时代自主生长 | [模型、ES 与多时代演化](self_evolving_graph.py)、[NVRTC 融合 CUDA 内核](self_evolving_cuda.py)、[16 项单元测试](tests/test_self_evolving_graph.py)、[证据说明](../../docs/evidence/self-evolving-v1/README.md) |
+| `self-evolving-v2` 峰值算力 NVRTC 内核、通用离散 `A` / 连续 `2D` 动作传出、无回放仿射正交巩固与物种分化 / 感官好奇心主动探究 | [主演化与 orth_subspace 巩固](self_evolving_graph.py)、[NVRTC 寄存器常驻内核](self_evolving_cuda.py)、[通用动作与连续控制](self_evolving_multi_action.py)、[阶段 1B 巩固套件](self_evolving_consolidation.py)、[物种分化与主动探究](self_evolving_inquiry.py)、[共 33 项自主演化测试](tests/README.md)、[v2 证据说明](../../docs/evidence/self-evolving-v2/README.md) |
+| 去形式化端口盲三因子演化、两地点纯奖励冷启动与连续 4 时代自主生长基线 | [模型、ES 与多时代演化](self_evolving_graph.py)、[20 项主干单元测试](tests/test_self_evolving_graph.py)、[v1 证据说明](../../docs/evidence/self-evolving-v1/README.md) |
 | 消除外挂 GRU 的同质三因子 Delta 可塑图、WY 三角/CUDAGraph 加速与 GPU+CPU 异构扫描 | [同质图与训练评估](unified_plastic_graph.py)、[异构扫描调度](unified_plastic_sweep.py)、[12 项单元测试](tests/test_unified_plastic_graph.py)、[v1](../../docs/evidence/unified-plastic-v1/README.md) · [v2](../../docs/evidence/unified-plastic-v2/README.md) · [v3](../../docs/evidence/unified-plastic-v3/README.md) |
 
 ## 11 月 20–21 日的训练和复算

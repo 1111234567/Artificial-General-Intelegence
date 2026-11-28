@@ -4,6 +4,13 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-29 — 自主演化 v2：峰值算力 NVRTC 内核、通用动作、正交子空间巩固与主动探究
+
+- **阶段 4（寄存器常驻 NVRTC 与零同步演化）**：完成 `self_evolving_cuda.py` 五类寄存器常驻内核与全 GPU 零同步演化引擎（全部 `local_spill_bytes = 0`）：`two-site W=16` 单代 `fused_nes_step` 在 RTX 5070 Ti 降至 `1.266 ms/gen`（较 eager `1009.1×` / 较 CUDAGraph `37.7×`）、RTX 4060 Ti `L=128` 吞吐达 `6.24M lives/s`（等效 `3.79 TFLOP/s`，占实测 FP32 SGEMM 峰值 `31.6%`），5 种子 × 7 组 `run-multi-era` 从 `1169.82 s` 提速 `25.6×` 至 `45.73 s`。
+- **阶段 2（通用 `A` 动作与连续 `2D` 传出 + 双端等变）**：新增 `self_evolving_multi_action.py`，实现分散中心化单纯形传出 `simplex_centered` 与连续 `2D S^1` 执行传出 `continuous_executed`，并通过感官端口 + 动作通道双洗牌全等变验证：`two-site` 达 `99.77%`，`A=4` 达 `99.72% / 99.66%`（清零 `h` 保持 `89.91%–98.36%`），`A=8` 双洗牌 `3/3` 全越过 `12.5%` 随机线达 `60.77%`，连续 `2D` 反转达 `+0.8922 / +0.8943` 余弦收益（清零 `F` 跌至负值，清零 `h` 保 `+0.7568–+0.8489`）。
+- **阶段 1B（无回放正交子空间巩固）**：在 `SelfEvolvingLineage` 实现奖励门控、全周期输入协方差 `C_x (10,10)` 与全 `14` 拍仿射神经状态协方差 `C_h (N+1, N+1)`（将偏置 `b` 纳入常 `1` 维联合投影）、`_cap_sym_eigs` 特征值封顶与受保护巩固边（`self_evolving_consolidation.py`）。`orth_subspace` 10 种子（`5101–5110`）在零回放零任务 ID 下将 `Era 2 -> E1` 与 `Era 4 -> E1 / E2` 零样本保持分别提升至 `95.95%` 与 `83.24% / 78.17%`（`opp=76.48%`），`Era 3` `10/10` 平均 `8.2` 代达标、`Era 3b` 洗牌 `10/10` 达 `86.45%`，阴性随机回报对照协方差严格归零 `0.0`。
+- **阶段 3（物种分化与感官好奇心探究）**：新增 `self_evolving_inquiry.py`，在等 `256,000` rollouts/seed、零验证偷看约束下通过 4 岛物种分化 Rank-NES 将 `two-site-v1` 冷启动从 `6/10` 推至 `10/10`（`94.98% / 95.42%`）；构造含 `-0.12` 探究谷、延迟与语境翻转的统一 `A=3` 任务 `ActiveInquiryWorld`，以端口不变的感官信息增益方差好奇心跨越单槽/延迟陷阱（`delayed_xor` `99.92%`，`context_reversal` 常规 `86.92% / opp 89.26%`、双洗牌 `86.92% / opp 90.04%`，双 GPU 全套 `45` 项单元测试通过）。[自主演化 v2 证据](docs/evidence/self-evolving-v2/README.md)
+
 ## 2026-11-28 — 同质可塑图加速、去形式化自主演化与项目整理
 
 - 消除外挂 8 单元 GRU 与冻结身体的拼接，构建全同质三因子 Delta 可塑图 `UnifiedPlasticGraph`；通过分块 WY 三角求解、`CUDAGraph` 整步捕获（`B=256` 提速 `83.4×`）、副机 `192.168.0.120` GPU+CPU 异构流水线及对数壁垒读键损失，实现两地点验证双对 `14/14` 零塌缩收敛（`99.49%–99.50%`）。[v1 基线](docs/evidence/unified-plastic-v1/README.md) · [v2 速度基准](docs/evidence/unified-plastic-v2/README.md) · [v3 抗塌缩](docs/evidence/unified-plastic-v3/README.md)

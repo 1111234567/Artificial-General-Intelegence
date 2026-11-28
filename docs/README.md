@@ -2,7 +2,7 @@
 
 | 要找的内容 | 入口 |
 |---|---|
-| 最新主线：自主演化、同质可塑图与两地点基准 | [去形式化自主演化 self-evolving-v1](evidence/self-evolving-v1/README.md) · [同质可塑图 v3](evidence/unified-plastic-v3/README.md) · [两地点基准 v1](two-site-v1.md) |
+| 最新主线：自主演化、同质可塑图与两地点基准 | [自主演化 self-evolving-v2](evidence/self-evolving-v2/README.md) · [v1 基线](evidence/self-evolving-v1/README.md) · [同质可塑图 v3](evidence/unified-plastic-v3/README.md) · [两地点基准 v1](two-site-v1.md) |
 | 从最初设计读到最新结果，了解下一步的优先级 | [研究脉络](experiments.md#研究脉络) · [开放问题](../agi.md#开放问题) |
 | 参数的统一含义、写入对象和权限边界 | [图模型参数术语](graph-parameter-terms.md) |
 | 研究问题、开放的设计选择 | [现行设计](design.md) |

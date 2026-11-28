@@ -2,7 +2,7 @@
 
 # agi — 实验总索引与证据地图
 
-研究记录更新至 2026-11-28。按问题找完整报告见[分主题报告](reports/README.md)，逐种子分母、冻结协议、源码指纹与失败记录从[证据目录](evidence/README.md)进入。研究目标见[设计](design.md)，方法复核见[评审](review-2026-10-26.md)，历史卷见[归档](archived/README.md)。
+研究记录更新至 2026-11-29。按问题找完整报告见[分主题报告](reports/README.md)，逐种子分母、冻结协议、源码指纹与失败记录从[证据目录](evidence/README.md)进入。研究目标见[设计](design.md)，方法复核见[评审](review-2026-10-26.md)，历史卷见[归档](archived/README.md)。
 
 [当前判断与下一轮优先检验的问题](../agi.md#当前证据) · [复算包目录](evidence/reproduce-2026-11-20.md)
 
@@ -14,12 +14,13 @@
 | 10 月 28 日–11 月上旬 | 回路、生退边和共享连接能否保住旧能力？即使状态里仍有正确内容，身体能否在合法时机出手？ | [渐退与再生长](rewiring-experiment-2026-10-28.md) · [无向图](undirected-results-2026-10-30.md) · [长任务与旧规则回访](reports/memory/learn-remember-experiment-2026-11-03.md) · [结束时机](teacher-timing-experiment-2026-11-06.md) |
 | 11 月 7–18 日 | 先让模型学习把请求与回执绑定，再搜索出生接线和可塑规则。等待、版本判断和学习私有符号分别计分。 | [学习绑定](reports/memory/learned-binding-experiment-2026-11-07.md) · [初始化搜索](evidence/seed-evolution-2026-11-11-large/report.md) · [四群交叉与有向图](../experiments/undirected/README.md#连续图搜索的终代记录) |
 | 11 月 19–20 日 | 从一次味觉如何写进图，追到新旧经验能否共存、主体能否借助内部试探，在需要时用上较早的事实。 | [自写启蒙](self-writing-bootstrap-2026-11-19.md) · [写入落点](edge-site-2026-11-20.md) · [本体向副区发问](fork-lesson-2026-11-20.md) · [双复查](double-visit-2026-11-20.md) |
-| 11 月 21–28 日 | 从两地点训练分岔追到消除外挂 GRU 的全同质三因子可塑图与跨机加速，再彻底去形式化：去掉人工辅助损失与 BPTT，在纯奖励冷启动和连续 4 时代演化流中检验自主生长与正向迁移。 | [训练分岔](learning-fork-2026-11-26.md) · [同质图 v1](evidence/unified-plastic-v1/README.md) · [同质图 v3](evidence/unified-plastic-v3/README.md) · [自主演化](evidence/self-evolving-v1/README.md) |
+| 11 月 21–29 日 | 从两地点训练分岔追到消除外挂 GRU 的全同质三因子可塑图与跨机加速，再彻底去形式化至 `self-evolving-v1 / v2`：峰值量级 NVRTC 融合内核、通用 `A` / 连续 `2D` 传出与双洗牌全等变、无回放仿射正交子空间巩固，以及物种分化纯奖励逃逸与感官好奇心主动探究。 | [训练分岔](learning-fork-2026-11-26.md) · [同质图 v1](evidence/unified-plastic-v1/README.md) · [同质图 v3](evidence/unified-plastic-v3/README.md) · [自主演化 v1](evidence/self-evolving-v1/README.md) · [自主演化 v2](evidence/self-evolving-v2/README.md) |
 
 ## 各轮结果
 
 | 最近研究 | 结果与证据 |
 |---|---|
+| 如何在零辅损、零回放与零任务 ID 下打通峰值算力、通用动作传出、跨时代零样本保旧与多步主动探究 | [自主演化 self-evolving-v2](evidence/self-evolving-v2/README.md)用零溢出 NVRTC 核将 `two-site W=16` 端到端压至 `1.266 ms/gen`（RTX 5070 Ti `1009.1×`）、RTX 4060 Ti 达 FP32 峰值 `31.6%`（`run-multi-era` `45.73 s`）；`simplex_centered` / `2D` 双洗牌全等变分别达 `two-site 99.77%`、`A=4 99.72%/99.66%`、`A=8 3/3 60.77%`、`2D +0.8922/+0.8943`；无回放 `orth_subspace` 10 种子 `Era 4` 零样本达 `83.24%/78.17%`；4 岛物种分化获 `two-site 10/10`（`94.98%/95.42%`），感官方差好奇心驱动 `delayed_xor 99.92%` 与 `context_reversal 86.92%/opp 89.26%–90.04%`。 |
 | 去掉人工辅助损失与 BPTT 后，端口盲可塑图能否仅凭标量奖励自主演化并跨时代正向迁移 | [去形式化自主演化 self-evolving-v1](evidence/self-evolving-v1/README.md)用 536 参数在两地点纯奖励冷启动达到 4/5 常规、2/5 全端口洗牌收敛（96.87%–99.06% 双对），连续 4 时代 5/5 种子达标提速 3.17×，10 端口洗牌达 85.77%。 |
 | 如何加速同质可塑图并消除跨随机出生的读键零度塌缩 | [同质可塑图 v3](evidence/unified-plastic-v3/README.md)（含 [v2 速度基准与中间扫描](evidence/unified-plastic-v2/README.md)）结合 WY 三角求解、CUDAGraph（83.4× 提速）与对数壁垒对比，在副机 GPU+CPU 异构流水线上实现 14/14 验证双对 99.49%–99.50%。 |
 | 能否去掉外挂 GRU，把身体与记忆合并为同一套同质可塑图 | [同质可塑图 v1](evidence/unified-plastic-v1/README.md)用 24 节点统一门控胞体与三因子 Delta 快权重从零学会两地点记忆，最佳个体验证双对 99.47% 且清零胞体状态 h 后保持不变。 |

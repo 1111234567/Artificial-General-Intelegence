@@ -4,6 +4,8 @@
 
 ## 阅读结果与取得完整材料
 
+[自主演化 self-evolving-v2](self-evolving-v2/README.md)在零外依、零辅助损失与零离线回放条件下完成了 `4 → 2 → 1B → 3` 四阶段演进，收录 8 份精选正式汇总：[两地点传出模式对比](self-evolving-v2/two_site_efference_compare.json)、[A=4 与 A=8 离散延迟反转](self-evolving-v2/discrete_a4_a8.json)、[连续 2D S^1 角度反转](self-evolving-v2/continuous_reversal.json)、[阶段 1B 6 组正交子空间巩固对比](self-evolving-v2/stage1b_consolidation_suite.json)、[orth_subspace 10 种子合并统计](self-evolving-v2/stage1b_orth_10seed.json)、[two-site-v1 物种分化 10/10 全收敛](self-evolving-v2/two_site_speciated.json)、[主动探究 delayed_xor](self-evolving-v2/inquiry_delayed_xor.json) 与 [主动探究 context_reversal](self-evolving-v2/inquiry_context_reversal.json)。
+
 [去形式化自主演化 self-evolving-v1](self-evolving-v1/README.md)收录端口盲三因子运动传出可塑图的[两地点纯奖励受控汇总](self-evolving-v1/two_site_reward_only.json)（14 组冷启动与端口洗牌对照）以及[连续 4 时代演化流汇总](self-evolving-v1/multi_era_self_evolution.json)（5 种子 × 7 对照组 + Era 3b 洗牌）。
 
 [同质可塑图 v3](unified-plastic-v3/README.md)收录 14/14 零塌缩收敛的[逐运行汇总](unified-plastic-v3/summary.json)与异构调度记录；中间版扫描与 83.4× `CUDAGraph` 实测见[v2 速度基准与中间扫描](unified-plastic-v2/README.md)（[速度基准](unified-plastic-v2/speed-benchmark.json) · [v2 汇总](unified-plastic-v2/summary.json)）；首轮去外挂 GRU 从零训练见[同质可塑图 v1](unified-plastic-v1/README.md)（[v1 汇总](unified-plastic-v1/summary.json)）。

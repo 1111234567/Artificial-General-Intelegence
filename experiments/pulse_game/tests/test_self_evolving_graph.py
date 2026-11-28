@@ -7,7 +7,9 @@ import pytest
 import torch
 
 from experiments.pulse_game.self_evolving_cuda import (
+    FusedMultiEraEvolutionEngine,
     FusedMultiEraRunner,
+    FusedTwoSiteNESRunner,
     FusedTwoSiteRunner,
     cuda_fused_available,
 )
@@ -18,6 +20,7 @@ from experiments.pulse_game.self_evolving_graph import (
     _CUDAGraphMultiEraRollout,
     _CUDAGraphTwoSiteRollout,
     _batch_tensors_from_dict,
+    _pack_continuous_center,
     build_two_site_feedback_pop,
     build_two_site_prompt_pop,
     count_active_params,
@@ -655,4 +658,171 @@ def test_gpu_vectorized_lineage_step_invariants():
     for _ in range(3):
         blind.evolve_step(world, world.sample_episodes_gpu("era1", 8, ep_gpu), runner=blind_runner)
     assert blind.steps == 3
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=24), reason="CUDA NVRTC fused backend required")
+def test_fused_nvrtc_two_site_life_indices_matches_sliced():
+    dev = torch.device("cuda")
+    b = _synthetic_batch(window=16, visits=4)
+    # Build a 4-life dataset from 2 synthetic lives + reversed pair
+    b4 = {
+        k: (np.concatenate([v, v[::-1]], axis=0) if isinstance(v, np.ndarray) else v)
+        for k, v in b.items()
+    }
+    t_all = _batch_tensors_from_dict(b4, dev)
+    idx_list = [3, 0, 2, 1]
+    idx_t = torch.tensor(idx_list, device=dev, dtype=torch.int32)
+    t_sliced = {k: v.index_select(0, idx_t.long()) for k, v in t_all.items()}
+    perm = torch.tensor([4, 9, 1, 7, 0, 5, 2, 8, 3, 6], device=dev, dtype=torch.long)
+
+    for width, dg in ((16, True), (24, False)):
+        pop_dict = init_population_genome(8, width=width, init_active_nodes=width, seed=710 + width, device=dev)
+        pop = MinimalPlasticGraphPop(pop_dict, key_mode="relu", plastic=True, dopamine_gated=dg)
+        cached = pop.refresh_cache()
+        runner = FusedTwoSiteRunner(width, 8, key_mode="relu", plastic=True, dopamine_gated=dg, device=dev)
+        ref = runner.run(cached, t_sliced, window=16, port_perm=perm, collect_stats=True, write_per_visit=True)
+        idx_out = runner.run(
+            cached, t_all, window=16, port_perm=perm, collect_stats=True, write_per_visit=True, life_indices=idx_t
+        )
+        for key in ("mean_reward", "mean_g", "std_m", "mean_F_norm", "paid", "expected"):
+            torch.testing.assert_close(idx_out[key], ref[key], atol=1e-5, rtol=1e-5)
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=24), reason="CUDA NVRTC fused backend required")
+def test_fused_gpu_episode_sampler_invariants():
+    dev = torch.device("cuda")
+    eng = FusedMultiEraEvolutionEngine(24, 32, 64, key_mode="relu", plastic=True, dopamine_gated=True, device=dev)
+
+    ep1 = eng.sample_episodes("era1", 64, seed=101, step_ctr=0)
+    assert ep1["cues_idx"].shape == (64, 16)
+    assert ep1["best"].shape == (64, 16, 2)
+    assert torch.all((ep1["cues_idx"] == 0) | (ep1["cues_idx"] == 1))
+    assert torch.all(ep1["cues_idx"].sum(dim=1) == 8)
+    assert torch.all(ep1["best"][:, :, 0] == 0)
+    assert torch.all(ep1["best"][:, :, 1] == 1)
+    assert torch.all(ep1["distractor_dir"] == 0)
+    assert ep1["distractor_scale"] == 0.0
+
+    ep2 = eng.sample_episodes("era2", 64, seed=101, step_ctr=5)
+    assert ep2["distractor_scale"] == 0.45
+    assert torch.all(ep2["cues_idx"].sum(dim=1) == 8)
+    assert torch.all((ep2["draws"] >= 0.0) & (ep2["draws"] < 1.0))
+    assert set(ep2["rand_payoff"].flatten().unique().tolist()).issubset({-1.0, 1.0})
+    # Check flip occurs in visits 7..10 and only flips one context per life
+    changed = ep2["best"][:, 1:, :] != ep2["best"][:, :-1, :]
+    ctx_flipped = changed.any(dim=1)
+    assert torch.all(ctx_flipped.sum(dim=1) == 1)
+    first_flip_t = changed.any(dim=2).float().argmax(dim=1) + 1
+    assert torch.all((first_flip_t >= 7) & (first_flip_t <= 10))
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=24), reason="CUDA NVRTC fused backend required")
+def test_fused_multi_era_evolution_engine_invariants():
+    dev = torch.device("cuda")
+    world = ContinuousEvolutionWorld(seed=1808, device=dev, era3b_perm=True)
+    eng = FusedMultiEraEvolutionEngine(24, 64, 32, key_mode="relu", plastic=True, dopamine_gated=True, device=dev)
+
+    lin = SelfEvolvingLineage(max_nodes=24, init_active_nodes=8, clone_count=64, seed=1808, device=dev)
+    lin.ema_reward = 0.0
+    lin.peak_reward = 0.8
+    ep = world.sample_episodes_gpu("era2", 32, torch.Generator(device=dev).manual_seed(42))
+    info = eng.step_once(lin, world, ep)
+    assert lin.steps == 1
+    assert info["active_nodes"] == lin.active_node_count() >= 8
+
+    acc_curve, opp_curve, last_info = eng.run_phase(lin, world, "era2", 25, ep_seed=12345)
+    assert len(acc_curve) == 25 and len(opp_curve) == 25
+    assert lin.steps == 26
+    act_n = lin.active_node_count()
+    assert last_info["active_nodes"] == act_n
+    assert torch.all(lin.core["node_mask"][act_n:] == 0.0)
+    nm = lin.core["node_mask"] > 0.5
+    assert torch.all((lin.core["W"] * (1.0 - (nm[:, None] & nm[None, :]).float())) == 0.0)
+    assert int(lin.core["M"][:act_n, :act_n].sum().item()) >= act_n
+    assert -1.2 <= float(lin.core["log_eta"].item()) <= 3.0
+
+    blind = SelfEvolvingLineage(
+        max_nodes=24, init_active_nodes=8, clone_count=64, blind_mode=True, seed=1809, device=dev
+    )
+    eng.run_phase(blind, world, "era1", 10, ep_seed=54321)
+    assert blind.steps == 10
+    assert blind.commits == 0
+    assert float(blind.stability_w.abs().max().item()) == 0.0
+
+
+@pytest.mark.skipif(not cuda_fused_available(width=16), reason="CUDA NVRTC fused backend required")
+def test_fused_nes_kernels_match_pytorch_reference():
+    dev = torch.device("cuda")
+    width = 16
+    k_pop = 32
+    sigma = 0.12
+    lr = 0.04
+    wd = 1e-4
+
+    for dg in (True, False):
+        eta_scale = 3.0 if dg else 4.0
+        pop0 = init_population_genome(1, width=width, init_active_nodes=width, init_edge_density=1.0, seed=920, device=dev)
+        single0 = extract_single_genome(pop0, 0)
+        center_ref, meta = _pack_continuous_center(single0)
+        center_gpu = center_ref.clone()
+        m_ref = torch.zeros_like(center_ref)
+        v_ref = torch.zeros_like(center_ref)
+        m_gpu = torch.zeros_like(center_gpu)
+        v_gpu = torch.zeros_like(center_gpu)
+
+        nes = FusedTwoSiteNESRunner(
+            width, k_pop, key_mode="relu", plastic=True, dopamine_gated=dg, seed=314159, device=dev
+        )
+        # Keep gen_idx=7 and invert cached tensors back to continuous params to recover exact Philox eps
+        cached = nes.scatter_and_cache(
+            center_gpu, single0["M"], single0["node_mask"], sigma=sigma, gen_idx=7
+        )
+        (
+            c_weff, c_ueff, c_b, c_tau, c_lam, c_alpha, c_eta, c_gain,
+            _c_nm, c_wgh, c_wgx, c_bg, c_wmh, c_wmx, c_bm,
+        ) = cached
+        inv_softplus = lambda y: torch.log(torch.expm1(y.clamp_min(1e-6)))
+        rec_by_name = {
+            "W": c_weff,
+            "U": c_ueff,
+            "b": c_b,
+            "log_tau": torch.logit(c_tau.clamp(1e-6, 1.0 - 1e-6)),
+            "w_gate_h": c_wgh,
+            "w_gate_x": c_wgx,
+            "b_gate": c_bg.unsqueeze(-1),
+            "w_mod_h": c_wmh,
+            "w_mod_x": c_wmx,
+            "b_mod": c_bm.unsqueeze(-1),
+            "log_eta": torch.logit((c_eta / eta_scale).clamp(1e-6, 1.0 - 1e-6)).unsqueeze(-1),
+            "logit_lam": torch.logit(c_lam.clamp(1e-6, 1.0 - 1e-6)),
+            "logit_alpha": torch.logit(c_alpha.clamp(1e-6, 1.0 - 1e-6)),
+            "raw_gain": inv_softplus(c_gain).unsqueeze(-1),
+        }
+        vecs_rec = torch.cat([rec_by_name[name].reshape(k_pop, -1) for name, _s, _l in meta], dim=1)
+        eps_pos = (vecs_rec[0::2] - center_ref.unsqueeze(0)) / sigma
+        eps_neg = (center_ref.unsqueeze(0) - vecs_rec[1::2]) / sigma
+        torch.testing.assert_close(eps_pos, eps_neg, atol=1e-4, rtol=1e-4)
+
+        # Include exact reward ties to test tie-breaking parity
+        rewards = torch.tensor(
+            [(-1.0 + 0.05 * (k // 2)) if k % 4 != 0 else 0.25 for k in range(k_pop)],
+            device=dev,
+            dtype=torch.float32,
+        )
+        nes.rank_adam_step(rewards, center_gpu, m_gpu, v_gpu, sigma=sigma, lr=lr, weight_decay=wd, gen_idx=7)
+
+        # Stable tie-breaking matches argsort(stable=True)
+        order = torch.argsort(rewards, stable=True)
+        u = torch.empty_like(rewards)
+        u[order] = torch.linspace(-0.5, 0.5, k_pop, device=dev, dtype=rewards.dtype)
+        grad_ref = ((u[0::2] - u[1::2]).unsqueeze(1) * eps_pos).mean(dim=0) / sigma - wd * center_ref
+        m_ref.mul_(0.9).add_(grad_ref, alpha=0.1)
+        v_ref.mul_(0.999).addcmul_(grad_ref, grad_ref, value=0.001)
+        m_hat = m_ref / (1.0 - 0.9 ** 7)
+        v_hat = v_ref / (1.0 - 0.999 ** 7)
+        center_ref.add_(m_hat / (torch.sqrt(v_hat) + 1e-8), alpha=lr)
+
+        torch.testing.assert_close(m_gpu, m_ref, atol=1e-5, rtol=1e-5)
+        torch.testing.assert_close(v_gpu, v_ref, atol=1e-6, rtol=1e-5)
+        torch.testing.assert_close(center_gpu, center_ref, atol=1e-5, rtol=1e-5)
 
