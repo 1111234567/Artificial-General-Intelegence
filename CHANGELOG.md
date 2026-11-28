@@ -9,6 +9,7 @@
 - 消除外挂 8 单元 GRU 与冻结身体的拼接，构建全同质三因子 Delta 可塑图 `UnifiedPlasticGraph`；通过分块 WY 三角求解、`CUDAGraph` 整步捕获（`B=256` 提速 `83.4×`）、副机 `192.168.0.120` GPU+CPU 异构流水线及对数壁垒读键损失，实现两地点验证双对 `14/14` 零塌缩收敛（`99.49%–99.50%`）。[v1 基线](docs/evidence/unified-plastic-v1/README.md) · [v2 速度基准](docs/evidence/unified-plastic-v2/README.md) · [v3 抗塌缩](docs/evidence/unified-plastic-v3/README.md)
 - 围绕自主演化初衷彻底去形式化，构建全端口盲、无 BPTT、无任务辅助损失的 `MinimalPlasticGraphPop` + `SelfEvolvingLineage`：在 `two-site-v1` 纯标量 `±1` 奖励冷启动下 `536` 参数达成 `4/5` 常规与 `2/5` 全端口洗牌收敛（`96.87%–99.06%` 验证双对），在连续 4 时代无中断演化流中 `5/5` 种子正向迁移提速 `3.17×` 且全 10 端口洗牌仍达 `85.77%`。新增 `24` 项单元测试（`test_unified_plastic_graph.py` 与 `test_self_evolving_graph.py` 各 `12` 项）。[自主演化证据](docs/evidence/self-evolving-v1/README.md)
 - 补齐 `docs/evidence/unified-plastic-v2/README.md`，将 11 月 27–28 日全部代码、测试与证据统一接入首页、研究主文档、实验索引、证据索引、分主题报告、脚本导航与数据说明，并清理副机 `docs/evidence/` 中残留的扫描日志目录至 `C:\agi\data\`。[首页](README.md) · [实验总索引](docs/experiments.md) · [脚本导航](experiments/pulse_game/INDEX.md)
+- 完成本机 `data/` 未追踪历史存档与冗余缓存瘦身（释放约 `666.1 GB`、F 盘余量升至 `900.2 GB`，完整保留全部 Git 追踪、文档引用及活跃线数据），同步更新 `data/README.md` 与证据存档边界说明，接入剩余 3 份孤立证据页实现全仓零孤立，并补齐 `docs/README.md`、`docs/design.md`、`docs/graph-parameter-terms.md` 与 `docs/experiments.md`。[数据说明](data/README.md) · [文档目录](docs/README.md) · [现行设计](docs/design.md)
 
 ## 2026-11-19 — 连续学习复验与项目整理
 

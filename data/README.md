@@ -1,6 +1,6 @@
 # 本机数据索引
 
-`data/` 保存原始运行结果、检查点、恢复材料及发布包。公开材料包括[晨间 CPU 分发材料](pulse-game/morning-20261119/README.md)、[自编辑回执](edit-receipt-20261119/run.json)、[一次反馈回访](revisit-choice-20261119/run.json)和[局部迹训练](local-trace-20261119/local/run.json)的检查点与评估记录，以及历史报告引用的研究资料。大型逐世界数据使用 Git LFS。更早的完整训练运行目录、运行环境和机器恢复材料保存在本机。按研究问题查报告与证据，见[研究证据索引](../docs/evidence/README.md)；运行与恢复入口见[实验代码索引](../experiments/README.md)。
+`data/` 保存原始运行结果、检查点、恢复材料及发布包。公开材料包括[晨间 CPU 分发材料](pulse-game/morning-20261119/README.md)、[自编辑回执](edit-receipt-20261119/run.json)、[一次反馈回访](revisit-choice-20261119/run.json)和[局部迹训练](local-trace-20261119/local/run.json)的检查点与评估记录，以及历史报告引用的研究资料。大型逐世界数据使用 Git LFS。本机已于 `2026-11-28` 清理 10 月–11 月中旬未入 Git 的历史训练中间目录（释放约 `666 GB`），现完整保留全部 Git 追踪分发材料、文档引用文件、两地点基准 v1、同质图 v1 检查点、文献参考与日志校验清单（共约 `934 MB`）。按研究问题查报告与证据，见[研究证据索引](../docs/evidence/README.md)；运行与恢复入口见[实验代码索引](../experiments/README.md)。
 
 ## 研究档案与分发
 

@@ -1,6 +1,6 @@
 # agi — 现行设计与研究问题
 
-> 整理：2026-11-03。本页按设计问题组织已有研究，不指定新的实验排期。项目定位见 [agi.md](../agi.md)，逐项实验状态见 [experiments.md](experiments.md)，理论来源见 [reference.md](reference.md)。
+> 整理：2026-11-03（2026-11-28 补充同质可塑图与去形式化自主演化条目）。本页按设计问题组织已有研究，不指定新的实验排期。项目定位见 [agi.md](../agi.md)，逐项实验状态见 [experiments.md](experiments.md)，理论来源见 [reference.md](reference.md)。
 > 旧推论的审查与撤销依据见 [review-2026-10-26.md](review-2026-10-26.md)。初稿、旧三卷及旧 § 编号保存在[归档](archived/README.md)，原文不随本页改写。
 
 ## 按问题阅读
@@ -74,6 +74,8 @@
 | 能否按功能复核结构，而不把删边规则当结论？ | [组织实验](organization-experiment-2026-10-30.md)用旧窗口导数提案，再在下一块近期/历史轨迹复核；混合损失改善可伤旧经历，半幅可接受不保证全删。休眠导数影响裁剪，有限候选限制速度；候选数、窗口、半幅均是配置。[覆盖与退出](reports/structure/coverage-exit-experiment-2026-11-02.md)后来才在指定弱边规则下产生真实退出，[缺席与返回](reports/actions/action-return-experiment-2026-11-03.md#退过弱边的模型经受旧任务缺席和返回)在保留复习条件下测到部分短任务保持；未证明一般功能性自组织。 |
 | 无向连接与完整时间信用能否解决失败？ | [无向图方法](undirected-experiment-2026-10-30.md)为无序节点对共享一个参数，对照可学习接口与统一端口，并用记录轨迹上的完整 block-RTRL 跨块传敏感度。[正式结果](undirected-results-2026-10-30.md)中统一端口全等待、零完成，生长与渐退也未实际删边。[共享循环 GRU](reports/memory/learn-remember-experiment-2026-11-03.md#双向共享循环连接的对照)使用另一种带门动力学，有较低且不稳定的完成；其参数量、接口和行动经历不同，不能仅归因于无向性。 |
 | 信息可读，是否就能正确行动？ | [独立读出](credit-experiment-2026-10-27.md)分开状态信息与动作头；[启动覆盖](reports/structure/coverage-exit-experiment-2026-11-02.md)带来成功 BEGIN 经历仍未让原生端口出手。[外部 BEGIN 头](reports/actions/action-return-readout-2026-11-03.md)可启动但伴随误动，接入结束头或[自主轨迹复拟合](reports/actions/action-return-experiment-2026-11-03.md)仍无可靠长任务完成。[内容与时机](reports/actions/content-timing-experiment-2026-11-03.md)发现提示须经下一步传播，长等待的内容与时长区分均有问题；[等待期内容监督](reports/actions/wait-content-experiment-2026-11-03.md)仅小幅改善内容排序，实际长任务仍零完成。 |
+| 能否消除外挂 GRU，把身体与可塑记忆合并为全同质图？ | [同质可塑图 v1](evidence/unified-plastic-v1/README.md)与[v3 抗塌缩加速](evidence/unified-plastic-v3/README.md)将全部节点统一为同一种门控胞体与局部三因子收缩 Delta 快权重，在两地点任务从零训练达成 14/14 零塌缩（99.49%–99.50% 双对，13/14 组清零胞体 h 仍保 98.81%–99.50%）；该路线仍依赖自观测事件对比辅助损失与 BPTT 梯度，纯无辅损 RL 从零仍出现读键塌缩。 |
+| 去掉人工辅助损失与 BPTT 后，纯标量反馈能否驱动自主演化与跨时代迁移？ | [去形式化自主演化 self-evolving-v1](evidence/self-evolving-v1/README.md)采用全端口盲 leaky-tanh 胞体、运动传出三因子资格迹与多巴胺延迟门控，无 BPTT 梯度、无任务特化辅损：536 参数在两地点纯 ±1 奖励冷启动达成 4/5 常规、2/5 全端口洗牌收敛（96.87%–99.06% 双对），连续 4 时代演化流 5/5 种子自主募集休眠节点跨时代提速 3.17×；二元动作传出推广、无回放零样本旧时代保持（60.62% / 60.08%）与冷启动 ES 逃逸方差仍是开放边界。 |
 
 额外 idle 损失曾减少误动作，也减少部分允许途中出错的最终完成；它只在训练时使用动作前的真实空闲掩码，推理仍自由选择。始终 WAIT、较高探针分数、更多连接或单项严格指标都不足以代表整体成功。共享循环 GRU 的[起始状态干预](reports/memory/learn-remember-experiment-2026-11-03.md#同一组权重为何有时能工作有时会一直乱动)还表明，同一权重的工作表现可以依赖进入运行时的 h；移入状态改善表现，未说明它能从任意起点自行恢复。
 
