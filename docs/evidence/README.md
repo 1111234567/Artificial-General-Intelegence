@@ -4,6 +4,8 @@
 
 ## 阅读结果与取得完整材料
 
+[自主演化 self-evolving-v3](self-evolving-v3/README.md)在零外依、零任务 ID 与双 GPU 动态工作窃取协同下完成了针对 V2 四大瓶颈的 `4` 项支柱演进（双 GPU `70` 项单元测试全过），收录 `4` 份精选 5 种子汇总：[块模块化 10 时代扩展](self-evolving-v3/modular_10era_suite.json)、[抗“噪声电视”学习进度好奇心](self-evolving-v3/noisy_tv_suite.json)、[多步延迟序列有界矩阵资格迹](self-evolving-v3/sequence_3step_suite.json) 与 [K=1 单生命周期在线演进及快到慢巩固](self-evolving-v3/online_single_life_suite.json)。
+
 [自主演化 self-evolving-v2](self-evolving-v2/README.md)在零外依、零辅助损失与零离线回放条件下完成了 `4 → 2 → 1B → 3` 四阶段演进，收录 8 份精选正式汇总：[两地点传出模式对比](self-evolving-v2/two_site_efference_compare.json)、[A=4 与 A=8 离散延迟反转](self-evolving-v2/discrete_a4_a8.json)、[连续 2D S^1 角度反转](self-evolving-v2/continuous_reversal.json)、[阶段 1B 6 组正交子空间巩固对比](self-evolving-v2/stage1b_consolidation_suite.json)、[orth_subspace 10 种子合并统计](self-evolving-v2/stage1b_orth_10seed.json)、[two-site-v1 物种分化 10/10 全收敛](self-evolving-v2/two_site_speciated.json)、[主动探究 delayed_xor](self-evolving-v2/inquiry_delayed_xor.json) 与 [主动探究 context_reversal](self-evolving-v2/inquiry_context_reversal.json)。
 
 [去形式化自主演化 self-evolving-v1](self-evolving-v1/README.md)收录端口盲三因子运动传出可塑图的[两地点纯奖励受控汇总](self-evolving-v1/two_site_reward_only.json)（14 组冷启动与端口洗牌对照）以及[连续 4 时代演化流汇总](self-evolving-v1/multi_era_self_evolution.json)（5 种子 × 7 对照组 + Era 3b 洗牌）。

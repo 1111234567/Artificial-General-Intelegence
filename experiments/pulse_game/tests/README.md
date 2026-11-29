@@ -8,6 +8,7 @@
 
 | 范围 | 测试 |
 |---|---|
+| `self-evolving-v3` 模块化扩容、抗噪声电视好奇心、多步序列有界矩阵资格迹与 `K=1` 单生命在线巩固（各 5 项，双卡均通过） | [test_self_evolving_modular.py](test_self_evolving_modular.py)（5 项）、[test_self_evolving_curiosity.py](test_self_evolving_curiosity.py)（5 项）、[test_self_evolving_sequence.py](test_self_evolving_sequence.py)（5 项）、[test_self_evolving_online.py](test_self_evolving_online.py)（5 项） |
 | 去形式化自主演化、端口盲等变、正交子空间巩固与 NVRTC 融合内核 | [test_self_evolving_graph.py](test_self_evolving_graph.py)（20 项）、[test_self_evolving_consolidation.py](test_self_evolving_consolidation.py)（4 项） |
 | 通用离散 `A` 动作、连续 `2D` 传出、物种分化与 `ActiveInquiryWorld` 好奇心探究 | [test_self_evolving_multi_action.py](test_self_evolving_multi_action.py)（5 项）、[test_self_evolving_inquiry.py](test_self_evolving_inquiry.py)（4 项） |
 | 双 GPU 动态工作窃取调度与 NVRTC CUBIN 磁盘缓存 | [test_dual_gpu_scheduler.py](test_dual_gpu_scheduler.py)（5 项） |

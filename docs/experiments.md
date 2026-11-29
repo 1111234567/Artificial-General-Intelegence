@@ -14,12 +14,13 @@
 | 10 月 28 日–11 月上旬 | 回路、生退边和共享连接能否保住旧能力？即使状态里仍有正确内容，身体能否在合法时机出手？ | [渐退与再生长](rewiring-experiment-2026-10-28.md) · [无向图](undirected-results-2026-10-30.md) · [长任务与旧规则回访](reports/memory/learn-remember-experiment-2026-11-03.md) · [结束时机](teacher-timing-experiment-2026-11-06.md) |
 | 11 月 7–18 日 | 先让模型学习把请求与回执绑定，再搜索出生接线和可塑规则。等待、版本判断和学习私有符号分别计分。 | [学习绑定](reports/memory/learned-binding-experiment-2026-11-07.md) · [初始化搜索](evidence/seed-evolution-2026-11-11-large/report.md) · [四群交叉与有向图](../experiments/undirected/README.md#连续图搜索的终代记录) |
 | 11 月 19–20 日 | 从一次味觉如何写进图，追到新旧经验能否共存、主体能否借助内部试探，在需要时用上较早的事实。 | [自写启蒙](self-writing-bootstrap-2026-11-19.md) · [写入落点](edge-site-2026-11-20.md) · [本体向副区发问](fork-lesson-2026-11-20.md) · [双复查](double-visit-2026-11-20.md) |
-| 11 月 21–29 日 | 从两地点训练分岔追到消除外挂 GRU 的全同质三因子可塑图与跨机加速，再彻底去形式化至 `self-evolving-v1 / v2`：峰值量级 NVRTC 融合内核、通用 `A` / 连续 `2D` 传出与双洗牌全等变、无回放仿射正交子空间巩固，以及物种分化纯奖励逃逸与感官好奇心主动探究。 | [训练分岔](learning-fork-2026-11-26.md) · [同质图 v1](evidence/unified-plastic-v1/README.md) · [同质图 v3](evidence/unified-plastic-v3/README.md) · [自主演化 v1](evidence/self-evolving-v1/README.md) · [自主演化 v2](evidence/self-evolving-v2/README.md) |
+| 11 月 21–29 日 | 从两地点训练分岔追到消除外挂 GRU 的全同质三因子可塑图与跨机加速，再彻底去形式化演进至 `self-evolving-v1 / v2 / v3`：NVRTC 峰值融合内核、双端全等变动作、无回放正交子空间巩固、`N=64/128` 模块化扩容、抗“噪声电视”`LP` 好奇心、$H=3$ 延迟序列有界矩阵资格迹与 `K=1` 单生命周期无外层克隆在线演进。 | [训练分岔](learning-fork-2026-11-26.md) · [同质图 v1](evidence/unified-plastic-v1/README.md) · [同质图 v3](evidence/unified-plastic-v3/README.md) · [自主演化 v1](evidence/self-evolving-v1/README.md) · [自主演化 v2](evidence/self-evolving-v2/README.md) · [自主演化 v3](evidence/self-evolving-v3/README.md) |
 
 ## 各轮结果
 
 | 最近研究 | 结果与证据 |
 |---|---|
+| 能否扩展多时代模块化容量、用学习进度抗“噪声电视”、用矩阵资格迹解决多步延迟组合，并彻底取消外层种群克隆在 `K=1` 单生命内持续演进与巩固 | [自主演化 self-evolving-v3](evidence/self-evolving-v3/README.md)在双 GPU 上（`70` 项单测全过）完成四大支柱验证：`modular_n128_orth` 将 10 时代链最差历史时代下界从 `49.93%` 升至 **`71.05%`**（方差降 `3.4×`、`Era 9b` 洗牌 `79.39%`）；物理流 NLMS 学习进度好奇心 `lp_pos` 拒斥 TV（探索探查 `99.96%`），相反门达 **`93.79% / 93.21%`**（感官方差与预测误差陷于 `~49.7%`）；有界矩阵资格迹 `(E, C_k)` 在 $H=3$ 异构组合序列 `het_exact_acc` 获 **`73.07% / 71.46%`**（胜单步基线 `+45.39%`）；`K=1` 单生命在线巩固在 5 冲突/XOR 时代获 `zs_all5=87.36%`、纯慢 `zero_F` 保旧 **`95.94% / 89.47%`**，等预算领先 `K=64` 外层克隆 **`+43.33%`**。 |
 | 如何在零辅损、零回放与零任务 ID 下打通峰值算力、通用动作传出、跨时代零样本保旧与多步主动探究 | [自主演化 self-evolving-v2](evidence/self-evolving-v2/README.md)用零溢出 NVRTC 核将 `two-site W=16` 端到端压至 `1.266 ms/gen`（RTX 5070 Ti `1009.1×`）、RTX 4060 Ti 达 FP32 峰值 `31.6%`（`run-multi-era` `45.73 s`）；`simplex_centered` / `2D` 双洗牌全等变分别达 `two-site 99.77%`、`A=4 99.72%/99.66%`、`A=8 3/3 60.77%`、`2D +0.8922/+0.8943`；无回放 `orth_subspace` 10 种子 `Era 4` 零样本达 `83.24%/78.17%`；4 岛物种分化获 `two-site 10/10`（`94.98%/95.42%`），感官方差好奇心驱动 `delayed_xor 99.92%` 与 `context_reversal 86.92%/opp 89.26%–90.04%`。 |
 | 去掉人工辅助损失与 BPTT 后，端口盲可塑图能否仅凭标量奖励自主演化并跨时代正向迁移 | [去形式化自主演化 self-evolving-v1](evidence/self-evolving-v1/README.md)用 536 参数在两地点纯奖励冷启动达到 4/5 常规、2/5 全端口洗牌收敛（96.87%–99.06% 双对），连续 4 时代 5/5 种子达标提速 3.17×，10 端口洗牌达 85.77%。 |
 | 如何加速同质可塑图并消除跨随机出生的读键零度塌缩 | [同质可塑图 v3](evidence/unified-plastic-v3/README.md)（含 [v2 速度基准与中间扫描](evidence/unified-plastic-v2/README.md)）结合 WY 三角求解、CUDAGraph（83.4× 提速）与对数壁垒对比，在副机 GPU+CPU 异构流水线上实现 14/14 验证双对 99.49%–99.50%。 |
@@ -64,7 +65,7 @@
 
 ## 现有证据能支持什么
 
-> 11 月 19–28 日的最新进展与完整汇总见 [当前证据](../agi.md#当前证据) 及上方「各轮结果」表；下方逐段保留 11 月 3–11 日的历史证据核对记录。
+> 11 月 19–29 日的最新进展与完整汇总见 [当前证据](../agi.md#当前证据) 及上方「各轮结果」表；下方逐段保留 11 月 3–11 日的历史证据核对记录。
 
 等预算初始化搜索含 64 候选×32 代、三个配对重复及独立测试世界。胜者重训 512 步后，自身经历条件下进化组严格完成率为 25.31%，随机搜索组为 24.97%，三个配对差值分别为 +0.40、+1.98 和 −1.36 个百分点。观察到的差异随配对重复变化。[完整留出结果](evidence/seed-evolution-2026-11-11-large/report.md) · [搜索协议与恢复入口](reports/initialization/seed-evolution-experiment-2026-11-11.md)
 

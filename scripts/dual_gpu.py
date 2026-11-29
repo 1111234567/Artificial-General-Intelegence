@@ -53,6 +53,10 @@ DEFAULT_PYTEST_TARGETS = (
     "experiments/pulse_game/tests/test_self_evolving_multi_action.py",
     "experiments/pulse_game/tests/test_self_evolving_consolidation.py",
     "experiments/pulse_game/tests/test_self_evolving_inquiry.py",
+    "experiments/pulse_game/tests/test_self_evolving_modular.py",
+    "experiments/pulse_game/tests/test_self_evolving_curiosity.py",
+    "experiments/pulse_game/tests/test_self_evolving_sequence.py",
+    "experiments/pulse_game/tests/test_self_evolving_online.py",
     "experiments/pulse_game/tests/test_unified_plastic_graph.py",
     "experiments/pulse_game/tests/test_dual_gpu_scheduler.py",
 )
@@ -378,6 +382,58 @@ class _WorkerRuntime:
                 device=self.device,
                 engine_cache=self.stage1_engine_cache,
                 runner_cache=self.stage1_runner_cache,
+                **params,
+            )
+            return rec
+
+        if kind == "v3_modular":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_modular import run_modular_arm
+
+            params = dict(task["params"])
+            rec = run_modular_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device=self.device,
+                **params,
+            )
+            return rec
+
+        if kind == "v3_noisy_tv":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_curiosity import run_noisy_tv_arm
+
+            params = dict(task["params"])
+            rec = run_noisy_tv_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device=self.device,
+                **params,
+            )
+            return rec
+
+        if kind == "v3_sequence":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_sequence import run_sequence_arm
+
+            params = dict(task["params"])
+            rec = run_sequence_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device=self.device,
+                **params,
+            )
+            return rec
+
+        if kind == "v3_online":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_online import run_online_arm
+
+            params = dict(task["params"])
+            rec = run_online_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device=self.device,
                 **params,
             )
             return rec
@@ -846,6 +902,117 @@ def _build_dispatch_tasks(args: argparse.Namespace) -> list[dict[str, Any]]:
     suite = args.suite
     tasks: list[dict[str, Any]] = []
 
+    if suite == "v3_modular":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        cost_map = {
+            "modular_n128_shuffled": 22.0,
+            "modular_n128_no_cons": 21.0,
+            "modular_n128_orth": 20.0,
+            "modular_n64_orth": 14.0,
+            "dense_n24_orth": 10.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v3_modular:{arm}:{s}",
+                        "kind": "v3_modular",
+                        "est_cost": cost_map.get(arm, 15.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "era0_gens": args.era0_gens,
+                            "era_gens": args.era_gens,
+                            "batch_lives": args.batch_lives,
+                            "clone_count": args.clone_count,
+                        },
+                    }
+                )
+        return tasks
+
+    if suite == "v3_noisy_tv":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        cost_map = {
+            "lp_unguided_gate": 12.0,
+            "lp_curiosity": 10.0,
+            "lp_curiosity_dual_perm": 10.0,
+            "var_curiosity": 9.0,
+            "pred_err_curiosity": 9.0,
+            "extrinsic_only": 9.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v3_noisy_tv:{arm}:{s}",
+                        "kind": "v3_noisy_tv",
+                        "est_cost": cost_map.get(arm, 10.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "mode": args.modes.split(",")[0].strip() or "context_reversal",
+                            "explore_gens": args.explore_gens,
+                            "polish_gens": args.polish_gens,
+                        },
+                    }
+                )
+        return tasks
+
+    if suite == "v3_sequence":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        cost_map = {
+            "unguided_plastic": 12.0,
+            "multi_step_trace": 10.0,
+            "multi_step_dual_perm": 10.0,
+            "single_step_elig": 9.0,
+            "no_plastic": 6.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                t_params: dict[str, Any] = {
+                    "arm": arm,
+                    "seed": s,
+                    "explore_gens": args.explore_gens,
+                    "polish_gens": args.polish_gens,
+                }
+                if args.visits is not None:
+                    t_params["visits"] = int(args.visits)
+                tasks.append(
+                    {
+                        "task_id": f"v3_sequence:{arm}:{s}",
+                        "kind": "v3_sequence",
+                        "est_cost": cost_map.get(arm, 10.0),
+                        "params": t_params,
+                    }
+                )
+        return tasks
+
+    if suite == "v3_online":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        cost_map = {
+            "online_single_life_orth": 8.0,
+            "online_single_life_dual_perm": 8.0,
+            "online_no_orth": 7.0,
+            "online_fast_only": 5.0,
+            "online_no_fast": 7.0,
+            "online_shuffled_reward": 8.0,
+            "outer_clone_64_orth_eq": 4.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                t_params = {"arm": arm, "seed": s}
+                if args.steps_per_era is not None:
+                    t_params["steps_per_era"] = int(args.steps_per_era)
+                tasks.append(
+                    {
+                        "task_id": f"v3_online:{arm}:{s}",
+                        "kind": "v3_online",
+                        "est_cost": cost_map.get(arm, 7.0),
+                        "params": t_params,
+                    }
+                )
+        return tasks
+
     if suite == "stage1":
         arms = [a.strip() for a in args.arms.split(",") if a.strip()]
         cost_map = {
@@ -987,6 +1154,46 @@ def _build_dispatch_tasks(args: argparse.Namespace) -> list[dict[str, Any]]:
 
 def _aggregate_dispatch_output(args: argparse.Namespace, runs: list[dict[str, Any]], sched_stats: dict[str, Any]) -> dict[str, Any]:
     suite = args.suite
+    if suite == "v3_modular":
+        from experiments.pulse_game.self_evolving_modular import summarize_modular_runs
+
+        return {
+            "suite": suite,
+            "scheduler_stats": sched_stats,
+            "summary": summarize_modular_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v3_noisy_tv":
+        from experiments.pulse_game.self_evolving_curiosity import summarize_noisy_tv_runs
+
+        return {
+            "suite": suite,
+            "scheduler_stats": sched_stats,
+            "summary": summarize_noisy_tv_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v3_sequence":
+        from experiments.pulse_game.self_evolving_sequence import summarize_sequence_runs
+
+        return {
+            "suite": suite,
+            "scheduler_stats": sched_stats,
+            "summary": summarize_sequence_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v3_online":
+        from experiments.pulse_game.self_evolving_online import summarize_online_runs
+
+        return {
+            "suite": suite,
+            "scheduler_stats": sched_stats,
+            "summary": summarize_online_runs(runs),
+            "runs": runs,
+        }
+
     if suite == "stage1":
         from experiments.pulse_game.self_evolving_consolidation import summarize_stage1_runs
 
@@ -1238,7 +1445,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_remote_flags(pd)
     pd.add_argument(
         "--suite",
-        choices=("stage1", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
+        choices=("stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
         required=True,
     )
     pd.add_argument("--workers", choices=("both", "local", "remote"), default="both")
@@ -1253,6 +1460,9 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--dataset", default=str(ROOT / "data" / "two-site-v1"))
     pd.add_argument("--explore-gens", type=int, default=650)
     pd.add_argument("--polish-gens", type=int, default=150)
+    pd.add_argument("--steps-per-era", type=int, default=None)
+    pd.add_argument("--era0-gens", type=int, default=80)
+    pd.add_argument("--era-gens", type=int, default=120)
     pd.add_argument("--era1-gens", type=int, default=120)
     pd.add_argument("--era2-gens", type=int, default=240)
     pd.add_argument("--era3-gens", type=int, default=240)
@@ -1278,7 +1488,27 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _fill_suite_defaults(args: argparse.Namespace) -> None:
-    if args.suite == "stage1":
+    if args.suite == "v3_modular":
+        if not args.arms:
+            args.arms = "modular_n128_orth,modular_n64_orth,dense_n24_orth,modular_n128_no_cons,modular_n128_shuffled"
+        if args.seeds is None:
+            args.seeds = "6101,6102,6103,6104,6105"
+    elif args.suite == "v3_noisy_tv":
+        if not args.arms:
+            args.arms = "lp_curiosity,lp_curiosity_dual_perm,var_curiosity,pred_err_curiosity,extrinsic_only,lp_unguided_gate"
+        if args.seeds is None:
+            args.seeds = "7201,7202,7203,7204,7205"
+    elif args.suite == "v3_sequence":
+        if not args.arms:
+            args.arms = "multi_step_trace,multi_step_dual_perm,single_step_elig,unguided_plastic,no_plastic"
+        if args.seeds is None:
+            args.seeds = "8101,8102,8103,8104,8105"
+    elif args.suite == "v3_online":
+        if not args.arms:
+            args.arms = "online_single_life_orth,online_single_life_dual_perm,online_no_orth,online_fast_only,online_no_fast,online_shuffled_reward,outer_clone_64_orth_eq"
+        if args.seeds is None:
+            args.seeds = "9101,9102,9103,9104,9105"
+    elif args.suite == "stage1":
         if not args.arms:
             args.arms = "orth_subspace,orth_x_only,monotonic_diag,legacy_v1,no_consolidation,shuffled_history_orth"
         if args.seeds is None:

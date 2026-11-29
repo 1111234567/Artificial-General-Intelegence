@@ -4,6 +4,13 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-29 — 自主演化 v3：模块化扩容、抗噪声电视好奇心、多步序列组合与单生命周期在线巩固
+
+- **支柱一（`v3_modular` 块模块化稀疏扩容与 10 时代长链）**：新增 `self_evolving_modular.py` 与零溢出 `FusedModularMultiEraRunner`（`B=4/8` × `16` 节点模块、`D_cross=8` 桥、无标签惊喜招募与 `block_orth_subspace` 分块巩固）。`10` 时代长链实测（`5` 种子 `6101–6105`）中 `modular_n128_orth` 将 `dense_n24_orth` 的历史最差时代下界 `zs_min` 从 `49.93%`（最低 `34.01%`）稳固升至 `71.05%`（方差降 `3.4×`、`zs_all10 = 85.25%`、`Era 9b` 洗牌 `79.39%`），伪奖励对照实奖前统计为零。
+- **支柱二（`v3_noisy_tv` 动作条件学习进度好奇心）**：新增 `self_evolving_curiosity.py` 与 `FusedNoisyTVInquiryRunner`，基于外部物理输入动作流运行在线 NLMS 预测器并计算非负预测进展 `lp_pos`，彻底免疫内部混沌与高方差“噪声电视”干扰。`lp_curiosity` 与 `lp_curiosity_dual_perm` 均达到 `99.96%–99.97%` 探索探查与精调后 `93.79% / 93.21%` 相反门，显著区分陷于电视（`95.68%–97.59%`）的感官方差与预测误差基线（相反门 `49.67%–49.74%`）。
+- **支柱三（`v3_sequence` 多步延迟序列组合与有界矩阵资格迹）**：新增 `self_evolving_sequence.py` 与 `FusedSequenceTraceRunner`，在严格二次亏格终步奖赏的 $H=3$ 延迟序列世界上通过 `(E, C_k)` 矩阵资格迹在异构序列严格全对率 `het_exact_acc` 获 `73.07% / 71.46%`（全序列 `71.34% / 69.48%`、`step0_opp` 达 `82.86%–83.46%`、局间清 `h` 保 `57.65%–64.84%`），超出 `single_step_elig`（`27.68%`）`+45.39` 个百分点。
+- **支柱四（`v3_online` 单生命周期无外层克隆在线演进与巩固）**：新增 `self_evolving_online.py` 与 `FusedOnlineSingleLifeRunner`，在 `K=1` 单个不断裂个体上以稳态去均值键、零方差三因子传出+快到慢蒸馏、退火体细胞扰动和 `r_slow` 门控正交子空间巩固突破 5 冲突/延迟 XOR 时代（`zs_all5 = 87.36% / 83.93%`、纯慢 `zero_F` 保持 `95.94% / 89.47%`，同 `25,600` 访预算优于 `K=64` 外层克隆 `+43.33%`），全部 `10` 文件 `70` 项单元测试在双 GPU（RTX 4060 Ti `201.89 s` / RTX 5070 Ti `444.38 s`）同步通过。[自主演化 v3 证据](docs/evidence/self-evolving-v3/README.md)
+
 ## 2026-11-29 — 自主演化 v2：峰值算力 NVRTC 内核、通用动作、正交子空间巩固与主动探究
 
 - **阶段 4（寄存器常驻 NVRTC 与零同步演化）**：完成 `self_evolving_cuda.py` 五类寄存器常驻内核与全 GPU 零同步演化引擎（全部 `local_spill_bytes = 0`）：`two-site W=16` 单代 `fused_nes_step` 在 RTX 5070 Ti 降至 `1.266 ms/gen`（较 eager `1009.1×` / 较 CUDAGraph `37.7×`）、RTX 4060 Ti `L=128` 吞吐达 `6.24M lives/s`（等效 `3.79 TFLOP/s`，占实测 FP32 SGEMM 峰值 `31.6%`），5 种子 × 7 组 `run-multi-era` 从 `1169.82 s` 提速 `25.6×` 至 `45.73 s`。

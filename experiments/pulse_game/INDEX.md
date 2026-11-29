@@ -8,7 +8,8 @@
 
 | 任务 | 代码 |
 |---|---|
-| `self-evolving-v2` 峰值算力 NVRTC 内核、通用离散 `A` / 连续 `2D` 动作传出、无回放仿射正交巩固与物种分化 / 感官好奇心主动探究 | [主演化与 orth_subspace 巩固](self_evolving_graph.py)、[NVRTC 寄存器常驻内核](self_evolving_cuda.py)、[通用动作与连续控制](self_evolving_multi_action.py)、[阶段 1B 巩固套件](self_evolving_consolidation.py)、[物种分化与主动探究](self_evolving_inquiry.py)、[共 33 项自主演化测试](tests/README.md)、[v2 证据说明](../../docs/evidence/self-evolving-v2/README.md) |
+| `self-evolving-v3` 四大支柱（块模块化 10 时代扩容、抗“噪声电视”学习进度好奇心、多步序列组合有界矩阵资格迹与 `K=1` 单生命周期无外层克隆在线演进巩固）及双 GPU LPT 协同 | [模块化 10 时代扩容](self_evolving_modular.py)、[LP 好奇心防电视](self_evolving_curiosity.py)、[多步序列矩阵资格迹](self_evolving_sequence.py)、[单生命在线巩固](self_evolving_online.py)、[NVRTC 零溢出内核](self_evolving_cuda.py)、[双 GPU 动态调度器](../../scripts/dual_gpu.py)、[共 70 项双卡测试](tests/README.md)、[v3 证据说明](../../docs/evidence/self-evolving-v3/README.md) |
+| `self-evolving-v2` 峰值算力 NVRTC 内核、通用离散 `A` / 连续 `2D` 动作传出、无回放仿射正交巩固与物种分化 / 感官好奇心主动探究 | [主演化与 orth_subspace 巩固](self_evolving_graph.py)、[NVRTC 寄存器常驻内核](self_evolving_cuda.py)、[通用动作与连续控制](self_evolving_multi_action.py)、[阶段 1B 巩固套件](self_evolving_consolidation.py)、[物种分化与主动探究](self_evolving_inquiry.py)、[共 70 项自主演化测试](tests/README.md)、[v2 证据说明](../../docs/evidence/self-evolving-v2/README.md) |
 | 去形式化端口盲三因子演化、两地点纯奖励冷启动与连续 4 时代自主生长基线 | [模型、ES 与多时代演化](self_evolving_graph.py)、[20 项主干单元测试](tests/test_self_evolving_graph.py)、[v1 证据说明](../../docs/evidence/self-evolving-v1/README.md) |
 | 消除外挂 GRU 的同质三因子 Delta 可塑图、WY 三角/CUDAGraph 加速与 GPU+CPU 异构扫描 | [同质图与训练评估](unified_plastic_graph.py)、[异构扫描调度](unified_plastic_sweep.py)、[12 项单元测试](tests/test_unified_plastic_graph.py)、[v1](../../docs/evidence/unified-plastic-v1/README.md) · [v2](../../docs/evidence/unified-plastic-v2/README.md) · [v3](../../docs/evidence/unified-plastic-v3/README.md) |
 
