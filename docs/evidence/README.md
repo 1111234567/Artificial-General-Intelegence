@@ -4,6 +4,8 @@
 
 ## 阅读结果与取得完整材料
 
+[自主演化 self-evolving-v4](self-evolving-v4/README.md)在超参先期冻结、未见 `holdout` 单次盲测与全零溢出 NVRTC 内核下完成 `3,204` 参数统一有机体 B1–B4（各 `n=10` 种子 × `8` 对照臂，合计 `640` 次运行 `0` 非有限值）的端到端消融，收录 8 份精选汇总：[B1 标准](self-evolving-v4/b1_standard_10seed.json)、[B1 盲测](self-evolving-v4/b1_holdout_10seed.json)、[B2 标准](self-evolving-v4/b2_standard_10seed.json)、[B2 盲测](self-evolving-v4/b2_holdout_10seed.json)、[B3 标准](self-evolving-v4/b3_standard_10seed.json)、[B3 盲测](self-evolving-v4/b3_holdout_10seed.json)、[B4 标准](self-evolving-v4/b4_standard_10seed.json) 与 [B4 盲测](self-evolving-v4/b4_holdout_10seed.json)。
+
 [外部标准持续学习基准横向对比](standard-cl-audit/README.md)在 `Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）上同 MLP 骨干（零回放、`dev` 调优冻结、`n=5` 种子 `101–105`）对比 `adam_naive`、`ewc`、`owm`、`gpm`、`agi_orth_subspace` 与无反传 `agi_orth_local_dfa`，完整逐种子数据与配对检验见 [standard_cl_suite.json](standard-cl-audit/standard_cl_suite.json)。
 
 [自主演化 self-evolving-v3](self-evolving-v3/README.md)在零外依、零任务 ID 与双 GPU 动态工作窃取协同下完成了 V2 四大瓶颈的受控验证与 `n=10` 公平克隆复核，收录 `5` 份精选汇总：[块模块化 10 时代保持](self-evolving-v3/modular_10era_suite.json)、[抗“噪声电视”可预测方差增益](self-evolving-v3/noisy_tv_suite.json)、[多步延迟序列有界矩阵资格迹](self-evolving-v3/sequence_3step_suite.json)、[K=1 单生命周期在线演进](self-evolving-v3/online_single_life_suite.json) 与 [n=10 公平多克隆对照与配对检验](self-evolving-v3/fair_cloning_10seed.json)。

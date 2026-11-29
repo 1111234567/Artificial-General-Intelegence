@@ -59,6 +59,10 @@ DEFAULT_PYTEST_TARGETS = (
     "experiments/pulse_game/tests/test_self_evolving_online.py",
     "experiments/pulse_game/tests/test_standard_cl_benchmark.py",
     "experiments/pulse_game/tests/test_unified_plastic_graph.py",
+    "experiments/pulse_game/tests/test_self_evolving_v4_continuous.py",
+    "experiments/pulse_game/tests/test_self_evolving_v4_compress.py",
+    "experiments/pulse_game/tests/test_self_evolving_v4_seq.py",
+    "experiments/pulse_game/tests/test_self_evolving_v4_unified.py",
     "experiments/pulse_game/tests/test_dual_gpu_scheduler.py",
 )
 
@@ -435,6 +439,58 @@ class _WorkerRuntime:
                 params.pop("arm"),
                 int(params.pop("seed")),
                 device=self.device,
+                **params,
+            )
+            return rec
+
+        if kind == "v4_b1_continuous":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_v4_continuous import run_v4_b1_arm
+
+            params = dict(task["params"])
+            rec = run_v4_b1_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device_choice=str(self.device),
+                **params,
+            )
+            return rec
+
+        if kind == "v4_b2_compress":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_v4_compress import run_v4_b2_arm
+
+            params = dict(task["params"])
+            rec = run_v4_b2_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device_choice=str(self.device),
+                **params,
+            )
+            return rec
+
+        if kind == "v4_b3_seq":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_v4_seq import run_v4_b3_arm
+
+            params = dict(task["params"])
+            rec = run_v4_b3_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device_choice=str(self.device),
+                **params,
+            )
+            return rec
+
+        if kind == "v4_b4_unified":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_v4_unified import run_v4_b4_arm
+
+            params = dict(task["params"])
+            rec = run_v4_b4_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device_choice=str(self.device),
                 **params,
             )
             return rec
@@ -1039,6 +1095,122 @@ def _build_dispatch_tasks(args: argparse.Namespace) -> list[dict[str, Any]]:
                 )
         return tasks
 
+    if suite == "v4_b1_continuous":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        variant = str(getattr(args, "variant", "standard"))
+        cost_map = {
+            "v4_b1_temporal_lp": 6.5,
+            "v4_b1_pred_gain": 6.0,
+            "v4_b1_var_curiosity": 5.5,
+            "v4_b1_no_curiosity": 6.0,
+            "v4_b1_fixed_plasticity": 6.5,
+            "v4_b1_no_orth": 3.5,
+            "v4_b1_dual_perm": 6.5,
+            "v4_b1_shuffled_reward": 3.5,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v4_b1_continuous:{variant}:{arm}:{s}",
+                        "kind": "v4_b1_continuous",
+                        "est_cost": cost_map.get(arm, 6.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "variant": variant,
+                        },
+                    }
+                )
+        return tasks
+
+    if suite == "v4_b2_compress":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        variant = str(getattr(args, "variant", "standard"))
+        cost_map = {
+            "v4_b2_compress_orth": 6.5,
+            "v4_b2_static_orth": 6.5,
+            "v4_b2_uniform_decay_orth": 6.5,
+            "v4_b2_diag_ewc": 3.5,
+            "v4_b2_no_mod_route": 6.5,
+            "v4_b2_no_orth": 3.5,
+            "v4_b2_dual_perm": 6.5,
+            "v4_b2_shuffled_reward": 3.5,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v4_b2_compress:{variant}:{arm}:{s}",
+                        "kind": "v4_b2_compress",
+                        "est_cost": cost_map.get(arm, 6.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "variant": variant,
+                        },
+                    }
+                )
+        return tasks
+
+    if suite == "v4_b3_seq":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        variant = str(getattr(args, "variant", "standard"))
+        cost_map = {
+            "v4_b3_multi_step_orth": 5.0,
+            "v4_b3_single_step_elig": 5.0,
+            "v4_b3_no_fast": 5.0,
+            "v4_b3_no_orth": 3.0,
+            "v4_b3_static_orth": 5.0,
+            "v4_b3_fixed_plasticity": 5.0,
+            "v4_b3_dual_perm": 5.0,
+            "v4_b3_shuffled_reward": 3.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v4_b3_seq:{variant}:{arm}:{s}",
+                        "kind": "v4_b3_seq",
+                        "est_cost": cost_map.get(arm, 5.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "variant": variant,
+                        },
+                    }
+                )
+        return tasks
+
+    if suite == "v4_b4_unified":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        variant = str(getattr(args, "variant", "standard"))
+        cost_map = {
+            "v4_b4_unified": 6.0,
+            "v4_b4_no_curiosity": 6.0,
+            "v4_b4_var_curiosity": 6.0,
+            "v4_b4_single_step_elig": 6.0,
+            "v4_b4_no_fast": 5.5,
+            "v4_b4_no_orth": 3.5,
+            "v4_b4_dual_perm": 6.0,
+            "v4_b4_shuffled_reward": 3.5,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v4_b4_unified:{variant}:{arm}:{s}",
+                        "kind": "v4_b4_unified",
+                        "est_cost": cost_map.get(arm, 6.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "variant": variant,
+                        },
+                    }
+                )
+        return tasks
+
     if suite == "stage1":
         arms = [a.strip() for a in args.arms.split(",") if a.strip()]
         cost_map = {
@@ -1219,6 +1391,50 @@ def _aggregate_dispatch_output(args: argparse.Namespace, runs: list[dict[str, An
             "scheduler_stats": sched_stats,
             "summary": summarize_online_runs(runs),
             **stats,
+            "runs": runs,
+        }
+
+    if suite == "v4_b1_continuous":
+        from experiments.pulse_game.self_evolving_v4_continuous import summarize_v4_b1_runs
+
+        return {
+            "suite": suite,
+            "variant": runs[0].get("variant", "standard") if runs else "standard",
+            "scheduler_stats": sched_stats,
+            **summarize_v4_b1_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v4_b2_compress":
+        from experiments.pulse_game.self_evolving_v4_compress import summarize_v4_b2_runs
+
+        return {
+            "suite": suite,
+            "variant": runs[0].get("variant", "standard") if runs else "standard",
+            "scheduler_stats": sched_stats,
+            **summarize_v4_b2_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v4_b3_seq":
+        from experiments.pulse_game.self_evolving_v4_seq import summarize_v4_b3_runs
+
+        return {
+            "suite": suite,
+            "variant": runs[0].get("variant", "standard") if runs else "standard",
+            "scheduler_stats": sched_stats,
+            **summarize_v4_b3_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v4_b4_unified":
+        from experiments.pulse_game.self_evolving_v4_unified import summarize_v4_b4_runs
+
+        return {
+            "suite": suite,
+            "variant": runs[0].get("variant", "standard") if runs else "standard",
+            "scheduler_stats": sched_stats,
+            **summarize_v4_b4_runs(runs),
             "runs": runs,
         }
 
@@ -1473,9 +1689,10 @@ def build_parser() -> argparse.ArgumentParser:
     _add_remote_flags(pd)
     pd.add_argument(
         "--suite",
-        choices=("stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "v3_online_fair", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
+        choices=("stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "v3_online_fair", "v4_b1_continuous", "v4_b2_compress", "v4_b3_seq", "v4_b4_unified", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
         required=True,
     )
+    pd.add_argument("--variant", choices=("standard", "holdout"), default="standard")
     pd.add_argument("--workers", choices=("both", "local", "remote"), default="both")
     pd.add_argument("--no-sync", action="store_true")
     pd.add_argument("--output", required=True)
@@ -1541,6 +1758,26 @@ def _fill_suite_defaults(args: argparse.Namespace) -> None:
             args.arms = "online_single_life_orth,online_single_life_dual_perm,online_no_orth,online_fast_only,online_no_fast,online_shuffled_reward,outer_clone_64_orth_eq"
         if args.seeds is None:
             args.seeds = "9101,9102,9103,9104,9105"
+    elif args.suite == "v4_b1_continuous":
+        if not args.arms:
+            args.arms = "v4_b1_temporal_lp,v4_b1_pred_gain,v4_b1_var_curiosity,v4_b1_no_curiosity,v4_b1_fixed_plasticity,v4_b1_no_orth,v4_b1_dual_perm,v4_b1_shuffled_reward"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(4101, 4111))
+    elif args.suite == "v4_b2_compress":
+        if not args.arms:
+            args.arms = "v4_b2_compress_orth,v4_b2_static_orth,v4_b2_uniform_decay_orth,v4_b2_diag_ewc,v4_b2_no_mod_route,v4_b2_no_orth,v4_b2_dual_perm,v4_b2_shuffled_reward"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(4201, 4211))
+    elif args.suite == "v4_b3_seq":
+        if not args.arms:
+            args.arms = "v4_b3_multi_step_orth,v4_b3_single_step_elig,v4_b3_no_fast,v4_b3_no_orth,v4_b3_static_orth,v4_b3_fixed_plasticity,v4_b3_dual_perm,v4_b3_shuffled_reward"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(4301, 4311))
+    elif args.suite == "v4_b4_unified":
+        if not args.arms:
+            args.arms = "v4_b4_unified,v4_b4_no_curiosity,v4_b4_var_curiosity,v4_b4_single_step_elig,v4_b4_no_fast,v4_b4_no_orth,v4_b4_dual_perm,v4_b4_shuffled_reward"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(4401, 4411))
     elif args.suite == "stage1":
         if not args.arms:
             args.arms = "orth_subspace,orth_x_only,monotonic_diag,legacy_v1,no_consolidation,shuffled_history_orth"

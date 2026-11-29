@@ -4,6 +4,15 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-30 — 自主演化 v4：统一局部自演化有机体、10 种子留出盲测与容量瓶颈定位
+
+- **共享模块化局部基座（[v4_core.py](experiments/pulse_game/v4_core.py)）**：统一采用 `4×16=64` 神经元模块化架构（`P=20`, `A=4`, `3,204` 参数，`D_CROSS=8` 跨模块桥、感官+动作双置换原语与特征值封顶增广正交投影），严格剥离一切 `era_id` 边界输入。
+- **B1–B4 冻结调优与 `n=10` 双盲实测（640 次运行 `0` NaN/Inf）**：每轮均先在 `standard` 开发种子（`4001..4004`）冻结超参再单次测试未见 `holdout`（Student-t 95% CI + `p_exact`），并全部配备 `local_spill_bytes == 0` 的 NVRTC 融合算子与 `23` 项单元测试（全套 `15` 个目标 `98 passed`）：
+  - **B1（[self_evolving_v4_continuous.py](experiments/pulse_game/self_evolving_v4_continuous.py) / [self_evolving_v4_cuda.py](experiments/pulse_game/self_evolving_v4_cuda.py)）**：`temporal_lp` 标准/盲测均分 `83.39% ± 3.80% / 81.94% ± 2.80%`，主动探针 `56.09% / 47.83%`，破除 `pred_gain` 枯燥电视陷阱（`lp_boring_end = 98.98% / 100.00%`, `probe = 0.09% / 0.03%`, `p=0.00391`）。
+  - **B2（[self_evolving_v4_compress.py](experiments/pulse_game/self_evolving_v4_compress.py) / [self_evolving_v4_compress_cuda.py](experiments/pulse_game/self_evolving_v4_compress_cuda.py)）**：20 时代连续序列上，硬截断谱压缩 `compress_orth` 在未见盲测被更简单的平滑全局衰减 `uniform_decay_orth` 显著超越（`67.58% vs 75.85%`, `p=0.02539`；最差时代 `24.03% vs 37.46%`, `p=0.01953`），明确证伪了硬谱截断设想并转用平滑衰减。
+  - **B3（[self_evolving_v4_seq.py](experiments/pulse_game/self_evolving_v4_seq.py) / [self_evolving_v4_seq_cuda.py](experiments/pulse_game/self_evolving_v4_seq_cuda.py)）**：跨步骤资格迹与快权重共同支撑双步未见 OOD 组合（`57.46% / 44.60%` vs `single_step_elig 22.64% / 28.57%`）与 $H=3$ 延迟反转（`48.93% / 40.01%` vs `no_fast 7.35% / 7.37%`, `p=0.00195`）。
+  - **B4（[self_evolving_v4_unified.py](experiments/pulse_game/self_evolving_v4_unified.py) / [self_evolving_v4_unified_cuda.py](experiments/pulse_game/self_evolving_v4_unified_cuda.py)）**：单一 `3,204` 参数有机体全 6 时代无标签运行盲测总分 `68.36% ± 4.79%`（探针 `79.79%`, TV `3.31%`, 冲突保持 `94.64%`, `H=3` `31.97% vs zF_opp 11.86%`, `shuffled_reward 26.36%`）；同时如实定位到单隔室长延时衰退及 `cov_h` 容量竞争（标准组 `no_curiosity` 因较少巩固 Era 0 而在总分取高 `71.06% vs 66.00%`, `p=0.04883`），直接引导下阶段 `v5` 研发。[v4 盲测证据报告](docs/evidence/self-evolving-v4/README.md)
+
 ## 2026-11-29 — 科学严谨性审计加固：V3 公平克隆对照（`n=10`）、标准外部 CL 基准（OWM/GPM/EWC）与文档口径纠偏
 
 - **公平多克隆复核（`v3_online_fair`、`n=10`、`9101–9110`）**：在 [self_evolving_online.py](experiments/pulse_game/self_evolving_online.py) 与 [dual_gpu.py](scripts/dual_gpu.py) 新增与 `K=1` 配平相同局部可塑性规则与正交巩固的 `Baldwinian K=8/16`、独立 `dev` 种子调参冻结的 `20` 代 `tuned_es_k16` 及精确 Student-t 95% CI / 全枚举符号置换检验 `compute_ci95_and_paired_stats`。`n=10` 等访（`25,600`）双 GPU 实测修正了原仅跑 5 代纯黑盒 `K=64` 带来的夸大差值：`Baldwinian K=8` 达 `zF_sem3 = 82.73% ± 2.24%`、`tuned_es_k16` 达 `69.64% ± 11.92%`，`K=1`（`95.09% ± 1.90%`）优势主要来自在延迟非线性 XOR 上保持较长单生命连续积累（`zF_e2_xor = 91.51%` vs `56.43%`, `+35.08 pp`, `p = 0.00195`；总体 `zF_sem3` 领先 `+12.36 ± 3.87 pp, p = 0.00195`）。[v3 证据与第 4.2 节复核](docs/evidence/self-evolving-v3/README.md#42-n10-公平多克隆对照与统计检验95-ci--精确符号置换-p-值)
