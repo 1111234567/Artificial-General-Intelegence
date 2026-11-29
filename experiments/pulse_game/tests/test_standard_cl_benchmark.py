@@ -49,3 +49,29 @@ def test_standard_cl_methods_synthetic_offline_parity_and_retention():
     assert set(summary["synthetic_split"]["summary_ci95"].keys()) == {
         "adam_naive", "ewc", "owm", "gpm", "agi_orth_subspace", "agi_orth_local_dfa"
     }
+
+
+def test_agi_orth_local_wm_backprop_free_no_autograd(monkeypatch) -> None:
+    """Verify agi_orth_local_wm executes cleanly without calling Tensor.backward or accumulating .grad."""
+    import torch
+
+    def _forbid_backward(*_args, **_kwargs):
+        raise AssertionError("Autograd backward() must not be called in agi_orth_local_wm")
+
+    monkeypatch.setattr(torch.Tensor, "backward", _forbid_backward)
+    res = run_cl_method("synthetic_split", "agi_orth_local_wm", seed=11, epochs=6, batch_size=64, hidden_dim=64, device="cpu")
+    assert res["ACC"] > 0.70
+    assert res["LAST_ACC"] > 0.70
+    assert len(res["R_matrix"]) == 4
+
+
+def test_agi_orth_local_wm_offline_retention_vs_dfa_and_bp() -> None:
+    """Verify agi_orth_local_wm outperforms local DFA and approaches backprop agi_orth_subspace offline."""
+    dfa = run_cl_method("synthetic_split", "agi_orth_local_dfa", seed=11, epochs=6, batch_size=64, hidden_dim=64, device="cpu")
+    bp = run_cl_method("synthetic_split", "agi_orth_subspace", seed=11, epochs=6, batch_size=64, hidden_dim=64, device="cpu")
+    wm = run_cl_method("synthetic_split", "agi_orth_local_wm", seed=11, epochs=6, batch_size=64, hidden_dim=64, device="cpu")
+    assert wm["ACC"] > 0.80
+    assert wm["BWT"] >= -0.02
+    assert wm["ACC"] > dfa["ACC"]
+    assert abs(wm["ACC"] - bp["ACC"]) <= 0.03
+

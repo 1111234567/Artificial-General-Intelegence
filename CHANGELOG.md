@@ -4,6 +4,12 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-30 — 自主演化 v5：双隔室睡眠巩固、A=8 与 2D 局部反馈镜像及外部 CL 无反传闭环
+
+- 完成 `self-evolving-v5` 三大支柱端到端设计、严格超参冻结、未见 `holdout` 盲测（共 `580` 次 `n=10` 运行，`0` NaN/Inf）与 NVRTC/PyTorch 测试落盘：[P1 双隔室+自发睡眠去噪](experiments/pulse_game/self_evolving_v5_sleep_dendrite.py)、[P1 CUDA 核](experiments/pulse_game/self_evolving_v5_cuda.py)、[P2 `A=8` 与连续 `2D` 控制](experiments/pulse_game/self_evolving_v5_transfer_scale.py)、[外部标准 CL `agi_orth_local_wm`](experiments/pulse_game/standard_cl_benchmark.py) 与 [v5 证据报告](docs/evidence/self-evolving-v5/README.md)。
+- **核心进展与诚实边界**：1）P1 双隔室+睡眠相对无树突将跨时代延时保持提至 `54.45% / 48.91%`（Delay A）与 `57.15% / 47.15%`（Delay B, `p=0.00195`）并恢复自由容量（`free_cap_h_mean=0.8615 / 0.8632`），但折损 `Era 0` 慢保持（`28.54% vs 68.93%`）；2）P2 `A=8`（`4,168` 参数）在相同预算下相对“等经历无关前史”实现 `+20.38 pp / +23.67 pp` 早期正迁移（`p=0.00195`）且保住旧独有规则（`56.13% / 61.29%` vs `23.20% / 21.68%`），但终局渐近低于冷启动；连续 `2D`（`3,138` 参数，`O(2)` 等变）在零泄漏冻结评测均分 `0.3761 / 0.3739`（vs 无镜像 `0.2393 / 0.2290`），但长静默 `Era 3` 仍接近零；3）P3 无反传 `agi_orth_local_wm` 在 `Permuted-MNIST` 取得 `95.66% ± 0.06%`、`Split-FashionMNIST` 取得 `99.02% ± 0.04%`，在全无反向传播下超越 `agi_orth_local_dfa`（`90.74% / 97.65%`）并接近/追平 `OWM / GPM`。
+- 主机测试门禁扩展至全部 `17` 个测试文件（新增 `v5` 两套共 `12` 项及 `standard_cl` 新增 `2` 项测试），并更新 `README.md`、`agi.md` 与各级索引。
+
 ## 2026-11-30 — 自主演化 v4：统一局部自演化有机体、10 种子留出盲测与容量瓶颈定位
 
 - **共享模块化局部基座（[v4_core.py](experiments/pulse_game/v4_core.py)）**：统一采用 `4×16=64` 神经元模块化架构（`P=20`, `A=4`, `3,204` 参数，`D_CROSS=8` 跨模块桥、感官+动作双置换原语与特征值封顶增广正交投影），严格剥离一切 `era_id` 边界输入。

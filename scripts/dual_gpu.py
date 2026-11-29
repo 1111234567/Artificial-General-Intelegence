@@ -63,6 +63,8 @@ DEFAULT_PYTEST_TARGETS = (
     "experiments/pulse_game/tests/test_self_evolving_v4_compress.py",
     "experiments/pulse_game/tests/test_self_evolving_v4_seq.py",
     "experiments/pulse_game/tests/test_self_evolving_v4_unified.py",
+    "experiments/pulse_game/tests/test_self_evolving_v5_sleep_dendrite.py",
+    "experiments/pulse_game/tests/test_self_evolving_v5_transfer_scale.py",
     "experiments/pulse_game/tests/test_dual_gpu_scheduler.py",
 )
 
@@ -491,6 +493,45 @@ class _WorkerRuntime:
                 params.pop("arm"),
                 int(params.pop("seed")),
                 device_choice=str(self.device),
+                **params,
+            )
+            return rec
+
+        if kind == "v5_p1_sleep_dendrite":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_v5_sleep_dendrite import run_v5_p1_arm
+
+            params = dict(task["params"])
+            rec = run_v5_p1_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device_choice=str(self.device),
+                **params,
+            )
+            return rec
+
+        if kind == "v5_p2_a8":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_v5_transfer_scale import run_v5_p2_a8_arm
+
+            params = dict(task["params"])
+            rec = run_v5_p2_a8_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device_choice="cpu",
+                **params,
+            )
+            return rec
+
+        if kind == "v5_p2_cont2d":
+            self._ensure_torch()
+            from experiments.pulse_game.self_evolving_v5_transfer_scale import run_v5_p2_2d_arm
+
+            params = dict(task["params"])
+            rec = run_v5_p2_2d_arm(
+                params.pop("arm"),
+                int(params.pop("seed")),
+                device_choice="cpu",
                 **params,
             )
             return rec
@@ -1211,6 +1252,91 @@ def _build_dispatch_tasks(args: argparse.Namespace) -> list[dict[str, Any]]:
                 )
         return tasks
 
+    if suite == "v5_p1_sleep_dendrite":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        variant = str(getattr(args, "variant", "standard"))
+        cost_map = {
+            "v5_p1_sleep_dendrite": 7.0,
+            "v5_p1_no_dendrite": 6.5,
+            "v5_p1_no_sleep": 6.5,
+            "v5_p1_unsharpened_orth": 6.5,
+            "v5_p1_no_curiosity": 6.5,
+            "v5_p1_no_orth": 4.0,
+            "v5_p1_dual_perm": 7.0,
+            "v5_p1_shuffled_reward": 4.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v5_p1_sleep_dendrite:{variant}:{arm}:{s}",
+                        "kind": "v5_p1_sleep_dendrite",
+                        "est_cost": cost_map.get(arm, 7.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "variant": variant,
+                        },
+                    }
+                )
+        return tasks
+
+    if suite == "v5_p2_a8":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        variant = str(getattr(args, "variant", "standard"))
+        cost_map = {
+            "v5_a8_mirror_related": 3.0,
+            "v5_a8_mirror_unrelated_prior": 3.0,
+            "v5_a8_mirror_cold": 1.8,
+            "v5_a8_reinforce_only": 2.8,
+            "v5_a8_random_dfa": 2.8,
+            "v5_a8_no_orth": 2.5,
+            "v5_a8_dual_perm": 3.0,
+            "v5_a8_shuffled_reward": 2.5,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v5_p2_a8:{variant}:{arm}:{s}",
+                        "kind": "v5_p2_a8",
+                        "est_cost": cost_map.get(arm, 3.0),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "variant": variant,
+                        },
+                    }
+                )
+        return tasks
+
+    if suite == "v5_p2_cont2d":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        variant = str(getattr(args, "variant", "standard"))
+        cost_map = {
+            "v5_2d_mirror_orth": 3.5,
+            "v5_2d_no_mirror": 3.2,
+            "v5_2d_no_fast": 3.2,
+            "v5_2d_no_orth": 3.0,
+            "v5_2d_dual_o2_perm": 3.5,
+            "v5_2d_shuffled_reward": 3.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                tasks.append(
+                    {
+                        "task_id": f"v5_p2_cont2d:{variant}:{arm}:{s}",
+                        "kind": "v5_p2_cont2d",
+                        "est_cost": cost_map.get(arm, 3.5),
+                        "params": {
+                            "arm": arm,
+                            "seed": s,
+                            "variant": variant,
+                        },
+                    }
+                )
+        return tasks
+
     if suite == "stage1":
         arms = [a.strip() for a in args.arms.split(",") if a.strip()]
         cost_map = {
@@ -1435,6 +1561,39 @@ def _aggregate_dispatch_output(args: argparse.Namespace, runs: list[dict[str, An
             "variant": runs[0].get("variant", "standard") if runs else "standard",
             "scheduler_stats": sched_stats,
             **summarize_v4_b4_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v5_p1_sleep_dendrite":
+        from experiments.pulse_game.self_evolving_v5_sleep_dendrite import summarize_v5_p1_runs
+
+        return {
+            "suite": suite,
+            "variant": runs[0].get("variant", "standard") if runs else "standard",
+            "scheduler_stats": sched_stats,
+            **summarize_v5_p1_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v5_p2_a8":
+        from experiments.pulse_game.self_evolving_v5_transfer_scale import summarize_v5_p2_a8_runs
+
+        return {
+            "suite": suite,
+            "variant": runs[0].get("variant", "standard") if runs else "standard",
+            "scheduler_stats": sched_stats,
+            **summarize_v5_p2_a8_runs(runs),
+            "runs": runs,
+        }
+
+    if suite == "v5_p2_cont2d":
+        from experiments.pulse_game.self_evolving_v5_transfer_scale import summarize_v5_p2_2d_runs
+
+        return {
+            "suite": suite,
+            "variant": runs[0].get("variant", "standard") if runs else "standard",
+            "scheduler_stats": sched_stats,
+            **summarize_v5_p2_2d_runs(runs),
             "runs": runs,
         }
 
@@ -1689,7 +1848,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_remote_flags(pd)
     pd.add_argument(
         "--suite",
-        choices=("stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "v3_online_fair", "v4_b1_continuous", "v4_b2_compress", "v4_b3_seq", "v4_b4_unified", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
+        choices=("stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "v3_online_fair", "v4_b1_continuous", "v4_b2_compress", "v4_b3_seq", "v4_b4_unified", "v5_p1_sleep_dendrite", "v5_p2_a8", "v5_p2_cont2d", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
         required=True,
     )
     pd.add_argument("--variant", choices=("standard", "holdout"), default="standard")
@@ -1778,6 +1937,21 @@ def _fill_suite_defaults(args: argparse.Namespace) -> None:
             args.arms = "v4_b4_unified,v4_b4_no_curiosity,v4_b4_var_curiosity,v4_b4_single_step_elig,v4_b4_no_fast,v4_b4_no_orth,v4_b4_dual_perm,v4_b4_shuffled_reward"
         if args.seeds is None:
             args.seeds = ",".join(str(s) for s in range(4401, 4411))
+    elif args.suite == "v5_p1_sleep_dendrite":
+        if not args.arms:
+            args.arms = "v5_p1_sleep_dendrite,v5_p1_no_dendrite,v5_p1_no_sleep,v5_p1_unsharpened_orth,v5_p1_no_curiosity,v5_p1_no_orth,v5_p1_dual_perm,v5_p1_shuffled_reward"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(4501, 4511))
+    elif args.suite == "v5_p2_a8":
+        if not args.arms:
+            args.arms = "v5_a8_mirror_related,v5_a8_mirror_unrelated_prior,v5_a8_mirror_cold,v5_a8_reinforce_only,v5_a8_random_dfa,v5_a8_no_orth,v5_a8_dual_perm,v5_a8_shuffled_reward"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(4601, 4611))
+    elif args.suite == "v5_p2_cont2d":
+        if not args.arms:
+            args.arms = "v5_2d_mirror_orth,v5_2d_no_mirror,v5_2d_no_fast,v5_2d_no_orth,v5_2d_dual_o2_perm,v5_2d_shuffled_reward"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(4601, 4611))
     elif args.suite == "stage1":
         if not args.arms:
             args.arms = "orth_subspace,orth_x_only,monotonic_diag,legacy_v1,no_consolidation,shuffled_history_orth"

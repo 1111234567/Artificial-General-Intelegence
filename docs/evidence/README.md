@@ -4,6 +4,8 @@
 
 ## 阅读结果与取得完整材料
 
+[自主演化 self-evolving-v5](self-evolving-v5/README.md)直接推进 v4 暴露的三大瓶颈，在超参冻结、未见 `holdout` 单次盲测与全零渗透校验下完成三大支柱共 `580` 次 `n=10` 运行（`0` 非有限值），收录 7 份精选汇总：[P1 双隔室+睡眠标准](self-evolving-v5/p1_standard_10seed.json)、[P1 盲测](self-evolving-v5/p1_holdout_10seed.json)、[P2 A=8 迁移标准](self-evolving-v5/p2_a8_standard_10seed.json)、[P2 A=8 盲测](self-evolving-v5/p2_a8_holdout_10seed.json)、[P2 2D 控制标准](self-evolving-v5/p2_2d_standard_10seed.json)、[P2 2D 控制盲测](self-evolving-v5/p2_2d_holdout_10seed.json) 与 [外部标准 CL v5](self-evolving-v5/standard_cl_v5_10seed.json)。
+
 [自主演化 self-evolving-v4](self-evolving-v4/README.md)在超参先期冻结、未见 `holdout` 单次盲测与全零溢出 NVRTC 内核下完成 `3,204` 参数统一有机体 B1–B4（各 `n=10` 种子 × `8` 对照臂，合计 `640` 次运行 `0` 非有限值）的端到端消融，收录 8 份精选汇总：[B1 标准](self-evolving-v4/b1_standard_10seed.json)、[B1 盲测](self-evolving-v4/b1_holdout_10seed.json)、[B2 标准](self-evolving-v4/b2_standard_10seed.json)、[B2 盲测](self-evolving-v4/b2_holdout_10seed.json)、[B3 标准](self-evolving-v4/b3_standard_10seed.json)、[B3 盲测](self-evolving-v4/b3_holdout_10seed.json)、[B4 标准](self-evolving-v4/b4_standard_10seed.json) 与 [B4 盲测](self-evolving-v4/b4_holdout_10seed.json)。
 
 [外部标准持续学习基准横向对比](standard-cl-audit/README.md)在 `Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）上同 MLP 骨干（零回放、`dev` 调优冻结、`n=5` 种子 `101–105`）对比 `adam_naive`、`ewc`、`owm`、`gpm`、`agi_orth_subspace` 与无反传 `agi_orth_local_dfa`，完整逐种子数据与配对检验见 [standard_cl_suite.json](standard-cl-audit/standard_cl_suite.json)。

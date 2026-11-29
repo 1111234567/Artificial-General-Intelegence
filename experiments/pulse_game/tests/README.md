@@ -8,8 +8,9 @@
 
 | 范围 | 测试 |
 |---|---|
+| `self-evolving-v5` 双隔室+自发睡眠去噪、`A=8` 局部反馈镜像与连续 `2D` `O(2)` 等变及零泄漏检验（12 项） | [test_self_evolving_v5_sleep_dendrite.py](test_self_evolving_v5_sleep_dendrite.py)（6 项）、[test_self_evolving_v5_transfer_scale.py](test_self_evolving_v5_transfer_scale.py)（6 项） |
 | `self-evolving-v4` B1–B4 连续探索、20 时代正交压缩、多步 OOD 序列与 6 时代统一有机体及零溢出 NVRTC/PyTorch 等价（23 项） | [test_self_evolving_v4_continuous.py](test_self_evolving_v4_continuous.py)（5 项）、[test_self_evolving_v4_compress.py](test_self_evolving_v4_compress.py)（6 项）、[test_self_evolving_v4_seq.py](test_self_evolving_v4_seq.py)（6 项）、[test_self_evolving_v4_unified.py](test_self_evolving_v4_unified.py)（6 项） |
-| 外部标准持续学习基准离线校验（不依赖网络，验证 OWM / GPM / agi_orth 投影与 `R` 矩阵算子） | [test_standard_cl_benchmark.py](test_standard_cl_benchmark.py)（2 项） |
+| 外部标准持续学习基准离线校验（不依赖网络，验证 OWM / GPM / `agi_orth` / 无反传 `agi_orth_local_wm` 算子） | [test_standard_cl_benchmark.py](test_standard_cl_benchmark.py)（4 项） |
 | `self-evolving-v3` 模块化扩容、可预测方差增益好奇心、多步序列有界矩阵资格迹、`K=1` 在线巩固与公平多克隆 / 配对 CI 检验 | [test_self_evolving_modular.py](test_self_evolving_modular.py)（5 项）、[test_self_evolving_curiosity.py](test_self_evolving_curiosity.py)（5 项）、[test_self_evolving_sequence.py](test_self_evolving_sequence.py)（5 项）、[test_self_evolving_online.py](test_self_evolving_online.py)（7 项） |
 | 去形式化自主演化、端口盲等变、正交子空间巩固与 NVRTC 融合内核 | [test_self_evolving_graph.py](test_self_evolving_graph.py)（20 项）、[test_self_evolving_consolidation.py](test_self_evolving_consolidation.py)（4 项） |
 | 通用离散 `A` 动作、连续 `2D` 传出、物种分化与 `ActiveInquiryWorld` 好奇心探究 | [test_self_evolving_multi_action.py](test_self_evolving_multi_action.py)（5 项）、[test_self_evolving_inquiry.py](test_self_evolving_inquiry.py)（4 项） |

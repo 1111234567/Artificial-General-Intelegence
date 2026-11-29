@@ -49,6 +49,7 @@ STANDARD_CL_METHODS = (
     "gpm",
     "agi_orth_subspace",
     "agi_orth_local_dfa",
+    "agi_orth_local_wm",
 )
 
 # Frozen defaults calibrated solely on independent dev seed=100 (overridden cleanly in dev tuning)
@@ -60,6 +61,7 @@ FROZEN_HYPERPARAMS: dict[str, dict[str, dict[str, float]]] = {
         "gpm": {"lr": 1e-3, "eps_th": 0.97},
         "agi_orth_subspace": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
         "agi_orth_local_dfa": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
+        "agi_orth_local_wm": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0, "eta_wm": 0.08},
     },
     "split_fashion": {
         "adam_naive": {"lr": 1e-3},
@@ -68,6 +70,7 @@ FROZEN_HYPERPARAMS: dict[str, dict[str, dict[str, float]]] = {
         "gpm": {"lr": 1e-3, "eps_th": 0.97},
         "agi_orth_subspace": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
         "agi_orth_local_dfa": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
+        "agi_orth_local_wm": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0, "eta_wm": 0.08},
     },
 }
 
@@ -463,9 +466,34 @@ def run_cl_method(
             dfa_b1.append((torch.randn((hidden_dim, od), generator=g_b) / math.sqrt(od)).to(dev))
             dfa_b2.append((torch.randn((hidden_dim, od), generator=g_b) / math.sqrt(od)).to(dev))
 
+    # Backprop-free local Kolen-Pollack Weight Mirroring (WM) feedback matrices learned purely via forward diffs
+    wm_b_fc2: torch.Tensor | None = None
+    wm_b_heads: list[torch.Tensor] = []
+    wm_rng = torch.Generator(device=dev).manual_seed(9500 + int(seed))
+    wm_eta = float(hp.get("eta_wm", 0.15))
+    wm_sigma = 0.25
+    if method == "agi_orth_local_wm":
+        wm_b_fc2 = torch.zeros((hidden_dim, hidden_dim), device=dev, dtype=torch.float32)
+        wm_b_heads = [torch.zeros((hidden_dim, od), device=dev, dtype=torch.float32) for od in head_dims]
+
+    @torch.no_grad()
+    def _wm_probe_step(n_sweeps: int, head_id: int) -> None:
+        assert wm_b_fc2 is not None
+        z_hid = torch.zeros((1, hidden_dim), device=dev, dtype=torch.float32)
+        b2_base = model.fc2(z_hid)
+        bh_base = model.heads[head_id](z_hid)
+        b_head = wm_b_heads[head_id]
+        inv_norm = 1.0 / (wm_sigma * wm_sigma * 64.0)
+        for _ in range(int(n_sweeps)):
+            xi = torch.randn((64, hidden_dim), generator=wm_rng, device=dev, dtype=torch.float32) * wm_sigma
+            y2 = model.fc2(xi) - b2_base
+            yh = model.heads[head_id](xi) - bh_base
+            wm_b_fc2.mul_(1.0 - wm_eta).add_(xi.t() @ y2, alpha=wm_eta * inv_norm)
+            b_head.mul_(1.0 - wm_eta).add_(xi.t() @ yh, alpha=wm_eta * inv_norm)
+
     r_mat: list[list[float]] = []
     t0 = time.perf_counter()
-    use_proj_adam = method in ("owm", "gpm", "agi_orth_subspace", "agi_orth_local_dfa")
+    use_proj_adam = method in ("owm", "gpm", "agi_orth_subspace", "agi_orth_local_dfa", "agi_orth_local_wm")
 
     for t_idx, task in enumerate(tasks):
         n_tr = int(task.train_x.shape[0])
@@ -475,6 +503,8 @@ def run_cl_method(
                 if name not in m_buf:
                     m_buf[name] = torch.zeros_like(p)
                     v_buf[name] = torch.zeros_like(p)
+        if method == "agi_orth_local_wm":
+            _wm_probe_step(16, task.head_id)
 
         for _ep in range(n_epochs):
             model.train()
@@ -484,7 +514,7 @@ def run_cl_method(
                 xb = task.train_x[bi]
                 yb = task.train_y[bi]
 
-                if method == "agi_orth_local_dfa":
+                if method in ("agi_orth_local_dfa", "agi_orth_local_wm"):
                     with torch.no_grad():
                         logits, a0, a1, a2 = model.forward_acts(xb, task.head_id)
                         probs = torch.softmax(logits, dim=-1)
@@ -492,8 +522,13 @@ def run_cl_method(
                         err_out = (probs - one_hot) / float(xb.shape[0])
                         head_mod = model.heads[task.head_id]
                         g_hw, g_hb = err_out.t() @ a2, err_out.sum(dim=0)
-                        e2_loc = (err_out @ dfa_b2[task.head_id].t()) * (a2 > 0.0).float()
-                        e1_loc = (err_out @ dfa_b1[task.head_id].t()) * (a1 > 0.0).float()
+                        if method == "agi_orth_local_dfa":
+                            e2_loc = (err_out @ dfa_b2[task.head_id].t()) * (a2 > 0.0).float()
+                            e1_loc = (err_out @ dfa_b1[task.head_id].t()) * (a1 > 0.0).float()
+                        else:
+                            assert wm_b_fc2 is not None
+                            e2_loc = (err_out @ wm_b_heads[task.head_id].t()) * (a2 > 0.0).float()
+                            e1_loc = (e2_loc @ wm_b_fc2.t()) * (a1 > 0.0).float()
                         g_w2, g_b2 = e2_loc.t() @ a1, e2_loc.sum(dim=0)
                         g_w1, g_b1 = e1_loc.t() @ a0, e1_loc.sum(dim=0)
                     adam_t += 1
@@ -504,6 +539,8 @@ def run_cl_method(
                     ]
                     with torch.no_grad():
                         _apply_projected_adam(items, m_buf, v_buf, adam_t, lr, apply_proj=(t_idx > 0))
+                        if method == "agi_orth_local_wm":
+                            _wm_probe_step(1, task.head_id)
                     continue
 
                 if opt is not None:
@@ -562,7 +599,7 @@ def run_cl_method(
                 ewc_fisher[n_p] = ewc_fisher[n_p] + cur_fisher[n_p] if n_p in ewc_fisher else cur_fisher[n_p]
                 ewc_anchor[n_p] = p.detach().clone()
 
-        elif method in ("owm", "agi_orth_subspace", "agi_orth_local_dfa"):
+        elif method in ("owm", "agi_orth_subspace", "agi_orth_local_dfa", "agi_orth_local_wm"):
             acts = _collect_layer_activations(model, task, max_samples=2048, rng=rng)
             layers_acts = acts[: len(shared_layers)]
             if method == "owm":
@@ -613,6 +650,7 @@ def dev_tune_all_methods(
     benchmark: str,
     *,
     dev_seed: int = 100,
+    methods: list[str] | None = None,
     data_dir: Path | str = "data/standard-cl",
     device: torch.device | str = "cuda",
 ) -> dict[str, dict[str, Any]]:
@@ -624,9 +662,16 @@ def dev_tune_all_methods(
         "gpm": [{"lr": 1e-3, "eps_th": th} for th in (0.95, 0.97, 0.99)],
         "agi_orth_subspace": [{"lr": 1e-3, "beta_orth": b, "max_eig": 4.0} for b in (5.0, 20.0, 100.0, 500.0)],
         "agi_orth_local_dfa": [{"lr": 1e-3, "beta_orth": b, "max_eig": 4.0} for b in (20.0, 100.0, 500.0)],
+        "agi_orth_local_wm": [
+            {"lr": 1e-3, "beta_orth": b, "max_eig": 4.0, "eta_wm": e}
+            for b in (20.0, 100.0, 500.0)
+            for e in (0.08, 0.20)
+        ],
     }
     best_by_method: dict[str, dict[str, Any]] = {}
-    for m, grid in grids.items():
+    tuned_methods = list(grids.keys()) if methods is None else [m for m in methods if m in grids]
+    for m in tuned_methods:
+        grid = grids[m]
         best_res: dict[str, Any] | None = None
         for hp in grid:
             res = run_cl_method(benchmark, m, seed=dev_seed, hparams=hp, data_dir=data_dir, device=device)
@@ -675,7 +720,9 @@ def main() -> None:
     runs: list[dict[str, Any]] = []
     for bench in benchmarks:
         if args.dev_tune:
-            tuned_meta[bench] = dev_tune_all_methods(bench, dev_seed=100, data_dir=args.data_dir, device=args.device)
+            tuned_meta[bench] = dev_tune_all_methods(
+                bench, dev_seed=100, methods=methods, data_dir=args.data_dir, device=args.device
+            )
         for m in methods:
             hp = tuned_meta[bench][m]["hparams"] if (args.dev_tune and m in tuned_meta[bench]) else None
             for s in seeds:

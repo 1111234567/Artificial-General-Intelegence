@@ -8,6 +8,7 @@
 
 ## 研究进展
 
+- **双隔室睡眠巩固与局部反馈镜像（`self-evolving-v5`）**：跨 `580` 次 `n=10` 标准与未见留出盲测中，双隔室+自发睡眠将长延时保持升至 `54.45% / 48.91%`（vs `28.70% / 26.35%`），`A=8` 镜像对等经历无关前史实现 `+20.38 / +23.67 pp` 早期正迁移，无反传 `agi_orth_local_wm` 在 `Permuted-MNIST` 达 `95.66% ± 0.06%`（超 `DFA 90.74%`），并诚实暴露 `E0` 折损、`A=8` 终局渐近偏低与 `2D` 长延时失效。[v5 盲测证据报告](docs/evidence/self-evolving-v5/README.md)
 - **统一局部自演化有机体盲测（`self-evolving-v4`）**：`3,204` 参数单有机体在 B1–B4 共 `640` 次运行（`n=10` 标准与未见留出盲测）中通过双置换与因果消融，B4 盲测 6 时代总分 `68.36% ± 4.79%`（主动探针 `79.79%`），同时盲测也证伪了硬截断谱压缩不如平滑全局衰减（B2 盲测 `67.58%` vs `75.85%`, `p=0.02539`）并暴露出 `cov_h` 有限容量竞争。[v4 盲测证据报告](docs/evidence/self-evolving-v4/README.md)
 - **外部标准持续学习基准横向对比**：`Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）零回放同台对比下，本仓 `agi_orth_subspace` 均分 `96.03% / 99.02%`、与 `OWM`（`96.11% / 99.06%`）同一梯队并将 10 任务最差历史保持升至 `95.07%`。[外部标准基准报告](docs/evidence/standard-cl-audit/README.md)
 - **模块化扩容、抗“噪声电视”与多步序列跟踪（`self-evolving-v3`）**：`B=8` 分块正交将 10 时代最差历史保持从 `49.93%` 升至 `71.05%`，外层 ES 适应度预测方差增益达相反门 `93.79%`，矩阵资格迹 `(E, C_k)` 在 $H=3$ 序列获 `73.07%`（`+45.39 pp`）。[v3 证据与复核报告](docs/evidence/self-evolving-v3/README.md)
@@ -16,7 +17,7 @@
 
 | 想看什么 | 从这里进入 |
 |---|---|
-| 看最新 `self-evolving-v4` 盲测、外标 CL 对比与 v3 / v2 / v1 主线 | [自主演化 self-evolving-v4](docs/evidence/self-evolving-v4/README.md) · [外部标准 CL 横向对比](docs/evidence/standard-cl-audit/README.md) · [v3](docs/evidence/self-evolving-v3/README.md) · [v2](docs/evidence/self-evolving-v2/README.md) · [v1](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [单机/双卡调度器](scripts/dual_gpu.py) |
+| 看最新 `self-evolving-v5` 盲测、v4 与外标 CL 对比主线 | [自主演化 self-evolving-v5](docs/evidence/self-evolving-v5/README.md) · [v4](docs/evidence/self-evolving-v4/README.md) · [外部标准 CL 横向对比](docs/evidence/standard-cl-audit/README.md) · [v3](docs/evidence/self-evolving-v3/README.md) · [v2](docs/evidence/self-evolving-v2/README.md) · [v1](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [单机/双卡调度器](scripts/dual_gpu.py) |
 | 用统一的两地点任务训练、选模型并测试长程冲突 | [数据集 v1 与接入示例](docs/two-site-v1.md) · [下载完整数据包](docs/evidence/two-site-v1/two-site-v1.zip) |
 | 实验走过哪些方向，哪些结论值得保留 | [研究脉络](docs/experiments.md#研究脉络) · [当前证据](agi.md#当前证据) |
 | 如何核对最近结果，下载哪些原始数据 | [11 月 20 日复算包](docs/evidence/reproduce-2026-11-20.md) · [证据索引](docs/evidence/README.md) |
