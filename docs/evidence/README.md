@@ -4,7 +4,9 @@
 
 ## 阅读结果与取得完整材料
 
-[自主演化 self-evolving-v3](self-evolving-v3/README.md)在零外依、零任务 ID 与双 GPU 动态工作窃取协同下完成了针对 V2 四大瓶颈的 `4` 项支柱演进（双 GPU `70` 项单元测试全过），收录 `4` 份精选 5 种子汇总：[块模块化 10 时代扩展](self-evolving-v3/modular_10era_suite.json)、[抗“噪声电视”学习进度好奇心](self-evolving-v3/noisy_tv_suite.json)、[多步延迟序列有界矩阵资格迹](self-evolving-v3/sequence_3step_suite.json) 与 [K=1 单生命周期在线演进及快到慢巩固](self-evolving-v3/online_single_life_suite.json)。
+[外部标准持续学习基准横向对比](standard-cl-audit/README.md)在 `Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）上同 MLP 骨干（零回放、`dev` 调优冻结、`n=5` 种子 `101–105`）对比 `adam_naive`、`ewc`、`owm`、`gpm`、`agi_orth_subspace` 与无反传 `agi_orth_local_dfa`，完整逐种子数据与配对检验见 [standard_cl_suite.json](standard-cl-audit/standard_cl_suite.json)。
+
+[自主演化 self-evolving-v3](self-evolving-v3/README.md)在零外依、零任务 ID 与双 GPU 动态工作窃取协同下完成了 V2 四大瓶颈的受控验证与 `n=10` 公平克隆复核，收录 `5` 份精选汇总：[块模块化 10 时代保持](self-evolving-v3/modular_10era_suite.json)、[抗“噪声电视”可预测方差增益](self-evolving-v3/noisy_tv_suite.json)、[多步延迟序列有界矩阵资格迹](self-evolving-v3/sequence_3step_suite.json)、[K=1 单生命周期在线演进](self-evolving-v3/online_single_life_suite.json) 与 [n=10 公平多克隆对照与配对检验](self-evolving-v3/fair_cloning_10seed.json)。
 
 [自主演化 self-evolving-v2](self-evolving-v2/README.md)在零外依、零辅助损失与零离线回放条件下完成了 `4 → 2 → 1B → 3` 四阶段演进，收录 8 份精选正式汇总：[两地点传出模式对比](self-evolving-v2/two_site_efference_compare.json)、[A=4 与 A=8 离散延迟反转](self-evolving-v2/discrete_a4_a8.json)、[连续 2D S^1 角度反转](self-evolving-v2/continuous_reversal.json)、[阶段 1B 6 组正交子空间巩固对比](self-evolving-v2/stage1b_consolidation_suite.json)、[orth_subspace 10 种子合并统计](self-evolving-v2/stage1b_orth_10seed.json)、[two-site-v1 物种分化 10/10 全收敛](self-evolving-v2/two_site_speciated.json)、[主动探究 delayed_xor](self-evolving-v2/inquiry_delayed_xor.json) 与 [主动探究 context_reversal](self-evolving-v2/inquiry_context_reversal.json)。
 

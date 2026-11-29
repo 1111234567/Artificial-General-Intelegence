@@ -4,6 +4,12 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-29 — 科学严谨性审计加固：V3 公平克隆对照（`n=10`）、标准外部 CL 基准（OWM/GPM/EWC）与文档口径纠偏
+
+- **公平多克隆复核（`v3_online_fair`、`n=10`、`9101–9110`）**：在 [self_evolving_online.py](experiments/pulse_game/self_evolving_online.py) 与 [dual_gpu.py](scripts/dual_gpu.py) 新增与 `K=1` 配平相同局部可塑性规则与正交巩固的 `Baldwinian K=8/16`、独立 `dev` 种子调参冻结的 `20` 代 `tuned_es_k16` 及精确 Student-t 95% CI / 全枚举符号置换检验 `compute_ci95_and_paired_stats`。`n=10` 等访（`25,600`）双 GPU 实测修正了原仅跑 5 代纯黑盒 `K=64` 带来的夸大差值：`Baldwinian K=8` 达 `zF_sem3 = 82.73% ± 2.24%`、`tuned_es_k16` 达 `69.64% ± 11.92%`，`K=1`（`95.09% ± 1.90%`）优势主要来自在延迟非线性 XOR 上保持较长单生命连续积累（`zF_e2_xor = 91.51%` vs `56.43%`, `+35.08 pp`, `p = 0.00195`；总体 `zF_sem3` 领先 `+12.36 ± 3.87 pp, p = 0.00195`）。[v3 证据与第 4.2 节复核](docs/evidence/self-evolving-v3/README.md#42-n10-公平多克隆对照与统计检验95-ci--精确符号置换-p-值)
+- **外部标准持续学习基准横向对比**：新增 [standard_cl_benchmark.py](experiments/pulse_game/standard_cl_benchmark.py) 与 [test_standard_cl_benchmark.py](experiments/pulse_game/tests/test_standard_cl_benchmark.py)，在 `Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）上用统一 `784->256->256` 骨干、统一 pre+post Adam 正交防护步及 `seed=100` 调优冻结对比 `adam_naive`、`ewc`、`owm`、`gpm`、`agi_orth_subspace` 与无反传 `agi_orth_local_dfa`。`agi_orth_subspace` 获 `96.03% ± 0.09% / 99.02% ± 0.10%`，与同源满血 `OWM`（`96.11% / 99.06%`）整体并驾齐驱且在 10 任务上将 `BWT` 压低至 `-0.54%`（最差历史任务 `95.07%` vs OWM `92.88%`、GPM `93.11%`、EWC `90.94%`），`agi_orth_local_dfa` 达 `93.82% / 98.21%`。[外部标准基准报告](docs/evidence/standard-cl-audit/README.md)
+- **术语纠偏与首页瘦身**：明确区分 `v2/v3` 中 `zs_*` 的“同分布无复训保持率”含义，修正 `v3_noisy_tv` `lp_pos` 公式与外层 ES 适应度定位，将 [README.md](README.md) 重构为冷静可读的结论卡片并更新 [agi.md](agi.md) 与全仓索引。
+
 ## 2026-11-29 — 自主演化 v3：模块化扩容、抗噪声电视好奇心、多步序列组合与单生命周期在线巩固
 
 - **支柱一（`v3_modular` 块模块化稀疏扩容与 10 时代长链）**：新增 `self_evolving_modular.py` 与零溢出 `FusedModularMultiEraRunner`（`B=4/8` × `16` 节点模块、`D_cross=8` 桥、无标签惊喜招募与 `block_orth_subspace` 分块巩固）。`10` 时代长链实测（`5` 种子 `6101–6105`）中 `modular_n128_orth` 将 `dense_n24_orth` 的历史最差时代下界 `zs_min` 从 `49.93%`（最低 `34.01%`）稳固升至 `71.05%`（方差降 `3.4×`、`zs_all10 = 85.25%`、`Era 9b` 洗牌 `79.39%`），伪奖励对照实奖前统计为零。

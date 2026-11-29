@@ -1,14 +1,16 @@
 # 自主演化 `self-evolving-v3`（模块化扩容 · 抗噪声电视好奇心 · 多步序列组合 · 单生命周期在线巩固）
 
-**承接 [self-evolving-v2](../self-evolving-v2/README.md) 遗留容量、噪声好奇心、多步组合归因与外层种群克隆四大瓶颈，本轮在零任务 ID、零 BPTT、零离线回放、零固定端口/动作编码约束下系统打通四大核心支柱，全部实验由双 GPU LPT 动态工作窃取调度器 [dual_gpu.py](../../../scripts/dual_gpu.py) 在本地 RTX 4060 Ti（`sm_89`）与副机 RTX 5070 Ti（`sm_120`）上协同完成实测（`balance_efficiency = 98.27%–99.87%`）：**
+> **口径与统计说明**：本轮及 `v2/v3` 文档中的 `zs_*`（曾写作“零样本”）在机制上均为**同分布无复训保持率（Retention）**——即使用新随机种子从同一时代生成器采样、不更新慢权重并从 `F=0` 开始的 16 访测验，并非未见结构/未见组合 OOD 泛化；第 2 节代码实测指标 `lp_pos` 实为更新前动作条件线性预测器相对边际均值的**可解释方差增益（Predictability Gain）**，且在 `v3` 中作为外层 ES 适应度偏置项使用（而非单生命内部局部突触回报）。第 4.2 节补充了同配局部规则的 `n=10` 公平多克隆对照与精确配对置换检验。
 
-1. **支柱一（`v3_modular`：块模块化稀疏扩容与 10 时代长期记忆）**：构建 `B` 个 `16` 神经元模块、跨模块稀疏桥接（`D_cross=8`）、惊喜度驱动零干扰休眠模块招募与按模块分块正交子空间巩固 `block_orth_subspace`（[self_evolving_modular.py](../../../experiments/pulse_game/self_evolving_modular.py)）。在 `10` 个无标签交错时代（`5` 固定语义 + `5` 局内反转 + 末期 `24` 端口全洗牌，`5` 种子 `6101–6105`），将 `dense_n24_orth` 的最坏时代下界 `zs_min` 从 **`49.93%`**（单种子最低 `34.01%`）稳固抬升至 `modular_n128_orth` 的 **`71.05%`**（跨种子全员 `69.09%–74.63%`，方差降 **`3.4×`**，`zs_all10_mean = 85.25%`、`zs_sem5_mean = 91.00%`、`era9b_end = 79.39%`）。
-2. **支柱二（`v3_noisy_tv`：抗“噪声电视”在线预测学习进度好奇心）**：仅基于外部物理感官动作流 `(x_t, a_phys, y_t)` 运行**动作条件在线 NLMS 正向预测器**，构造非负学习进度内在奖励 $\mathrm{lp}_{\text{pos}} = \sum_a \max(0, \|e^{\text{old}}_{t,a}\|^2 - \|e^{\text{new}}_{t,a}\|^2)$（零访问内部状态 $h$，免疫内部混沌与高熵外部随机噪声，[self_evolving_curiosity.py](../../../experiments/pulse_game/self_evolving_curiosity.py)）。面对收益 `0.0` 但方差达 `4.22` 的“噪声电视”诱饵，`lp_curiosity` 与 `lp_curiosity_dual_perm` 均实现 **`99.96%–99.97%`** 探索探查、**`0.02%–0.03%`** TV 误选与纯外在精调后 **`93.21%–93.79%`** 相反门（vs `var_curiosity` 与 `pred_err_curiosity` **`95.68%–97.59%`** 沉迷电视且相反门停在 **`49.67%–49.74%`**）。
-3. **支柱三（`v3_sequence`：多步延迟序列组合与有界矩阵资格迹 `(E, C_k)`）**：构建中间零奖赏、终步严格二次亏格组合奖赏的 $H=3$ 序列世界 `SequentialChainWorld` 与有界多步矩阵资格迹 $F \leftarrow F + \frac{\text{gate}}{\max(1, \mathrm{tr}(C_k))}(\eta r E - F C_k)$（$H=1$ 时精确退化为 `v2` 秩-1 快权重，[self_evolving_sequence.py](../../../experiments/pulse_game/self_evolving_sequence.py)）。在 `het_exact_acc`（非一致动作异构序列严格全对率，专门戳穿 1-bit 单步作弊）上，`multi_step_trace` 与 `multi_step_dual_perm` 分别取得 **`73.07%`** 与 **`71.46%`**（全序列 `seq_exact_acc` 为 **`71.34% / 69.48%`**，每步相反门 **`82.86%–87.12%`**），相对单步覆盖基线 `single_step_elig`（`het_exact_acc = 27.68%`、`step0_opp = 65.46%`）取得 **`+45.39` 个百分点（`2.64×`）** 净领先。
-4. **支柱四（`v3_online`：单生命周期无外层克隆在线演进与快到慢巩固）**：彻底消除外层 `K=64/256` 种群克隆，让**单个不断裂生命个体（`K=1`、`1,502` 参数）** 借助稳态减均稀疏键快权重、零方差局部三因子运动传出可塑性 + 有边距上限快到慢蒸馏、能力退火局部体细胞节点扰动与慢通路一致门控（`r_slow`）正交子空间巩固（`cov_x, cov_h`），顺序穿越 `5` 个重叠加扰的无标签时代（包含相反语义冲突与延迟非线性 XOR，[self_evolving_online.py](../../../experiments/pulse_game/self_evolving_online.py)）。全生命周期 `5` 种子零样本均分 `zs_all5_mean = 87.36%`（`dual_perm = 83.93%`），关闭快权重清零后的**纯慢权重永久保持**达 **`zF_sem3_mean = 95.94%`**（常规 `96.71% / 93.12% / 97.98%`）与 **`89.47%`**（双洗牌），对比同总访次（`25,600` 访）`K=64` 外层克隆基线 `outer_clone_64_orth_eq`（`zF_sem3_mean = 52.61%`）高出 **`+43.33` 个百分点**。
+**承接 [self-evolving-v2](../self-evolving-v2/README.md) 遗留的容量、噪声干扰好奇心、多步归因与无克隆在线学习问题，本轮在零任务 ID、零 BPTT、零离线回放与零固定端口编码约束下测试四项独立机制，全部实验由 [dual_gpu.py](../../../scripts/dual_gpu.py) 调度本地 RTX 4060 Ti（`sm_89`）与副机 RTX 5070 Ti（`sm_120`）完成（`balance_efficiency = 98.27%–99.87%`）：**
 
-**全仓双 GPU 单元与等价回归验收**：全部 `10` 个测试文件共 **`70` 项单元测试**（含全部 `v3` 新增内核 **`local_spill_bytes == 0`** 与 `1e-4` CUDA↔Eager 对等断言）已在本地 RTX 4060 Ti（**`201.89 s`**）与远程 RTX 5070 Ti（**`444.38 s`**）双端同步通过。正式精选汇总 JSON（原始日志与中间点留存于 `data/self-evolving-v3-p{1..4}/`）：
-[modular_10era_suite.json](modular_10era_suite.json) · [noisy_tv_suite.json](noisy_tv_suite.json) · [sequence_3step_suite.json](sequence_3step_suite.json) · [online_single_life_suite.json](online_single_life_suite.json)。
+1. **支柱一（`v3_modular`：块模块化稀疏扩容与 10 时代保持）**：构建 `B` 个 `16` 神经元模块、跨模块稀疏桥接（`D_cross=8`）、惊喜度驱动无扰休眠招募与分块正交子空间巩固 `block_orth_subspace`（[self_evolving_modular.py](../../../experiments/pulse_game/self_evolving_modular.py)）。在 `10` 个无标签交错时代（`5` 语义 + `5` 动态反转 + 末期 `24` 端口全洗牌，`n=5`），`modular_n128_orth` 将 `dense_n24_orth` 的最差时代保持下界 `zs_min` 从 `49.93%`（最低 `34.01%`）提升至 **`71.05%`**（全员 `69.09%–74.63%`，方差降 `3.4×`，`10` 时代均值 `85.25%`、`era9b_end = 79.39%`）。
+2. **支柱二（`v3_noisy_tv`：抗“噪声电视”动作条件可预测方差增益）**：仅基于外部物理感官动作流 `(x_t, a_phys, y_t)` 运行**动作条件在线 NLMS 正向预测器**，并在**外层 ES 适应度**上引入可预测方差增益奖励 `lp_pos`（零访问内部状态 $h$，[self_evolving_curiosity.py](../../../experiments/pulse_game/self_evolving_curiosity.py)）。面对收益 `0.0` 但方差达 `4.22` 的“噪声电视”诱饵，`lp_curiosity` 与 `lp_curiosity_dual_perm` 实现 `99.96%–99.97%` 探索探查、`0.02%–0.03%` TV 误选与纯外在精调后 **`93.21%–93.79%`** 相反门；感官方差与原始预测误差基线均以 `95.68%–97.59%` 停留在 TV 上，相反门止于 `49.67%–49.74%`。
+3. **支柱三（`v3_sequence`：多步延迟序列组合与有界矩阵资格迹 `(E, C_k)`）**：构建中间零奖赏、终步严格二次亏格组合奖赏的 $H=3$ 序列世界 `SequentialChainWorld` 与有界多步矩阵资格迹（$H=1$ 时精确退化为 `v2` 秩-1 快权重，[self_evolving_sequence.py](../../../experiments/pulse_game/self_evolving_sequence.py)）。在防 1-bit 单步作弊的 `het_exact_acc` 上，`multi_step_trace` 与 `multi_step_dual_perm` 取得 **`73.07% / 71.46%`**（全序列 `71.34% / 69.48%`），相对单步基线 `single_step_elig`（`27.68%`）领先 **`+45.39` 个百分点（`2.64×`）**。
+4. **支柱四（`v3_online`：单生命周期无外层克隆在线演进与 `n=10` 公平克隆复核）**：在 **`K = 1` 单个不断裂生命周期**内（`1,502` 参数）融合稳态减均快权重、三因子传出+有边距快到慢蒸馏、退火节点扰动与慢一致门控（`r_slow`）正交巩固（[self_evolving_online.py](../../../experiments/pulse_game/self_evolving_online.py)）。`n=5`（`9101–9105`）下 5 时代无复训保持率均值 `87.36%`（`dual_perm = 83.93%`）、清 `F` 纯慢保持 `95.94%`（`89.47%`）。在后续 **`n=10`（`9101–9110`）等访（`25,600`）公平复核**中（见第 4.2 节与 [fair_cloning_10seed.json](fair_cloning_10seed.json)）：同配局部可塑规则与正交巩固的 `Baldwinian K=8` 达到 `zF_sem3 = 82.73% ± 2.24%`、`dev` 调优的 `K=16` ES 达 `69.64% ± 11.92%`，`K=1`（`95.09% ± 1.90%`）仍分别保持 **`+12.36 ± 3.87 pp`（`p = 0.00195`）** 与 **`+25.45 ± 12.29 pp`（`p = 0.00195`）** 的显著优势；原汇报中对比 5 代纯黑盒 `K=64`（`52.61%` / `10` 种子 `53.27%`）的 `+43.33%` 差值主要反映有无局部可塑规则与演化代数差异，不应单独作为“单生命天然优于克隆”的依据。
+
+正式精选汇总 JSON（原始日志与中间点留存于 `data/self-evolving-v3-p{1..4}/` 与 `data/self-evolving-v3-audit/`）：
+[modular_10era_suite.json](modular_10era_suite.json) · [noisy_tv_suite.json](noisy_tv_suite.json) · [sequence_3step_suite.json](sequence_3step_suite.json) · [online_single_life_suite.json](online_single_life_suite.json) · [fair_cloning_10seed.json](fair_cloning_10seed.json)。
 
 ---
 
@@ -38,9 +40,9 @@
 
 为克服 `v2` 感官方差好奇心会被外部高频随机“噪声电视（Noisy TV）”诱饵吸引的问题，[self_evolving_curiosity.py](../../../experiments/pulse_game/self_evolving_curiosity.py) 构建了 `NoisyTVInquiryWorld`（`PORTS=16`、`ACTION_DIM=4`、`visits=24`）：第 1 步可选 **Probe**（消耗 `-0.14` 代价获取延迟真实线索 $z_t$，结构可预测 `lp > 0`）、**Noisy TV**（`0.0` 代价获取高斯随机干扰、`tv_scale=2.1`，感官方差高至 `4.22` 但不可压缩预测）、或 **Idle**（`0.0` 信息恒等输入）；第 2 步依据延迟记忆与即时线索 $c_{2,t}$ 应对翻转型门规则。
 
-内在好奇心由仅读取外部物理输入与执行动作的**在线动作条件 NLMS 正向预测器**（`eta=0.45, ridge=0.5, decay=0.98`，零访问神经网络隐态 $h$）驱动，逐动作截断正进展总和：
-$$\mathrm{lp}_{\text{pos}} = \sum_{a=0}^{A-1} \max\!\left(0,\; \|e^{\text{old}}_{t,a}\|^2 - \|e^{\text{new}}_{t,a}\|^2\right), \qquad w_{\text{cur}} = 2.50 \cdot \max\!\left(0,\; 1 - \frac{\max(0, \text{ema}_r)}{0.85}\right),$$
-随后在 `polish_gens = 150` 阶段完全撤除内在奖励（`w_cur = 0.0`），全部 `6` 组均执行严格相等的 **`204,800` rollouts/seed**（`5` 种子 `7201–7205`，`30` 任务，双卡 `wall_sec = 104.55 s`、`balance_efficiency = 0.9987`）。汇总见 [noisy_tv_suite.json](noisy_tv_suite.json)：
+内在好奇心由仅读取外部物理输入与执行动作的**在线动作条件 NLMS 正向预测器**（`eta=0.45, ridge=0.5, decay=0.98`，零访问神经网络隐态 $h$）计算更新前可解释方差增益（Predictability Gain，代码字段名 `lp_pos`）：
+$$\mathrm{pred\_gain}(y_t, x_t, a_t) = \sum_{a=0}^{A-1} \max\!\left(0,\; \frac{1}{V}\sum_{t: a_t=a}\Big(\|y_t - \bar{y}_{t,a}\|^2 - \|(y_t - \bar{y}_{t,a}) - W_{t,a}(x_t - \bar{x}_{t,a})\|^2\Big)\right), \qquad w_{\text{cur}} = 2.50 \cdot \max\!\left(0,\; 1 - \frac{\max(0, \text{ema}_r)}{0.85}\right),$$
+并作为**外层 ES 适应度**的衰减加权项 `net_return + w_cur * lp_pos`（注：此处并非真正随学习完成归零的时序误差下降 `LP`，且属于外层种群选优信号而非生命内部局部可塑性信号），随后在 `polish_gens = 150` 阶段完全撤除（`w_cur = 0.0`），全部 `6` 组均执行严格相等的 **`204,800` rollouts/seed**（`5` 种子 `7201–7205`，`30` 任务，双卡 `wall_sec = 104.55 s`、`balance_efficiency = 0.9987`）。汇总见 [noisy_tv_suite.json](noisy_tv_suite.json)：
 
 | 实验组（`204,800` rollouts/seed, `n=5`） | 探索期探查率 `probe` / TV 率 | 探索期 `lp_pos` | 精调后净收益 `net_return` | 精调后准确率 `acc` | **精调后相反门 `opp_acc`（逐种子）** | 精调后探查率 / TV 率 | 清零 `F` 相反门 / 清零延迟 `h` 相反门 |
 |---|---|---:|---:|---:|---|---|---|
@@ -86,7 +88,7 @@ $$g_{\text{eff}} = \frac{\text{gate}}{\max(1.0, \mathrm{tr}(C_k))}, \qquad F \le
 
 所有 `7` 组在严格相等 **`25,600` 次总访次**（每时代 `5,120` 访）下顺序穿越 `5` 个带共用干扰分量的无标签时代（**`Era 0` 语义 A → `Era 1` 动态反转 B → `Era 2` 延迟非线性 XOR → `Era 3` 重叠动态反转 D → `Era 4` 与 `Era 0` 对冲的冲突语义 E**，`5` 种子 `9101–9105`，`35` 任务，双卡 `wall_sec = 157.02 s`、`balance_efficiency = 0.9954`），结果见 [online_single_life_suite.json](online_single_life_suite.json)：
 
-| 实验组（`vis = 25,600`, `n=5`） | 克隆数 `K` | 5 时代零样本 `[E0, E1_opp, E2_xor, E3_opp, E4]` | 全 5 时代均值 `zs_all5` | 动态 2 时代均值 `zs_dyn2` | **清 `F` 纯慢权重保持 `[E0, E2_xor, E4]`（均值 `zF_sem3`）** | 延迟窗清 `h` `zhd_e2_xor` | 实奖前轨迹迹 `(tr_x, tr_h)` |
+| 实验组（`vis = 25,600`, `n=5`） | 克隆数 `K` | 5 时代无复训保持 `[E0, E1_opp, E2_xor, E3_opp, E4]` | 全 5 时代保持 `zs_all5` | 动态 2 时代均值 `zs_dyn2` | **清 `F` 纯慢权重保持 `[E0, E2_xor, E4]`（均值 `zF_sem3`）** | 延迟窗清 `h` `zhd_e2_xor` | 实奖前轨迹迹 `(tr_x, tr_h)` |
 |---|---:|---|---:|---:|---|---:|---|
 | **`online_single_life_orth`** | **`1`** | `[91.54%, 85.04%, 76.33%, 87.94%, 95.97%]` | **`87.36%`** | **`86.49%`** | **`[96.71%, 93.12%, 97.98%]` (`95.94%`)** | `49.93%` | `(8.13, 21.50)` |
 | **`online_single_life_dual_perm`** | **`1`** | `[89.58%, 81.85%, 67.38%, 86.73%, 94.09%]` | **`83.93%`** | **`84.29%`** | **`[94.79%, 79.95%, 93.66%]` (`89.47%`)** | `49.94%` | `(8.00, 21.41)` |
@@ -97,34 +99,51 @@ $$g_{\text{eff}} = \frac{\text{gate}}{\max(1.0, \mathrm{tr}(C_k))}, \qquad F \le
 | `outer_clone_64_orth_eq`（等访外克隆） | `64` | `[91.95%, 86.07%, 62.49%, 88.25%, 92.09%]` | `84.17%` | `87.16%` | `[51.95%, 51.44%, 54.43%]` (`52.61%`) | `50.00%` | `(0.00, 0.00)` |
 
 - **功能四重正交因果分离**：
-  1. `online_no_orth` 在跨完冲突 `Era 4` 后，早期 `Era 0` 在清零 `F` 后遭遇**完全灾难性遗忘（`1.06%` vs `96.71%`）**；
+  1. `online_no_orth` 在跨完冲突 `Era 4` 后，早期 `Era 0` 在清零 `F` 后遭遇显著遗忘（`1.06%` vs `96.71%`）；
   2. `online_fast_only` 清零 `F` 全部归零（`50.54%`），且学不会延迟非线性 XOR（`52.64%`）；
   3. `online_no_fast` 在固定语义与 XOR 上能靠慢权重工作，但局内规则反转完全失效（`dyn2 = 50.62%`），且失去快权重辅助蒸馏后，XOR 慢记忆也从 `93.12%` 降至 `80.22%`；
-  4. `outer_clone_64_orth_eq` 在等总访次 `25,600` 约束下仅够外层演化 `5` 代，**根本来不及通过外层选择固化慢权重与解决 XOR（`zF_sem3 = 52.61%` vs `K=1` 单生命周期 `95.94%`，领先 `+43.33%`）**；同时 `online_shuffled_reward` 在 `5/5` 种子的伪随机奖励期保持严格 `(0.00, 0.00)` 零固化，切入真实环境后立即正常习得。
+  4. `outer_clone_64_orth_eq` 在等总访次 `25,600` 约束下仅够外层演化 `5` 代，且未配备与 `K=1` 相同的局部可塑性规则，故不足以代表同条件外层克隆的上限（见下方第 4.2 节公平复核）；同时 `online_shuffled_reward` 在 `5/5` 种子的伪随机奖励期保持严格 `(0.00, 0.00)` 零固化，切入真实环境后正常习得。
+
+### 4.2 `n=10` 公平多克隆对照与统计检验（`95% CI` + 精确符号置换 `p` 值）
+
+为补足原 `K=64`（仅 5 代且无局部可塑性）基线偏弱的问题，使用 [dual_gpu.py](../../../scripts/dual_gpu.py) 调度运行 `v3_online_fair` 套件（`10` 种子 `9101–9110`，严格等总访次 `25,600`，`60` 任务双卡耗时 `198.22 s`，`balance_efficiency = 0.9947`；其中 `outer_clone_tuned_es_k16_eq` 先在独立 `dev` 种子 `9001, 9002` 上网格选定并冻结 `sigma_es=0.04, lr_es=0.12`，在 dev 上将 `zF_sem3` 从 `53%` 提升至 `87.40%`）。完整统计见 [fair_cloning_10seed.json](fair_cloning_10seed.json)：
+
+| 实验组（`vis = 25,600`, `n=10`） | 克隆数 `K` | 全 5 时代无复训保持 `zs_all5` (`± 95% CI`) | 纯慢语义保持 `zF_sem3` (`± 95% CI`) | 延迟 XOR `zF_e2_xor` | 对比 `K=1` `zF_sem3` 配对差值 (`p_exact`) | 对比 `K=1` `zs_all5` 配对差值 (`p_exact`) |
+|---|---:|---:|---:|---:|---|---|
+| **`online_single_life_orth`** | **`1`** | **`87.31% ± 1.12%`** | **`95.09% ± 1.90%`** | **`91.51% ± 3.68%`** | 基准 | 基准 |
+| `online_single_life_dual_perm` | `1` | `84.24% ± 2.17%` | `91.42% ± 2.25%` | `85.22% ± 5.12%` | `-3.67 ± 2.17 pp` (`0.00977`) | `-3.07 ± 2.15 pp` (`0.01172`) |
+| `outer_clone_baldwinian_k8_eq`（同配局部规则） | `8` | `81.25% ± 1.33%` | `82.73% ± 2.24%` | `56.43% ± 7.27%` | **`-12.36 ± 3.87 pp`** (`0.00195`) | **`-6.06 ± 1.50 pp`** (`0.00195`) |
+| `outer_clone_baldwinian_k16_eq`（同配局部规则） | `16` | `78.93% ± 2.45%` | `72.99% ± 8.00%` | `54.94% ± 6.80%` | `-22.10 ± 8.10 pp` (`0.00195`) | `-8.38 ± 2.33 pp` (`0.00195`) |
+| `outer_clone_tuned_es_k16_eq`（`20` 代调优 ES） | `16` | `81.58% ± 3.57%` | `69.64% ± 11.92%` | `57.62% ± 10.98%` | `-25.45 ± 12.29 pp` (`0.00195`) | `-5.73 ± 3.98 pp` (`0.01172`) |
+| `outer_clone_64_orth_eq`（原 `5` 代无局部学习） | `64` | `83.84% ± 1.34%` | `53.27% ± 4.25%` | `49.58% ± 3.17%` | `-41.82 ± 5.61 pp` (`0.00195`) | `-3.47 ± 1.84 pp` (`0.00391`) |
+
+- **修正后的科学结论**：配备相同局部可塑性机制的 `Baldwinian K=8` 已能在 `Era 0`（`93.48%`）和 `Era 4`（`98.27%`）取得高保持率，`K=1` 相对它的 `43%` 夸大差距不再成立；但在固定总物理访次约束下，将体验拆分为 `K = 1 → 8 → 16` 个较短并行生命仍明显削弱需要连续时间累积的延迟非线性 XOR 慢记忆（`zF_e2_xor` 由 `91.51%` 降至 `56.43% / 54.94%`，配对差 `-35.08 pp, p = 0.00195`），从而使 `K=1` 在 `zF_sem3` 与 `zs_all5` 上仍以 `p = 0.00195` 保持显著领先。
 
 ---
 
 ## 5. 诚实局限与下一轮开放边界
 
-- **支柱四尚保留的超参固定与帧间隐态衰减边界**：`v3_online` 在 `K=1` 单生命内部虽然无需外层克隆就能演化突触可塑性与子空间固化，但神经元时间常数 $\tau_h$、快学习率 $\eta_f$ 与快慢自适应率仍为预设局部超参，尚未实现“同生命内元学习可塑规则系数”，且访次间隐状态仍按稳态衰减（`0.05`）复位，未验证跨越长等待静默间隙的连续不衰减运行。
+- **支柱四尚保留的超参固定与帧间隐态衰减边界**：`v3_online` 在 `K=1` 单生命内部虽然无需外层克隆就能演化突触可塑性与子空间固化，但神经元时间常数 $\tau_h$、快学习率 $\eta_f$ 与快慢自适应率仍为预设局部超参，尚未实现“同生命内自适应调节可塑规则系数”，且访次间隐状态仍按稳态衰减（`0.05`）复位，未验证跨越长等待静默间隙的连续不衰减运行。
+- **外部标准持续学习基准参照**：本仓库所使用的增广正交子空间算子已迁移至标准 MLP 骨干，并在 `Permuted-MNIST` 与 `Split-FashionMNIST` 上与文献 OWM / GPM / EWC / Adam 正面比较，详见 [外部标准基准横向对比](../standard-cl-audit/README.md)。
 - **支柱三序列组合深度与通用高维动作的组合验证**：`v3_sequence` 已在 `A=2, H=3` 严谨验证有界矩阵资格迹优势，尚未将其与 `v2` 的高维离散 `A=8` / 连续 `2D` 运动传出及长视界（$H \ge 5$）任务融合测试。
 - **支柱一动态块招募容量仍随任务数增长**：`modular_n64/n128` 消除了 24 节点饱和问题，但固定块内正交子空间密度随时代数线性消耗，无限长链仍需与支柱四“单生命快到慢局部蒸馏合并冗余特征”结合实现固定物理体复用。
-- **四大支柱尚未合入单一原生智能体**：本轮分别受控验证了模块化扩展、抗电视 `LP` 好奇心、多步矩阵资格迹与 `K=1` 单生命周期在线演进四大机制；将四者融汇为一个同时具备模块化生长、`LP` 自主探究、`E/C_k` 多步归因与无克隆持续演化的单一统一原型是下一阶段最直接的系统集成目标。
+- **四大支柱尚未合入单一原生智能体**：本轮分别在受控微世界验证了模块化扩展、防噪声电视预测增益、多步矩阵资格迹与 `K=1` 单生命周期在线演进四大机制；将四者合入同一个无克隆连续时间个体并在留出变体上检验组合泛化是下一阶段 `v4` 的主要工作。
 
 ---
 
 ## 6. 核验与复现命令
 
-- **全套双 GPU `70` 项单元与数值等价验证**（含全线内核 `local_spill_bytes == 0` 校验；本地 RTX 4060 Ti `201.89 s` / 远程 RTX 5070 Ti `444.38 s`）：
+- **全套双 GPU 单元与数值等价验证**（含全线内核 `local_spill_bytes == 0` 校验与新增公平克隆/标准 CL 单测）：
   ```powershell
   .\.venv\Scripts\python.exe -B scripts/dual_gpu.py pytest --mode verify-both
   ```
-- **分别复现四大支柱完整 5 随机种子双卡对照实验**：
+- **分别复现四大支柱与 `n=10` 公平多克隆对照实验**：
   ```powershell
   .\.venv\Scripts\python.exe -B scripts/dual_gpu.py dispatch --suite v3_modular --workers both --output data/self-evolving-v3-p1/modular_10era_suite.json
   .\.venv\Scripts\python.exe -B scripts/dual_gpu.py dispatch --suite v3_noisy_tv --workers both --output data/self-evolving-v3-p2/noisy_tv_suite.json
   .\.venv\Scripts\python.exe -B scripts/dual_gpu.py dispatch --suite v3_sequence --workers both --output data/self-evolving-v3-p3/sequence_3step_suite.json
   .\.venv\Scripts\python.exe -B scripts/dual_gpu.py dispatch --suite v3_online --workers both --output data/self-evolving-v3-p4/online_single_life_suite.json
+  .\.venv\Scripts\python.exe -B scripts/dual_gpu.py dispatch --suite v3_online_fair --workers both --output data/self-evolving-v3-audit/fair_cloning_10seed.json
   ```
 - **核对本文档所有链接与编码**：
   ```powershell

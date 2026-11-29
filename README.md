@@ -8,11 +8,16 @@
 
 ## 研究进展
 
-最新两轮围绕“消除外挂拼接结构与外层种群克隆依赖、得到真正自主进化的全同质模型”推进：`self-evolving-v3`（11 月 29 日）依托本地 RTX 4060 Ti 与副机 RTX 5070 Ti 双卡 LPT 工作窃取协同，完成了四大演进支柱：**模块化 10 时代长链扩展**（`N=64/128` + `block_orth_subspace` 将最差历史时代下界从稠密 24 节点的 `49.93%` 拉升至 `modular_n128_orth` 的 **`71.05%`**、`10` 时代均值 **`85.25%`**、方差降 **`3.4×`**）、**抗“噪声电视”动作条件预测学习进度好奇心 `lp_pos`**（以 `99.96%–99.97%` 避开高熵干扰达到 **`93.21%–93.79%`** 相反门，而感官方差与预测误差基线均以 `95.68%–97.59%` 沉迷电视停在 `~49.7%`）、**$H=3$ 延迟序列有界矩阵资格迹 `(E, C_k)`**（在专防 1-bit 作弊的异构序列 `het_exact_acc` 达到 **`73.07% / 71.46%`**，超出单步基线 **`+45.39` 个百分点**）、以及 **`K=1` 单生命周期在线演进与慢一致门控巩固**（穿越含延迟异或与冲突的 5 时代 `zs_all5 = 87.36%`、纯慢权重 `zero_F` 保持 **`95.94%`** / 双洗牌 **`89.47%`**，在等 `25,600` 访次下较 `K=64` 外层克隆高出 **`+43.33%`**），全部 `70` 项单元测试双 GPU 全过。此前的 `self-evolving-v2` 打通了 `1.266 ms/gen` NVRTC 峰值核、通用 `A=4/8` 与连续 `2D` 双置换等变、10 种子无回放正交巩固及 `10/10` 物种分化与感官好奇心；`self-evolving-v1` 则确立了 `536` 参数零辅损冷启动与 4 时代演化基线。[自主演化 v3](docs/evidence/self-evolving-v3/README.md) · [自主演化 v2](docs/evidence/self-evolving-v2/README.md) · [自主演化 v1](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [同质图基线 v1](docs/evidence/unified-plastic-v1/README.md)
+- **外部标准持续学习基准对比**：在 `Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）上同台比较，本仓 `agi_orth_subspace` 均分 `96.03% / 99.02%`，与同族文献方法 `OWM`（`96.11% / 99.06%`）同一梯队、且在 10 任务上将最差任务保持升至 `95.07%`（vs OWM `92.88%`、GPM `93.11%`、EWC `90.94%`）。[外部标准基准报告](docs/evidence/standard-cl-audit/README.md)
+- **模块化 10 时代保持扩展（`v3_modular`）**：`B=8` 分块稀疏连接与分块正交巩固将 10 时代无标签长链的最差历史时代无复训保持率由稠密 24 节点的 `49.93%` 提升至 `71.05%`。[v3 证据与复核报告](docs/evidence/self-evolving-v3/README.md)
+- **抗“噪声电视”探索（`v3_noisy_tv`）**：基于纯外部输入-动作流在线拟合可解释方差增益（作为外层 ES 适应度信号），使智能体在精调后达到 `93.79%` 相反门，显著高于停留在高熵 TV 上的基线（`~49.7%`）。[v3 证据与复核报告](docs/evidence/self-evolving-v3/README.md#2-支柱二v3_noisy_tv抗噪声电视动作条件学习进度好奇心)
+- **多步延迟信用分配（`v3_sequence`）**：有界矩阵资格迹 `(E, C_k)` 在 $H=3$ 异构组合序列全对率上取得 `73.07%`（相对单步覆盖基线 `+45.39 pp`）。[v3 证据与复核报告](docs/evidence/self-evolving-v3/README.md#3-支柱三v3_sequence多步延迟序列组合与有界矩阵资格迹-e-c_k)
+- **单生命在线演进与公平多克隆对照（`v3_online`）**：单个 `K=1` 不断裂生命在 5 冲突/延迟 XOR 时代纯慢保持 `zF_sem3` 达 `95.09% ± 1.90%`（`n=10`）；同配局部规则的等访 `Baldwinian K=8` 对照为 `82.73% ± 2.24%`（`p = 0.00195`），调优 `K=16` ES 为 `69.64% ± 11.92%`。[n=10 公平克隆对照](docs/evidence/self-evolving-v3/README.md#42-n10-公平多克隆对照与统计检验95-ci--精确符号置换-p-值)
+- **前期基线**：寄存器常驻 NVRTC 融合核、通用 `A=4/8` 与连续 `2D` 双置换等变及 `536` 参数无辅损冷启动。[自主演化 v2](docs/evidence/self-evolving-v2/README.md) · [v1 基线](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md)
 
 | 想看什么 | 从这里进入 |
 |---|---|
-| 看最新的自主演化 v3 / v2 与同质可塑图主线 | [自主演化 self-evolving-v3](docs/evidence/self-evolving-v3/README.md) · [v2](docs/evidence/self-evolving-v2/README.md) · [v1 基线](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [NVRTC 融合内核](experiments/pulse_game/self_evolving_cuda.py) · [双卡调度器](scripts/dual_gpu.py) |
+| 看最新外标基准对比与自主演化 v3 / v2 / v1 主线 | [外部标准 CL 横向对比](docs/evidence/standard-cl-audit/README.md) · [自主演化 self-evolving-v3](docs/evidence/self-evolving-v3/README.md) · [v2](docs/evidence/self-evolving-v2/README.md) · [v1 基线](docs/evidence/self-evolving-v1/README.md) · [同质可塑图 v3](docs/evidence/unified-plastic-v3/README.md) · [双卡调度器](scripts/dual_gpu.py) |
 | 用统一的两地点任务训练、选模型并测试长程冲突 | [数据集 v1 与接入示例](docs/two-site-v1.md) · [下载完整数据包](docs/evidence/two-site-v1/two-site-v1.zip) |
 | 实验走过哪些方向，哪些结论值得保留 | [研究脉络](docs/experiments.md#研究脉络) · [当前证据](agi.md#当前证据) |
 | 如何核对最近结果，下载哪些原始数据 | [11 月 20 日复算包](docs/evidence/reproduce-2026-11-20.md) · [证据索引](docs/evidence/README.md) |

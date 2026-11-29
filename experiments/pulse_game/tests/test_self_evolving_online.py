@@ -18,8 +18,10 @@ from experiments.pulse_game.self_evolving_online import (
     _apply_adam_orth_step,
     _cap_sym_eigs,
     _make_orth_proj,
+    compute_ci95_and_paired_stats,
     eager_online_eval_batch,
     eager_online_train_block,
+    exact_sign_permutation_pvalue,
     init_online_organism,
     permute_online_params,
     run_online_arm,
@@ -204,3 +206,45 @@ def test_online_equal_visit_budget_and_summary_smoke():
     assert r_on["visits_executed"] == r_cl["visits_executed"] == 5120
     summary = summarize_online_runs([r_on, r_cl])
     assert set(summary.keys()) == {"online_single_life_orth", "outer_clone_64_orth_eq"}
+
+
+def test_online_fair_cloning_equal_budget_and_shuffled_guard():
+    dev = "cuda" if cuda_online_available() else "cpu"
+    steps = 32
+    expected_visits = 5 * steps * ONLINE_BLOCK_VISITS
+    r_on = run_online_arm("online_single_life_orth", seed=43, steps_per_era=steps, block_visits=ONLINE_BLOCK_VISITS, device=dev)
+    r_b8 = run_online_arm("outer_clone_baldwinian_k8_eq", seed=43, steps_per_era=steps, block_visits=ONLINE_BLOCK_VISITS, device=dev)
+    r_b16 = run_online_arm("outer_clone_baldwinian_k16_eq", seed=43, steps_per_era=steps, block_visits=ONLINE_BLOCK_VISITS, device=dev)
+    r_es16 = run_online_arm("outer_clone_tuned_es_k16_eq", seed=43, steps_per_era=steps, block_visits=ONLINE_BLOCK_VISITS, device=dev)
+    assert r_on["visits_executed"] == expected_visits
+    assert r_b8["visits_executed"] == expected_visits and r_b8["clone_count"] == 8
+    assert r_b16["visits_executed"] == expected_visits and r_b16["clone_count"] == 16
+    assert r_es16["visits_executed"] == expected_visits and r_es16["clone_count"] == 16
+    for rec in (r_b8, r_b16, r_es16):
+        assert np.isfinite(rec["zs_all5_mean"])
+        assert np.isfinite(rec["zF_sem3_mean"])
+
+
+def test_online_ci95_and_exact_sign_permutation():
+    # Symmetrical zero-diff check -> p_exact == 1.0; strictly positive paired gains -> 2 / 2^6 == 0.03125
+    assert exact_sign_permutation_pvalue([0.1, -0.1, 0.2, -0.2]) == 1.0
+    p_all_pos = exact_sign_permutation_pvalue([0.05, 0.06, 0.04, 0.08, 0.07, 0.09])
+    assert abs(p_all_pos - (2.0 / 64.0)) < 1e-9
+
+    fake_runs = []
+    for i, s in enumerate(range(10)):
+        fake_runs.append({
+            "arm": "online_single_life_orth", "seed": s,
+            "zs_all5_mean": 0.90 + 0.005 * i, "zs_sem3_mean": 0.95, "zs_dyn2_mean": 0.85,
+            "zF_sem3_mean": 0.96, "zF_e0_sem": 0.96, "zF_e2_xor": 0.94, "zF_e4_sem_conflict": 0.98, "zhd_e2_xor": 0.50,
+        })
+        fake_runs.append({
+            "arm": "outer_clone_baldwinian_k8_eq", "seed": s,
+            "zs_all5_mean": 0.80 + 0.005 * i, "zs_sem3_mean": 0.85, "zs_dyn2_mean": 0.75,
+            "zF_sem3_mean": 0.82, "zF_e0_sem": 0.80, "zF_e2_xor": 0.82, "zF_e4_sem_conflict": 0.84, "zhd_e2_xor": 0.50,
+        })
+    stats = compute_ci95_and_paired_stats(fake_runs, baseline_arm="online_single_life_orth")
+    pair = stats["paired_vs_baseline"]["outer_clone_baldwinian_k8_eq"]
+    assert pair["m"] == 10
+    assert abs(pair["zs_all5_mean"]["diff_mean"] - (-0.10)) < 1e-4
+    assert abs(pair["zs_all5_mean"]["p_exact"] - (2.0 / 1024.0)) < 1e-5

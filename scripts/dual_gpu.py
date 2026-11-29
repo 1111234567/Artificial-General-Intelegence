@@ -57,6 +57,7 @@ DEFAULT_PYTEST_TARGETS = (
     "experiments/pulse_game/tests/test_self_evolving_curiosity.py",
     "experiments/pulse_game/tests/test_self_evolving_sequence.py",
     "experiments/pulse_game/tests/test_self_evolving_online.py",
+    "experiments/pulse_game/tests/test_standard_cl_benchmark.py",
     "experiments/pulse_game/tests/test_unified_plastic_graph.py",
     "experiments/pulse_game/tests/test_dual_gpu_scheduler.py",
 )
@@ -425,7 +426,7 @@ class _WorkerRuntime:
             )
             return rec
 
-        if kind == "v3_online":
+        if kind in ("v3_online", "v3_online_fair"):
             self._ensure_torch()
             from experiments.pulse_game.self_evolving_online import run_online_arm
 
@@ -987,6 +988,31 @@ def _build_dispatch_tasks(args: argparse.Namespace) -> list[dict[str, Any]]:
                 )
         return tasks
 
+    if suite == "v3_online_fair":
+        arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+        cost_map = {
+            "online_single_life_orth": 8.0,
+            "online_single_life_dual_perm": 8.0,
+            "outer_clone_baldwinian_k8_eq": 9.0,
+            "outer_clone_baldwinian_k16_eq": 9.0,
+            "outer_clone_tuned_es_k16_eq": 2.0,
+            "outer_clone_64_orth_eq": 2.0,
+        }
+        for arm in arms:
+            for s in seeds:
+                t_params = {"arm": arm, "seed": s}
+                if args.steps_per_era is not None:
+                    t_params["steps_per_era"] = int(args.steps_per_era)
+                tasks.append(
+                    {
+                        "task_id": f"v3_online_fair:{arm}:{s}",
+                        "kind": "v3_online_fair",
+                        "est_cost": cost_map.get(arm, 8.0),
+                        "params": t_params,
+                    }
+                )
+        return tasks
+
     if suite == "v3_online":
         arms = [a.strip() for a in args.arms.split(",") if a.strip()]
         cost_map = {
@@ -1184,13 +1210,15 @@ def _aggregate_dispatch_output(args: argparse.Namespace, runs: list[dict[str, An
             "runs": runs,
         }
 
-    if suite == "v3_online":
-        from experiments.pulse_game.self_evolving_online import summarize_online_runs
+    if suite in ("v3_online", "v3_online_fair"):
+        from experiments.pulse_game.self_evolving_online import compute_ci95_and_paired_stats, summarize_online_runs
 
+        stats = compute_ci95_and_paired_stats(runs, baseline_arm="online_single_life_orth")
         return {
             "suite": suite,
             "scheduler_stats": sched_stats,
             "summary": summarize_online_runs(runs),
+            **stats,
             "runs": runs,
         }
 
@@ -1445,7 +1473,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_remote_flags(pd)
     pd.add_argument(
         "--suite",
-        choices=("stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
+        choices=("stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "v3_online_fair", "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest"),
         required=True,
     )
     pd.add_argument("--workers", choices=("both", "local", "remote"), default="both")
@@ -1503,6 +1531,11 @@ def _fill_suite_defaults(args: argparse.Namespace) -> None:
             args.arms = "multi_step_trace,multi_step_dual_perm,single_step_elig,unguided_plastic,no_plastic"
         if args.seeds is None:
             args.seeds = "8101,8102,8103,8104,8105"
+    elif args.suite == "v3_online_fair":
+        if not args.arms:
+            args.arms = "online_single_life_orth,online_single_life_dual_perm,outer_clone_baldwinian_k8_eq,outer_clone_baldwinian_k16_eq,outer_clone_tuned_es_k16_eq,outer_clone_64_orth_eq"
+        if args.seeds is None:
+            args.seeds = ",".join(str(s) for s in range(9101, 9111))
     elif args.suite == "v3_online":
         if not args.arms:
             args.arms = "online_single_life_orth,online_single_life_dual_perm,online_no_orth,online_fast_only,online_no_fast,online_shuffled_reward,outer_clone_64_orth_eq"

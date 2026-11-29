@@ -46,6 +46,123 @@ DEFAULT_ONLINE_ARMS = (
     "outer_clone_64_orth_eq",
 )
 
+DEFAULT_ONLINE_FAIR_ARMS = (
+    "online_single_life_orth",
+    "online_single_life_dual_perm",
+    "outer_clone_baldwinian_k8_eq",
+    "outer_clone_baldwinian_k16_eq",
+    "outer_clone_tuned_es_k16_eq",
+    "outer_clone_64_orth_eq",
+)
+
+# Tuned ES K=16 defaults (selected on independent dev seeds 9001, 9002; frozen before 9101..9110 eval)
+DEFAULT_TUNED_ES_SIGMA = 0.04
+DEFAULT_TUNED_ES_LR = 0.12
+
+_T_CRIT_975: dict[int, float] = {
+    1: 12.706205, 2: 4.302653, 3: 3.182446, 4: 2.776445, 5: 2.570582,
+    6: 2.446912, 7: 2.364624, 8: 2.306004, 9: 2.262157, 10: 2.228139,
+    11: 2.200985, 12: 2.178813, 13: 2.160369, 14: 2.144787, 15: 2.131450,
+    16: 2.119905, 17: 2.109816, 18: 2.100922, 19: 2.093024, 20: 2.085963,
+    24: 2.063899, 29: 2.045230,
+}
+
+
+def _t_crit_95(n: int) -> float:
+    if n <= 1:
+        return 0.0
+    df = n - 1
+    if df in _T_CRIT_975:
+        return _T_CRIT_975[df]
+    return 1.959964 if df > 60 else 2.021075
+
+
+def exact_sign_permutation_pvalue(diffs: list[float]) -> float:
+    """Exact two-sided paired sign-permutation p-value (exact 2^m enumeration for m <= 12)."""
+    m = len(diffs)
+    if m == 0:
+        return 1.0
+    obs = abs(sum(diffs) / float(m))
+    if obs <= 1e-12:
+        return 1.0
+    if m <= 12:
+        arr = np.asarray(diffs, dtype=np.float64)
+        total = 1 << m
+        ge = 0
+        for mask in range(total):
+            sgn = np.array([1.0 if ((mask >> i) & 1) else -1.0 for i in range(m)], dtype=np.float64)
+            if abs(float(np.mean(arr * sgn))) >= obs - 1e-12:
+                ge += 1
+        return float(ge / total)
+    rng = np.random.default_rng(20261129)
+    arr = np.asarray(diffs, dtype=np.float64)
+    n_perm = 10000
+    signs = rng.choice((-1.0, 1.0), size=(n_perm, m))
+    stats = np.abs(np.mean(signs * arr[None, :], axis=1))
+    return float((np.sum(stats >= obs - 1e-12) + 1) / (n_perm + 1))
+
+
+def compute_ci95_and_paired_stats(
+    runs: list[dict[str, Any]],
+    *,
+    baseline_arm: str = "online_single_life_orth",
+    fields: tuple[str, ...] = (
+        "zs_all5_mean", "zs_sem3_mean", "zs_dyn2_mean",
+        "zF_sem3_mean", "zF_e0_sem", "zF_e2_xor", "zF_e4_sem_conflict", "zhd_e2_xor",
+    ),
+) -> dict[str, Any]:
+    """Compute per-arm mean, std, 95% Student-t CI half-width, and exact paired tests vs `baseline_arm`."""
+    by_arm: dict[str, list[dict[str, Any]]] = {}
+    for r in runs:
+        by_arm.setdefault(str(r["arm"]), []).append(r)
+
+    summary_ci95: dict[str, dict[str, Any]] = {}
+    for arm, rows in by_arm.items():
+        n = len(rows)
+        t_val = _t_crit_95(n)
+        arm_stats: dict[str, Any] = {"n": n}
+        for f in fields:
+            vals = np.asarray([float(r[f]) for r in rows], dtype=np.float64)
+            mean = float(np.mean(vals))
+            std = float(np.std(vals, ddof=1)) if n > 1 else 0.0
+            ci_h = float(t_val * std / math.sqrt(n)) if n > 1 else 0.0
+            arm_stats[f] = {
+                "mean": round(mean, 4),
+                "std": round(std, 4),
+                "ci95_half": round(ci_h, 4),
+                "min": round(float(np.min(vals)), 4),
+                "max": round(float(np.max(vals)), 4),
+            }
+        summary_ci95[arm] = arm_stats
+
+    paired_vs_baseline: dict[str, dict[str, Any]] = {}
+    if baseline_arm in by_arm:
+        base_by_seed = {int(r["seed"]): r for r in by_arm[baseline_arm]}
+        for arm, rows in by_arm.items():
+            if arm == baseline_arm:
+                continue
+            by_seed = {int(r["seed"]): r for r in rows}
+            shared_seeds = sorted(set(base_by_seed) & set(by_seed))
+            if not shared_seeds:
+                continue
+            arm_pair: dict[str, Any] = {"m": len(shared_seeds), "baseline": baseline_arm}
+            t_val = _t_crit_95(len(shared_seeds))
+            for f in fields:
+                diffs = [float(by_seed[s][f]) - float(base_by_seed[s][f]) for s in shared_seeds]
+                arr = np.asarray(diffs, dtype=np.float64)
+                d_mean = float(np.mean(arr))
+                d_std = float(np.std(arr, ddof=1)) if len(diffs) > 1 else 0.0
+                d_ci = float(t_val * d_std / math.sqrt(len(diffs))) if len(diffs) > 1 else 0.0
+                pval = exact_sign_permutation_pvalue(diffs)
+                arm_pair[f] = {
+                    "diff_mean": round(d_mean, 4),
+                    "diff_ci95_half": round(d_ci, 4),
+                    "p_exact": round(pval, 5),
+                }
+            paired_vs_baseline[arm] = arm_pair
+
+    return {"summary_ci95": summary_ci95, "paired_vs_baseline": paired_vs_baseline}
+
 
 def _cap_sym_eigs(cov: torch.Tensor, max_eig: float) -> torch.Tensor:
     sym = 0.5 * (cov + cov.transpose(-1, -2))
@@ -967,6 +1084,378 @@ def _build_online_arm_spec(arm: str) -> dict[str, Any]:
     raise ValueError(f"Unknown online arm {arm!r}")
 
 
+def _split_equal_budget_schedule(steps_per_era: int, clone_count: int) -> tuple[int, int]:
+    """Split `steps_per_era` blocks evenly across `clone_count * local_blocks * gens_per_era`."""
+    if steps_per_era <= 0 or clone_count <= 0:
+        raise ValueError("steps_per_era and clone_count must be positive")
+    if steps_per_era % clone_count != 0:
+        raise ValueError(f"steps_per_era ({steps_per_era}) must be divisible by clone_count ({clone_count}) for exact visit parity")
+    blocks_per_clone = steps_per_era // clone_count
+    target_local = 4 if clone_count <= 8 else (2 if clone_count <= 16 else 1)
+    local_blocks = target_local if (blocks_per_clone >= target_local and blocks_per_clone % target_local == 0) else 1
+    gens_per_era = blocks_per_clone // local_blocks
+    return local_blocks, gens_per_era
+
+
+def run_outer_clone_baldwinian_equal_budget(
+    *,
+    arm: str = "outer_clone_baldwinian_k8_eq",
+    seed: int = 9101,
+    steps_per_era: int = ONLINE_STEPS_PER_ERA,
+    block_visits: int = ONLINE_BLOCK_VISITS,
+    clone_count: int = 8,
+    sigma_clone: float = 0.015,
+    device_choice: str = "auto",
+    backend: str = "auto",
+) -> dict[str, Any]:
+    """Fair Baldwinian multi-clone baseline: `K` clones EACH run full local plasticity + Adam + orth consolidation.
+
+    Strictly matches `K=1` total visits (`5 * steps_per_era * block_visits = 25,600`), selects winners
+    using ONLY within-generation training block performance (zero validation peeking), and projects
+    clone exploration perturbations through `(p_x, p_h)` orthogonal subspaces.
+    """
+    local_blocks, gens_per_era = _split_equal_budget_schedule(int(steps_per_era), int(clone_count))
+    dev = torch.device(
+        "cuda"
+        if (device_choice == "auto" and torch.cuda.is_available())
+        else ("cpu" if device_choice == "auto" else device_choice)
+    )
+    use_fused = (
+        backend in ("auto", "fused")
+        and dev.type == "cuda"
+        and cuda_online_available(dev, ONLINE_H_DIM, ONLINE_PORTS, ONLINE_ACTION_DIM)
+    )
+    if backend == "fused" and not use_fused:
+        raise RuntimeError("Fused CUDA online backend requested but unavailable")
+
+    world = OnlineContinualWorld(seed=7000 + int(seed), device=dev)
+    elite_params = init_online_organism(int(seed), device=dev)
+    runner = FusedOnlineSingleLifeRunner(ONLINE_H_DIM, ONLINE_PORTS, ONLINE_ACTION_DIM, dev) if use_fused else None
+
+    rng_dev = dev if dev.type == "cuda" else torch.device("cpu")
+    life_rng = torch.Generator(device=rng_dev).manual_seed(11000 + int(seed))
+    eval_rng = torch.Generator(device=rng_dev).manual_seed(81000 + int(seed))
+
+    elite_m = {k: torch.zeros_like(elite_params[k]) for k in ("W_hh", "U_h", "b_h", "W_ah", "b_a")}
+    elite_v = {k: torch.zeros_like(elite_params[k]) for k in ("W_hh", "U_h", "b_h", "W_ah", "b_a")}
+    adam_t = 0
+    elite_h = torch.zeros((ONLINE_H_DIM,), device=dev, dtype=torch.float32)
+    elite_h_ema = torch.zeros((ONLINE_H_DIM,), device=dev, dtype=torch.float32)
+    elite_f = torch.zeros((ONLINE_ACTION_DIM, ONLINE_H_DIM), device=dev, dtype=torch.float32)
+    elite_scalars = torch.zeros((4,), device=dev, dtype=torch.float32)
+    elite_cov_x = torch.zeros((ONLINE_PORTS, ONLINE_PORTS), device=dev, dtype=torch.float32)
+    elite_cov_h = torch.zeros((ONLINE_H_DIM + 1, ONLINE_H_DIM + 1), device=dev, dtype=torch.float32)
+    elite_px = torch.eye(ONLINE_PORTS, device=dev, dtype=torch.float32)
+    elite_ph = torch.eye(ONLINE_H_DIM + 1, device=dev, dtype=torch.float32)
+
+    era_end: dict[int, float] = {}
+    pre_real_tr = (0.0, 0.0)
+    visits_executed = 0
+    t0 = time.perf_counter()
+
+    for era_id in range(5):
+        if era_id == 2:
+            pre_real_tr = (round(float(torch.trace(elite_cov_x).item()), 4), round(float(torch.trace(elite_cov_h).item()), 4))
+        last_acc = 0.5
+        for _g in range(gens_per_era):
+            shared_blks = [world.sample_block(era_id, 1, block_visits, life_rng, shuffled=False) for _ in range(local_blocks)]
+            cand_states: list[dict[str, Any]] = []
+            cand_scores: list[float] = []
+            cand_hits: list[float] = []
+
+            for k_idx in range(clone_count):
+                p_k = {k: v.clone() for k, v in elite_params.items()}
+                if k_idx > 0 and sigma_clone > 0.0:
+                    d_wh = (torch.randn((ONLINE_H_DIM, ONLINE_H_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32) * sigma_clone).to(dev)
+                    d_uh = (torch.randn((ONLINE_H_DIM, ONLINE_PORTS), device=rng_dev, generator=life_rng, dtype=torch.float32) * sigma_clone).to(dev)
+                    d_bh = (torch.randn((ONLINE_H_DIM,), device=rng_dev, generator=life_rng, dtype=torch.float32) * sigma_clone).to(dev)
+                    d_wa = (torch.randn((ONLINE_ACTION_DIM, ONLINE_H_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32) * sigma_clone).to(dev)
+                    d_ba = (torch.randn((ONLINE_ACTION_DIM,), device=rng_dev, generator=life_rng, dtype=torch.float32) * sigma_clone).to(dev)
+                    d_uh = d_uh @ elite_px
+                    d_whb = torch.cat([d_wh, d_bh.unsqueeze(1)], dim=1) @ elite_ph
+                    d_wh, d_bh = d_whb[:, :ONLINE_H_DIM], d_whb[:, ONLINE_H_DIM]
+                    d_wab = torch.cat([d_wa, d_ba.unsqueeze(1)], dim=1) @ elite_ph
+                    d_wa, d_ba = d_wab[:, :ONLINE_H_DIM], d_wab[:, ONLINE_H_DIM]
+                    p_k["W_hh"].add_(d_wh).clamp_(-2.5, 2.5)
+                    p_k["U_h"].add_(d_uh).clamp_(-2.5, 2.5)
+                    p_k["b_h"].add_(d_bh).clamp_(-2.0, 2.0)
+                    p_k["W_ah"].add_(d_wa).clamp_(-3.5, 3.5)
+                    p_k["b_a"].add_(d_ba).clamp_(-2.5, 2.5)
+
+                m_k = {k: v.clone() for k, v in elite_m.items()}
+                v_k = {k: v.clone() for k, v in elite_v.items()}
+                h_k = elite_h.clone()
+                h_ema_k = elite_h_ema.clone()
+                f_k = elite_f.clone()
+                sc_k = elite_scalars.clone()
+                cx_k = elite_cov_x.clone()
+                ch_k = elite_cov_h.clone()
+                px_k = elite_px.clone()
+                ph_k = elite_ph.clone()
+                at_k = adam_t
+
+                score_sum = 0.0
+                last_hit = 0.5
+                for b_idx in range(local_blocks):
+                    blk = shared_blks[b_idx]
+                    slow_r_ema = float(sc_k[3].item())
+                    sigma_eff = 0.20 * max(0.0, min(1.0, 1.0 - max(0.0, slow_r_ema) / 0.70))
+                    xi1 = (
+                        (torch.randn((block_visits, ONLINE_H_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32) * sigma_eff).to(dev)
+                        if sigma_eff > 1e-4
+                        else torch.zeros((block_visits, ONLINE_H_DIM), device=dev, dtype=torch.float32)
+                    )
+                    xi2 = (
+                        (torch.randn((block_visits, ONLINE_H_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32) * sigma_eff).to(dev)
+                        if sigma_eff > 1e-4
+                        else torch.zeros((block_visits, ONLINE_H_DIM), device=dev, dtype=torch.float32)
+                    )
+                    if runner is not None:
+                        res = runner.train_block(
+                            p_k, h_k, h_ema_k, f_k, sc_k,
+                            x1_ext=blk["x1_ext"].squeeze(0), x2_ext=blk["x2_ext"].squeeze(0),
+                            tgt=blk["tgt"].squeeze(0), draws=blk["draws"].squeeze(0), shuf_r=None,
+                            xi1=xi1, xi2=xi2, port_perm=world.port_perm, action_perm=world.action_perm,
+                            sigma_eff=sigma_eff, use_slow=True, use_fast=True,
+                        )
+                    else:
+                        res = eager_online_train_block(
+                            p_k, h_k, h_ema_k, f_k, sc_k,
+                            x1_ext=blk["x1_ext"].squeeze(0), x2_ext=blk["x2_ext"].squeeze(0),
+                            tgt=blk["tgt"].squeeze(0), draws=blk["draws"].squeeze(0), shuf_r=None,
+                            xi1=xi1, xi2=xi2, port_perm=world.port_perm, action_perm=world.action_perm,
+                            sigma_eff=sigma_eff, use_slow=True, use_fast=True,
+                        )
+                    visits_executed += block_visits
+                    at_k += 1
+                    _apply_adam_orth_step(res, p_k, m_k, v_k, p_x=px_k, p_h=ph_k, adam_t=at_k, use_orth=True)
+
+                    slow_r_ema_after = float(sc_k[3].item())
+                    ep_slow_mean = float(res["ep_slow_r_sum"].item()) / float(block_visits)
+                    if slow_r_ema_after > 0.65 and ep_slow_mean > 0.60:
+                        cx_k = _cap_sym_eigs(cx_k + 0.05 * (res["cov_x"] / float(block_visits * 2)), 4.0)
+                        ch_k = _cap_sym_eigs(ch_k + 0.05 * (res["cov_h"] / float(block_visits * 6)), 8.0)
+                        px_k = _make_orth_proj(cx_k, 160.0)
+                        ph_k = _make_orth_proj(ch_k, 160.0)
+
+                    last_hit = float(res["ep_hits"].item()) / float(block_visits)
+                    score_sum += last_hit + 0.25 * ep_slow_mean
+
+                cand_scores.append(score_sum / float(local_blocks))
+                cand_hits.append(last_hit)
+                cand_states.append({
+                    "params": p_k, "m": m_k, "v": v_k, "adam_t": at_k,
+                    "h": h_k, "h_ema": h_ema_k, "f": f_k, "sc": sc_k,
+                    "cx": cx_k, "ch": ch_k, "px": px_k, "ph": ph_k,
+                })
+
+            best_k = int(np.argmax(cand_scores))
+            win = cand_states[best_k]
+            elite_params = win["params"]
+            elite_m = win["m"]
+            elite_v = win["v"]
+            adam_t = win["adam_t"]
+            elite_h = win["h"]
+            elite_h_ema = win["h_ema"]
+            elite_f = win["f"]
+            elite_scalars = win["sc"]
+            elite_cov_x = win["cx"]
+            elite_cov_h = win["ch"]
+            elite_px = win["px"]
+            elite_ph = win["ph"]
+            last_acc = cand_hits[best_k]
+
+        era_end[era_id] = round(last_acc, 4)
+
+    ev = _evaluate_all_eras(world, elite_params, runner=runner, use_fast=True, eval_rng=eval_rng, block_visits=block_visits)
+    if dev.type == "cuda":
+        torch.cuda.synchronize(dev)
+    elapsed_s = round(time.perf_counter() - t0, 2)
+    return {
+        "arm": arm,
+        "seed": seed,
+        "clone_count": clone_count,
+        "use_slow": True,
+        "use_orth": True,
+        "use_fast": True,
+        "permute_ports": False,
+        "permute_actions": False,
+        "param_count": count_online_params(elite_params),
+        "visits_executed": visits_executed,
+        "elapsed_s": elapsed_s,
+        "end_e0": era_end[0],
+        "end_e1": era_end[1],
+        "end_e2": era_end[2],
+        "end_e3": era_end[3],
+        "end_e4": era_end[4],
+        "cov_x_trace": round(float(torch.trace(elite_cov_x).item()), 4),
+        "cov_h_trace": round(float(torch.trace(elite_cov_h).item()), 4),
+        "pre_real_cov_x_trace": pre_real_tr[0],
+        "pre_real_cov_h_trace": pre_real_tr[1],
+        **ev,
+    }
+
+
+def run_outer_clone_tuned_es_k16_eq(
+    *,
+    arm: str = "outer_clone_tuned_es_k16_eq",
+    seed: int = 9101,
+    steps_per_era: int = ONLINE_STEPS_PER_ERA,
+    block_visits: int = ONLINE_BLOCK_VISITS,
+    clone_count: int = 16,
+    sigma_es: float = DEFAULT_TUNED_ES_SIGMA,
+    lr_es: float = DEFAULT_TUNED_ES_LR,
+    device_choice: str = "auto",
+    backend: str = "auto",
+) -> dict[str, Any]:
+    """Fair black-box outer ES baseline: `K = 16` antithetic NES (`4x` more generations than `K=64`), Adam + `orth_subspace`."""
+    if clone_count % 2 != 0 or clone_count < 4:
+        raise ValueError(f"clone_count must be even >= 4 for antithetic NES, got {clone_count}")
+    if steps_per_era % clone_count != 0:
+        raise ValueError(f"steps_per_era ({steps_per_era}) must be divisible by clone_count ({clone_count})")
+
+    dev = torch.device(
+        "cuda"
+        if (device_choice == "auto" and torch.cuda.is_available())
+        else ("cpu" if device_choice == "auto" else device_choice)
+    )
+    use_fused = (
+        backend in ("auto", "fused")
+        and dev.type == "cuda"
+        and cuda_online_available(dev, ONLINE_H_DIM, ONLINE_PORTS, ONLINE_ACTION_DIM)
+    )
+    if backend == "fused" and not use_fused:
+        raise RuntimeError("Fused CUDA online backend requested but unavailable")
+
+    world = OnlineContinualWorld(seed=7000 + int(seed), device=dev)
+    center = init_online_organism(int(seed), device=dev)
+    runner = FusedOnlineSingleLifeRunner(ONLINE_H_DIM, ONLINE_PORTS, ONLINE_ACTION_DIM, dev) if use_fused else None
+
+    rng_dev = dev if dev.type == "cuda" else torch.device("cpu")
+    life_rng = torch.Generator(device=rng_dev).manual_seed(11000 + int(seed))
+    eval_rng = torch.Generator(device=rng_dev).manual_seed(81000 + int(seed))
+
+    m_es = {k: torch.zeros_like(center[k]) for k in ("W_hh", "U_h", "b_h", "W_ah", "b_a")}
+    v_es = {k: torch.zeros_like(center[k]) for k in ("W_hh", "U_h", "b_h", "W_ah", "b_a")}
+    adam_t = 0
+    cov_x = torch.zeros((ONLINE_PORTS, ONLINE_PORTS), device=dev, dtype=torch.float32)
+    cov_h = torch.zeros((ONLINE_H_DIM + 1, ONLINE_H_DIM + 1), device=dev, dtype=torch.float32)
+    p_x = torch.eye(ONLINE_PORTS, device=dev, dtype=torch.float32)
+    p_h = torch.eye(ONLINE_H_DIM + 1, device=dev, dtype=torch.float32)
+
+    gens_per_era = steps_per_era // clone_count
+    half_k = clone_count // 2
+    slow_r_ema = 0.0
+    era_end: dict[int, float] = {}
+    pre_real_tr = (0.0, 0.0)
+    visits_executed = 0
+    t0 = time.perf_counter()
+
+    for era_id in range(5):
+        if era_id == 2:
+            pre_real_tr = (round(float(torch.trace(cov_x).item()), 4), round(float(torch.trace(cov_h).item()), 4))
+        last_acc = 0.5
+        for _g in range(gens_per_era):
+            blk = world.sample_block(era_id, 1, block_visits, life_rng, shuffled=False)
+            e_wh = (torch.randn((half_k, ONLINE_H_DIM, ONLINE_H_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32)).to(dev)
+            e_uh = (torch.randn((half_k, ONLINE_H_DIM, ONLINE_PORTS), device=rng_dev, generator=life_rng, dtype=torch.float32)).to(dev)
+            e_bh = (torch.randn((half_k, ONLINE_H_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32)).to(dev)
+            e_wa = (torch.randn((half_k, ONLINE_ACTION_DIM, ONLINE_H_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32)).to(dev)
+            e_ba = (torch.randn((half_k, ONLINE_ACTION_DIM), device=rng_dev, generator=life_rng, dtype=torch.float32)).to(dev)
+
+            eps = {
+                "W_hh": torch.cat([e_wh, -e_wh], dim=0),
+                "U_h": torch.cat([e_uh, -e_uh], dim=0) @ p_x,
+                "b_h": torch.cat([e_bh, -e_bh], dim=0),
+                "W_ah": torch.cat([e_wa, -e_wa], dim=0),
+                "b_a": torch.cat([e_ba, -e_ba], dim=0),
+            }
+            whb = torch.cat([eps["W_hh"], eps["b_h"].unsqueeze(-1)], dim=-1) @ p_h
+            eps["W_hh"], eps["b_h"] = whb[:, :, :ONLINE_H_DIM], whb[:, :, ONLINE_H_DIM]
+            wab = torch.cat([eps["W_ah"], eps["b_a"].unsqueeze(-1)], dim=-1) @ p_h
+            eps["W_ah"], eps["b_a"] = wab[:, :, :ONLINE_H_DIM], wab[:, :, ONLINE_H_DIM]
+
+            cands = {
+                k: (center[k].unsqueeze(0).expand(clone_count, *center[k].shape).clone() + sigma_es * eps[k] if k in eps else center[k].unsqueeze(0).expand(clone_count, *center[k].shape).clone())
+                for k in center
+            }
+            cands["W_hh"].clamp_(-2.5, 2.5)
+            cands["U_h"].clamp_(-2.5, 2.5)
+            cands["b_h"].clamp_(-2.0, 2.0)
+            cands["W_ah"].clamp_(-3.5, 3.5)
+            cands["b_a"].clamp_(-2.5, 2.5)
+
+            if runner is not None:
+                res = runner.eval_batch(
+                    cands, x1_ext=blk["x1_ext"], x2_ext=blk["x2_ext"], tgt=blk["tgt"], is_opp=blk["is_opp"],
+                    draws=blk["draws"], port_perm=world.port_perm, action_perm=world.action_perm,
+                    use_fast=True, ablate=None, collect_cov=True,
+                )
+            else:
+                res = eager_online_eval_batch(
+                    cands, x1_ext=blk["x1_ext"], x2_ext=blk["x2_ext"], tgt=blk["tgt"], is_opp=blk["is_opp"],
+                    draws=blk["draws"], port_perm=world.port_perm, action_perm=world.action_perm,
+                    use_fast=True, ablate=None, collect_cov=True,
+                )
+
+            visits_executed += clone_count * block_visits
+            fit = (res["acc"] + 0.15 * res["slow_r"]).detach().cpu().numpy()
+            ranks = np.empty_like(fit)
+            order = np.argsort(fit)
+            ranks[order] = np.linspace(-0.5, 0.5, clone_count)
+            w_fit = torch.tensor(ranks, device=dev, dtype=torch.float32)
+
+            adam_t += 1
+            grads = {
+                key: torch.einsum("k,k...->...", w_fit, eps[key]) / (float(clone_count) * float(sigma_es))
+                for key in ("W_hh", "U_h", "b_h", "W_ah", "b_a")
+            }
+            _apply_adam_orth_step(
+                {"g_Wh": grads["W_hh"], "g_Uh": grads["U_h"], "g_bh": grads["b_h"], "g_Wa": grads["W_ah"], "g_ba": grads["b_a"]},
+                center, m_es, v_es, p_x=p_x, p_h=p_h, adam_t=adam_t, use_orth=True, lr_hid=lr_es, lr_act=lr_es,
+            )
+
+            best_k = int(np.argmax(fit))
+            last_acc = float(res["acc"][best_k].item())
+            ep_slow_mean = float(res["slow_r"][best_k].item())
+            slow_r_ema = 0.85 * slow_r_ema + 0.15 * ep_slow_mean
+            if slow_r_ema > 0.65 and ep_slow_mean > 0.60:
+                cov_x = _cap_sym_eigs(cov_x + 0.05 * (res["cov_x"] / float(block_visits * 2)), 4.0)
+                cov_h = _cap_sym_eigs(cov_h + 0.05 * (res["cov_h"] / float(block_visits * 6)), 8.0)
+                p_x = _make_orth_proj(cov_x, 160.0)
+                p_h = _make_orth_proj(cov_h, 160.0)
+
+        era_end[era_id] = round(last_acc, 4)
+
+    ev = _evaluate_all_eras(world, center, runner=runner, use_fast=True, eval_rng=eval_rng, block_visits=block_visits)
+    if dev.type == "cuda":
+        torch.cuda.synchronize(dev)
+    elapsed_s = round(time.perf_counter() - t0, 2)
+    return {
+        "arm": arm,
+        "seed": seed,
+        "clone_count": clone_count,
+        "use_slow": True,
+        "use_orth": True,
+        "use_fast": True,
+        "permute_ports": False,
+        "permute_actions": False,
+        "param_count": count_online_params(center),
+        "visits_executed": visits_executed,
+        "elapsed_s": elapsed_s,
+        "end_e0": era_end[0],
+        "end_e1": era_end[1],
+        "end_e2": era_end[2],
+        "end_e3": era_end[3],
+        "end_e4": era_end[4],
+        "cov_x_trace": round(float(torch.trace(cov_x).item()), 4),
+        "cov_h_trace": round(float(torch.trace(cov_h).item()), 4),
+        "pre_real_cov_x_trace": pre_real_tr[0],
+        "pre_real_cov_h_trace": pre_real_tr[1],
+        **ev,
+    }
+
+
 def run_online_arm(
     arm: str,
     seed: int,
@@ -981,6 +1470,33 @@ def run_online_arm(
             seed=seed,
             steps_per_era=steps_per_era,
             block_visits=block_visits,
+            device_choice=str(device),
+        )
+    if arm == "outer_clone_baldwinian_k8_eq":
+        return run_outer_clone_baldwinian_equal_budget(
+            arm=arm,
+            seed=seed,
+            steps_per_era=steps_per_era,
+            block_visits=block_visits,
+            clone_count=8,
+            device_choice=str(device),
+        )
+    if arm == "outer_clone_baldwinian_k16_eq":
+        return run_outer_clone_baldwinian_equal_budget(
+            arm=arm,
+            seed=seed,
+            steps_per_era=steps_per_era,
+            block_visits=block_visits,
+            clone_count=16,
+            device_choice=str(device),
+        )
+    if arm == "outer_clone_tuned_es_k16_eq":
+        return run_outer_clone_tuned_es_k16_eq(
+            arm=arm,
+            seed=seed,
+            steps_per_era=steps_per_era,
+            block_visits=block_visits,
+            clone_count=16,
             device_choice=str(device),
         )
     spec = _build_online_arm_spec(arm)

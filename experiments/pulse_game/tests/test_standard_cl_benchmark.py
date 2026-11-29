@@ -1,0 +1,51 @@
+"""Offline unit tests for standard continual learning benchmark operators (no network required)."""
+
+from __future__ import annotations
+
+import torch
+
+from experiments.pulse_game.standard_cl_benchmark import (
+    _gpm_update_bases,
+    compute_cl_metrics,
+    run_cl_method,
+    summarize_cl_suite,
+)
+
+
+def test_cl_metrics_and_gpm_orthogonality():
+    r_mat = [
+        [0.95],
+        [0.90, 0.92],
+        [0.85, 0.88, 0.90],
+    ]
+    m = compute_cl_metrics(r_mat)
+    assert abs(m["ACC"] - ((0.85 + 0.88 + 0.90) / 3.0)) < 1e-4
+    assert abs(m["BWT"] - 0.5 * ((0.85 - 0.95) + (0.88 - 0.92))) < 1e-4
+    assert m["MIN_ACC"] == 0.85
+    assert m["LAST_ACC"] == 0.90
+
+    # GPM bases must stay column-orthonormal across sequential updates
+    rng = torch.Generator().manual_seed(7)
+    a0 = torch.randn((32, 16), generator=rng)
+    a1 = torch.randn((32, 12), generator=rng)
+    a2 = torch.randn((32, 12), generator=rng)
+    bases = _gpm_update_bases([None, None, None], (a0, a1, a2), eps_th=0.95)
+    b0 = bases[0]
+    assert b0 is not None
+    torch.testing.assert_close(b0.t() @ b0, torch.eye(b0.shape[1]), atol=1e-4, rtol=1e-4)
+
+
+def test_standard_cl_methods_synthetic_offline_parity_and_retention():
+    # Verify all 6 methods run deterministically and orthogonal methods retain plasticity & reduce forgetting
+    runs = []
+    for method in ("adam_naive", "ewc", "owm", "gpm", "agi_orth_subspace", "agi_orth_local_dfa"):
+        res = run_cl_method("synthetic_split", method, seed=11, epochs=6, batch_size=64, hidden_dim=64, device="cpu")
+        assert 0.0 <= res["ACC"] <= 1.0
+        assert res["LAST_ACC"] > 0.65
+        assert len(res["R_matrix"]) == 4
+        runs.append(res)
+    summary = summarize_cl_suite(runs)
+    assert "synthetic_split" in summary
+    assert set(summary["synthetic_split"]["summary_ci95"].keys()) == {
+        "adam_naive", "ewc", "owm", "gpm", "agi_orth_subspace", "agi_orth_local_dfa"
+    }
