@@ -55,3 +55,32 @@ from .v3_pillars_runners import (
     cuda_online_available,
     cuda_sequence_available,
 )
+from .v4_runners import (
+    FusedV4CompressRunner,
+    FusedV4ContinuousRunner,
+    FusedV4SeqRunner,
+    FusedV4UnifiedRunner,
+    _V4_B2_MODULES,
+    _V4_B3_MODULES,
+    _V4_B4_MODULES,
+    _V4_MODULES,
+    _get_v4_b2_functions,
+    _get_v4_b3_functions,
+    _get_v4_b4_functions,
+    _get_v4_functions,
+    _v4_compress_kernel_source,
+    _v4_continuous_kernel_source,
+    _v4_seq_kernel_source,
+    _v4_unified_kernel_source,
+    cuda_v4_compress_available,
+    cuda_v4_continuous_available,
+    cuda_v4_seq_available,
+    cuda_v4_unified_available,
+)
+from .v5_runners import (
+    FusedV5SleepRunner,
+    _V5_P1_MODULES,
+    _get_v5_p1_functions,
+    _v5_sleep_kernel_source,
+    cuda_v5_sleep_available,
+)

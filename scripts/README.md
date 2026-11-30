@@ -4,7 +4,7 @@
 
 | 工具 | 用途 |
 |---|---|
-| [dual_gpu.py](dual_gpu.py) | 双 GPU（RTX 4060 Ti + 副机 RTX 5070 Ti）单通道增量 ZIP 同步、常驻热 Worker、LPT 动态工作窃取与双机验证入口 |
+| [dual_gpu.py](dual_gpu.py) | 本机/双机调度 CLI 门面（`156` 行，默认 `--workers local` 与 `pytest --mode local` 单机安全模式；底层按模块拆分在 [scheduler/](scheduler/__init__.py)：[protocol.py](scheduler/protocol.py)、[remote_ssh.py](scheduler/remote_ssh.py)、[worker_runtime.py](scheduler/worker_runtime.py)、[suite_builders.py](scheduler/suite_builders.py) 并兼容重导出原顶层符号） |
 | [run.py](run.py) | 框架配置查看、前置检查、运行与结果汇总 |
 | [align_layers.py](align_layers.py) | 当前框架与 `experiments/legacy/` 中旧实现的逐层比较 |
 | [check_docs.py](check_docs.py) | 现行 Markdown 的本地链接、必要路径和 UTF-8 编码检查；只用标准库 |

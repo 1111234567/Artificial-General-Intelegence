@@ -721,6 +721,17 @@ def check_nvrtc_available(device: torch.device | str | None, getter_fn: Callable
         return False
 
 
+def _cptr(
+    tensor: torch.Tensor | None, refs: list[Any], *, dtype: torch.dtype | None = None
+) -> ctypes.c_uint64:
+    """Return ctypes pointer for `tensor` (0 if None), keeping contiguous copy alive in `refs`."""
+    if tensor is None:
+        return ctypes.c_uint64(0)
+    c = (tensor.to(dtype=dtype) if (dtype is not None and tensor.dtype != dtype) else tensor).contiguous()
+    refs.append(c)
+    return ctypes.c_uint64(c.data_ptr())
+
+
 class V4FusedRunnerBase:
     """Shared base allocating NVRTC handles and common V4/V5 gradient/covariance buffers."""
 
@@ -737,6 +748,99 @@ class V4FusedRunnerBase:
         self.out_g_ba = torch.zeros((V4_ACTION_DIM,), device=dev, dtype=torch.float32)
         self.out_cov_x = torch.zeros((V4_PORTS, V4_PORTS), device=dev, dtype=torch.float32)
         self.out_cov_h = torch.zeros((V4_H_DIM + 1, V4_H_DIM + 1), device=dev, dtype=torch.float32)
+        self.eval_cap_l = 0
+        self.eval_cap_kn0 = 0
+        self.ev_kn0: torch.Tensor | None = None
+
+    def _init_eval_life_buffers(self, cap_l: int, names: tuple[str, ...]) -> None:
+        self.eval_cap_l = int(cap_l)
+        for name in names:
+            setattr(self, name, torch.zeros((self.eval_cap_l,), device=self.device, dtype=torch.float32))
+
+    def _ensure_eval_life_buffers(self, lives: int, names: tuple[str, ...]) -> None:
+        if lives > self.eval_cap_l:
+            self._init_eval_life_buffers(lives, names)
+        for name in names:
+            getattr(self, name)[:lives].zero_()
+
+    def _ensure_eval_kn0(self, rows: int) -> None:
+        if rows > self.eval_cap_kn0 or self.ev_kn0 is None:
+            self.eval_cap_kn0 = int(rows)
+            self.ev_kn0 = torch.zeros((self.eval_cap_kn0, V4_H_DIM), device=self.device, dtype=torch.float32)
+        self.ev_kn0[:rows].zero_()
+
+    def _pack_base_params(
+        self,
+        params: dict[str, torch.Tensor],
+        port_perm: torch.Tensor | None = None,
+        action_perm: torch.Tensor | None = None,
+    ) -> tuple[list[ctypes.c_uint64], list[ctypes.c_uint64], tuple[torch.Tensor | None, ...]]:
+        """Contiguous-pack base organism tensors and optional permutations, returning args and keepalive refs."""
+        dev = self.device
+        tensors = (
+            params["W_loc"].contiguous(),
+            params["W_cross"].contiguous(),
+            params["idx_cross"].to(dtype=torch.long).contiguous(),
+            params["U_h"].contiguous(),
+            params["b_h"].contiguous(),
+            params["W_ah"].contiguous(),
+            params["b_a"].contiguous(),
+            params["tau_h"].contiguous(),
+        )
+        perm_p = port_perm.to(device=dev, dtype=torch.int32).contiguous() if port_perm is not None else None
+        perm_a = action_perm.to(device=dev, dtype=torch.int32).contiguous() if action_perm is not None else None
+        param_ptrs = [ctypes.c_uint64(t.data_ptr()) for t in tensors]
+        perm_ptrs = [
+            ctypes.c_uint64(perm_p.data_ptr() if perm_p is not None else 0),
+            ctypes.c_uint64(perm_a.data_ptr() if perm_a is not None else 0),
+        ]
+        return param_ptrs, perm_ptrs, (*tensors, perm_p, perm_a)
+
+    def _base_grad_ptrs(self, extra_after_bh: tuple[torch.Tensor, ...] = ()) -> list[ctypes.c_uint64]:
+        tensors: list[torch.Tensor] = [
+            self.out_g_wloc,
+            self.out_g_wcross,
+            self.out_g_uh,
+            self.out_g_bh,
+            *extra_after_bh,
+            self.out_g_wah,
+            self.out_g_ba,
+            self.out_cov_x,
+            self.out_cov_h,
+        ]
+        return [ctypes.c_uint64(t.data_ptr()) for t in tensors]
+
+    def _base_grad_outputs(self, *, clone: bool = False) -> dict[str, torch.Tensor]:
+        raw = {
+            "g_W_loc": self.out_g_wloc,
+            "g_W_cross": self.out_g_wcross,
+            "g_U_h": self.out_g_uh,
+            "g_b_h": self.out_g_bh,
+            "g_W_ah": self.out_g_wah,
+            "g_b_a": self.out_g_ba,
+            "cov_x": self.out_cov_x,
+            "cov_h": self.out_cov_h,
+        }
+        return {k: v.clone() for k, v in raw.items()} if clone else raw
+
+    def _compute_eval_cos_kn(
+        self, start_k: int, end_k: int, ctx_slice: torch.Tensor | None = None
+    ) -> float:
+        if end_k - start_k < 2 or self.ev_kn0 is None:
+            return 0.0
+        kstack = self.ev_kn0[start_k:end_k]
+        sims = (kstack @ kstack.transpose(0, 1)).clamp(-1.0, 1.0)
+        if ctx_slice is not None:
+            c0 = ctx_slice.reshape(-1).to(device=self.device)
+            diff_mask = c0.unsqueeze(1) != c0.unsqueeze(0)
+            mask = (
+                diff_mask.to(torch.float32)
+                if bool(diff_mask.any().item())
+                else (1.0 - torch.eye(kstack.shape[0], device=self.device))
+            )
+        else:
+            mask = 1.0 - torch.eye(kstack.shape[0], device=self.device)
+        return float((sims.abs() * mask).sum().item() / mask.sum().clamp_min(1.0).item())
 
     def kernel_attributes(self) -> dict[str, dict[str, int]]:
         """Inspect compiled kernel registers, shared memory, and `local_spill_bytes`."""

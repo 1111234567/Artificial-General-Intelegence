@@ -4,6 +4,8 @@
 
 ## 阅读结果与取得完整材料
 
+[基因发育异构体 genomic-agent-v1](genomic-agent-v1/README.md)在 `CompositionalCausalWorld` `n=20` 留出种子（`5201..5220`，全程 `torch.no_grad()`，每次出生重抽 `7100` 突触，共 `140` 次正式运行、`0` 非有限值）上完成五臂及对称/阴性对照评测：`genomic_hetero_full`（`K=6`、`674` 基因参数，`57.25 ± 7.9368` 步）显著优于冻结可塑性（`100.0` 步、`p_holm_primary=1.5e-05`）与手工三因子基线（`96.925` 步），并分化出全 `6` 类细胞（`tau_span_active=0.7374`）且精确通过双置换等变（`0.0`）；但同等开发预算下被 `69` 维同质 `K=1` 显著反超（`44.8` 步，`p_holm_primary=0.008404`），且砍掉感官预测注入 `genomic_no_world_pred`（`51.075` 步，`p_holm_primary=0.228357`）在探查与总收益上更高。
+
 [自主演化 self-evolving-v6](self-evolving-v6/README.md)在 `n=20` 严格隔离留出种子下完成两项机制验证（共 `860` 次正式运行，0 非有限值）：1）`TransferA8World` 8 臂选择性分支解锁（`320` 次，`pou_related` 将 `era1_ep_to_70` 由 V5 `978.0 / 1173.0` 降至 `397.0 / 399.0`、旧独有保持升至 `93.20% / 94.36%`，相对冷启动 `pou_cold` 恢复速度持平且保留热启动与保持并存），完整数据见 [a8_selective_unlock_20seed.json](self-evolving-v6/a8_selective_unlock_20seed.json)；2）`continual-standard-v1` 外部三轨 9 臂同台扩展（`540` 次，`local_pou_dendrite` 全 3 轨超越 `local_wm_dendrite` 且消除 `ablation_beats_primary`，`seq_pmnist_delay` 居全场第一，但 `seq_rotmnist` 仍落后 `bptt_agi_orth -2.15 pp`），完整数据见 [continual_standard_v1_9arms_20seed.json](self-evolving-v6/continual_standard_v1_9arms_20seed.json)。
 
 [跨版本持续学习基准 continual-standard-v1](continual-standard-v1/README.md)依据 [统计与基准标准 v1](../benchmark-standard-v1.md)（`m=5` 开发集 `1901..1905` 同网格校准 + `n=20` 严格隔离留出种子 `2001..2020`，`2^20` 精确配对置换 + Holm-Bonferroni + BH-FDR）完成三条外部公开 Domain-IL 序列轨道（`seq_fashion_delay`, `seq_pmnist_delay`, `seq_rotmnist`）× `8` 臂共 `480` 次正式运行（另含 `300` 次开发标定，0 非有限值），完整逐种子与统计摘要存档于 [continual_standard_v1_20seed.json](continual-standard-v1/continual_standard_v1_20seed.json)。
@@ -84,7 +86,7 @@
 
 先读研究报告的指标定义和限制，再看对应的 JSON/CSV、图和协议。汇总中的文件路径与 SHA 可以追溯来源，但不包含来源文件本身；检查点、逐 tick 轨迹、优化器、世界和 RNG 状态通常仍在本机 `data/`。后续研究依赖完整前序存档，单独复制一张图或一份汇总不能恢复训练，也不能完成全部独立审计。
 
-本机运行默认将数组、日志和恢复文件写入 `data/`。项目另行版本化了部分索引、冻结个体、终代留出和 CPU 分发材料，大型归档使用 Git LFS。本机已于 `2026-11-28` 清理 10 月–11 月中旬未入 Git 的历史中间训练目录（释放约 `666 GB`），本目录 `docs/evidence/` 与受 Git 追踪的 `data/` 正式汇总、JSON/CSV、图表及 LFS 分发包均完整保留；当前活跃线检查点分别保存在本机 `data/unified-plastic-v1/` 及副机 `192.168.0.120` 的 `C:\agi\data\{unified-plastic-v2,unified-plastic-v3,self-evolving-v1}\`。查历史报告先看它列出的保管位置；查 11 月 20 日的正式原件，可直接按[复算包目录](reproduce-2026-11-20.md)选包，并用包内清单逐件核对。[忽略规则](../../.gitignore) · [LFS 与原始字节规则](../../.gitattributes)
+本机运行默认将数组、日志和恢复文件写入 `data/`。项目另行版本化了部分索引、冻结个体、终代留出和 CPU 分发材料，大型归档使用 Git LFS。本机已分别于 `2026-11-28`（释放约 `666 GB`）及 `2026-11-30`（清理已归档至 `docs/evidence/` 的 `continual-standard-v1`、`dual-gpu-bench`、`self-evolving-v2 ~ v6` 共 `18` 个未跟踪中间目录 `74` 个文件，释放 `5.34 MB`）完成冗余瘦身，本目录 `docs/evidence/` 正式汇总 JSON/CSV、图表及受 Git 追踪的 `data/` 分发包、两地点基准 `v1`、`data/unified-plastic-v1/`、`data/standard-cl/`（原始 IDX 缓存）均完整保留。查历史报告先看它列出的保管位置；查 11 月 20 日的正式原件，可直接按[复算包目录](reproduce-2026-11-20.md)选包，并用包内清单逐件核对。[忽略规则](../../.gitignore) · [LFS 与原始字节规则](../../.gitattributes)
 
 ## 研究线、数据根与可携带材料
 

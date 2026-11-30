@@ -1,6 +1,6 @@
 # 本机数据索引
 
-`data/` 保存原始运行结果、检查点、恢复材料及发布包。公开材料包括[晨间 CPU 分发材料](pulse-game/morning-20261119/README.md)、[自编辑回执](edit-receipt-20261119/run.json)、[一次反馈回访](revisit-choice-20261119/run.json)和[局部迹训练](local-trace-20261119/local/run.json)的检查点与评估记录，以及历史报告引用的研究资料。大型逐世界数据使用 Git LFS。本机已于 `2026-11-28` 清理 10 月–11 月中旬未入 Git 的历史训练中间目录（释放约 `666 GB`），现完整保留全部 Git 追踪分发材料、文档引用文件、两地点基准 v1、同质图 v1 检查点、文献参考与日志校验清单（共约 `934 MB`）。按研究问题查报告与证据，见[研究证据索引](../docs/evidence/README.md)；运行与恢复入口见[实验代码索引](../experiments/README.md)。
+`data/` 保存 Git 追踪或文档引用的原始运行结果、检查点、恢复材料及发布包。公开材料包括[晨间 CPU 分发材料](pulse-game/morning-20261119/README.md)、[自编辑回执](edit-receipt-20261119/run.json)、[一次反馈回访](revisit-choice-20261119/run.json)和[局部迹训练](local-trace-20261119/local/run.json)的检查点与评估记录，以及历史报告引用的研究资料。大型逐世界数据使用 Git LFS。本机已先后于 `2026-11-28`（清理 10 月–11 月中旬未入 Git 的历史中间目录，释放约 `666 GB`）及 `2026-11-30`（清理已正式归档至 `docs/evidence/` 的 `continual-standard-v1`、`dual-gpu-bench`、`self-evolving-v2 ~ v6` 共 `18` 个未跟踪临时跑批目录 `74` 个文件，释放 `5,342,343` 字节 / `5.34 MB`）完成冗余瘦身；现完整保留全部 Git 追踪材料、文档直链目录、两地点基准 `v1`、同质图 `v1` 检查点、外部公开 IDX 缓存 `data/standard-cl/`、文献参考与日志校验清单。按研究问题查报告与证据，见[研究证据索引](../docs/evidence/README.md)；运行与恢复入口见[实验代码索引](../experiments/README.md)。
 
 ## 研究档案与分发
 
@@ -8,9 +8,8 @@
 
 | 目的 | 本机入口 | 关联说明 |
 |---|---|---|
-| 查 `self-evolving-v6` `A=8` 选择性解锁与外标 9 臂合并结果 | `data/self-evolving-v6/`（含原始 `local_pou_dendrite_raw_20seed.json` 与双份正式汇总） | 精选 320 次 `A=8` 汇总与 540 次外标 9 臂汇总归档于 [a8_selective_unlock_20seed.json](../docs/evidence/self-evolving-v6/a8_selective_unlock_20seed.json) 与 [continual_standard_v1_9arms_20seed.json](../docs/evidence/self-evolving-v6/continual_standard_v1_9arms_20seed.json)（报告见 [v6 证据报告](../docs/evidence/self-evolving-v6/README.md)） |
-| 查 `continual-standard-v1` 原始跑批结果与外标缓存 | `data/continual-standard-v1/` 与 `data/standard-cl/`（原始 IDX） | 精选 480 次正式汇总 JSON 归档于 [continual_standard_v1_20seed.json](../docs/evidence/continual-standard-v1/continual_standard_v1_20seed.json)，协议见 [benchmark-standard-v1.md](../docs/benchmark-standard-v1.md) |
-| 查同质可塑图与自主演化的检查点及证据边界 | 本机 `data/unified-plastic-v1/` 与 `data/self-evolving-v2-stage{1,2,3}/`；副机 `192.168.0.120` `C:\agi\data\{unified-plastic-v2,unified-plastic-v3,self-evolving-v1}\` | 正式汇总、速度基准与逐组诊断 JSON 均保存在 `docs/evidence/` 对应目录：[v1](../docs/evidence/unified-plastic-v1/README.md) · [v2](../docs/evidence/unified-plastic-v2/README.md) · [v3](../docs/evidence/unified-plastic-v3/README.md) · [self-evolving-v1](../docs/evidence/self-evolving-v1/README.md) · [self-evolving-v2](../docs/evidence/self-evolving-v2/README.md) |
+| 查外部公开数据集原始 IDX 缓存与 `continual-standard-v1` / `v6` 正式结果 | 本机保留原始缓存 `data/standard-cl/`（原始 MNIST / Fashion-MNIST IDX） | `continual-standard-v1`（`480` 次基线）与 `self-evolving-v6`（`A=8` `320` 次 + 外标 9 臂 `540` 次）正式汇总均归档于 [docs/evidence/continual-standard-v1/](../docs/evidence/continual-standard-v1/README.md) 与 [docs/evidence/self-evolving-v6/](../docs/evidence/self-evolving-v6/README.md) |
+| 查同质可塑图与自主演化的检查点及证据边界 | 本机保留 [unified-plastic-v1/](unified-plastic-v1/) 检查点（`v2~v6` 临时跑批中间文件已随正式归档后清理） | 正式汇总、速度基准与逐组诊断 JSON 均保存在 `docs/evidence/` 对应目录：[v1](../docs/evidence/unified-plastic-v1/README.md) · [v2](../docs/evidence/unified-plastic-v2/README.md) · [v3](../docs/evidence/unified-plastic-v3/README.md) · [self-evolving-v1 ~ v6](../docs/evidence/README.md) |
 | 找某条研究线的逐种子数据和原始存档 | `data/<研究名>/<运行版本>/`，具体路径见证据索引 | 先看报告的指标口径，再核对对应协议、逐种子结果和来源 SHA。[研究证据索引](../docs/evidence/README.md) |
 | 查共享图、私有符号或局部学习规则 | [undirected/](undirected/) | 首轮共享图为 `main-v1/`。后续运行按起始日期与实验命名。[共享图结果](../docs/undirected-results-2026-10-30.md) · [局部学习规则](../docs/local-rule-experiment-2026-11-19.md) |
 | 查初始化搜索的代际进度和恢复材料 | [11 月 11 日 FP32 主研究](seed-evolution/2026-11-11-large-v1/) · [11 月 15 日 BF16 放大](seed-evolution/2026-11-15-scale-bf16-v1/) | `progress.json` 是阶段状态。按对应协议和调度修订辨认恢复入口。[FP32 完整结果](../docs/evidence/seed-evolution-2026-11-11-large/report.md) · [初始化搜索代码说明](../experiments/seed_evolution/README.md) |

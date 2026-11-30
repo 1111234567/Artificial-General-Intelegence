@@ -4,6 +4,13 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-30 — 全仓文档整理与基因发育异构体原型 `genomic-agent-v1`（`n=20` 五臂盲测 `140` 次）
+
+- **全仓大白话主线重组与结构同步**：用通俗中文重写 [README.md](README.md)、[agi.md](agi.md) 与 [docs/design.md](docs/design.md)，明确区分当前主线 `genomic-agent-v1` 与已封存规则补丁实验；同步 [data/README.md](data/README.md)、[docs/evidence/README.md](docs/evidence/README.md)、[scripts/README.md](scripts/README.md) 与 [experiments/pulse_game/INDEX.md](experiments/pulse_game/INDEX.md) 以反映双 GPU 调度器默认本地模式、5 个 V4/V5 CUDA 模块合流至 `cuda_kernels/` 以及过期中间目录清理。
+- **基因发育原型 `genomic-agent-v1` 首轮盲测落地**：在连续 4 段 `CompositionalCausalWorld` 上完成 `n=20` 五臂 + 双对称/阴性对照（`140` 次，全 `torch.no_grad()`，0 非有限值），详见 [docs/evidence/genomic-agent-v1/README.md](docs/evidence/genomic-agent-v1/README.md)。
+  - `genomic_hetero_full`（`K=6`，`674` 基因参数，分化出全部 `6` 类细胞、`tau_span=0.7374`）主指标 `novel_steps_to_mastery = 57.25 ± 7.9368` 步，大幅优于冻结可塑性（`100.0` 步，`p_holm=1.5e-05`）与固定三因子手工基线（`96.925` 步，`p_holm=1.5e-05`），通过 `dual_perm` 精确等变（`0.0`）并在 `shuffled_feedback`（`98.0` 步）下崩盘。
+  - **公开记录两项未赢消融**：同等开发预算下 `69` 维同质 `K=1` 显著反超全配（`44.8` 步，`p_holm=0.008404`），砍掉感官预测注入（`51.075` 步，`p_holm=0.228357`）在探查与总收益上更高。
+
 ## 2026-11-30 — 自主演化 `self-evolving-v6`：PoU 顶树突选择性解锁（`A=8` `320` 次）与外部三轨 9 臂扩展（`540` 次）
 
 - **Part I：PoU 顶树突选择性解锁消除 V5 掌握期负迁移死锁（[self_evolving_v6_selective_unlock.py](experiments/pulse_game/self_evolving_v6_selective_unlock.py)）**：在无 `era_id` 与全 `torch.no_grad()`（Akrout et al. 2019 权重镜像）下，以 Partition-of-Unity 互补门控与外奖赏负惊奇局部招募 + 二阶矩定向衰减在 `TransferA8World` 完成 `n=20`（`4601..4620`）`320` 次留出评测（[a8_selective_unlock_20seed.json](docs/evidence/self-evolving-v6/a8_selective_unlock_20seed.json)）。`pou_related` 将 `era1_ep_to_70` 由 `978.0 / 1173.0` 压低至 `397.0 / 399.0`（`p_holm=4.6e-5 / 1.3e-5`）、`ret_era0_unique_acc` 由 `56.43% / 62.29%` 升至 `93.20% / 94.36%`（纯慢 `zF_u` `83.81% / 85.21%`），去惊奇与去正交消融均显著劣化；同时如实披露其 `era1_ep_to_70` 相对冷启动（`399.0 / 466.0`）与无关前史（`374.0 / 391.0`）持平（`positive_transfer_vs_cold_holm=False`），优势体现为前 12 块热启动（`47.77% / 45.85%` vs `31.08% / 29.58%`）与高保持并存。新增 5 项单测 [test_self_evolving_v6_selective_unlock.py](experiments/pulse_game/tests/test_self_evolving_v6_selective_unlock.py) 并纳入 `DEFAULT_PYTEST_TARGETS`（增至 19 个测试文件）。
