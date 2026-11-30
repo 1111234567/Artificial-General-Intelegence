@@ -1,22 +1,28 @@
-# `experiments/genomic_agent` (`genomic-agent-v1`)
+# `experiments/genomic_agent`（`genomic-agent-v1` & `genomic-agent-v2`）
 
-基因发育异构体原型包：用压缩基因组（约 674 个参数）发育出具有多种时间常数与可塑性规律的异构神经群体，在不断电、不重置状态、无阶段边界提示的连续因果世界中进行主动试探与在线自修改。
+基因发育异构体实验包：验证压缩发育基因组长出异构神经细胞群后，在不断电、无阶段提示的连续因果世界中**关闭全部反向传播、靠局部自我改写适应新环境与保留旧能力**，并在 `v2` 中对不同架构施行**严格整数同参数量对齐（`140 / 280 / 560` 基因参数，统一 `6,332` 突触槽）**。
 
 ## 模块结构
 
-- `world.py`：`CompositionalCausalWorld`（4 段连续时间流：初始机制 → 未见组合变体 → 符号反转变体 → 突袭回访早期机制；支持试探动作改变下一拍物理特征与 `permute_ports` / `permute_actions` 双置换）。
-- `genome.py`：`DevelopmentalGenome`（$K=6$ 细胞原型与 $K \times K$ 类间连接/可塑性规则，严禁直接编码 $N \times N$ 任务连接；每次出生按全新 `birth_seed` 重抽稀疏图与初始连接）及 `extract_cell_type_anatomy`。
-- `organism.py`：细胞物理时间常数 $\tau \in (0.03, 0.92)$、E/I 极性与稀疏侧向竞争、下一拍感官预测 $\hat{x}_{t+1}$ 与预测落差驱动的全网 2D 调质广播 $m_t$、局部无反传改写（含冻结可塑性与固定超参三因子基线 `HandcraftedLocalOrganism`）。
-- `evolve.py`：仅在开发世界种子（`5101..5105`）运行的混合胚胎训练（截断时间反传 Meta-TBPTT + 种群结构/类型比例进化 NES）。
-- `evaluate.py`：在隔离留出种子（`5201..5220`，`n=20`）上全程 `torch.no_grad()` 的五臂对照与对称/阴性检验，调用 `experiments.continual_benchmark.stats` 输出精确配对置换 `p_exact`、Holm-Bonferroni、BH-FDR、Bootstrap CI 与 `audit_flags`，并保存至 `docs/evidence/genomic-agent-v1/genomic_agent_v1_20seed.json`。
-- `tests/test_genomic_agent.py`：CPU 离线单元测试。
+- **`genomic-agent-v2`（严格同参数量版本与完整消融缩放套件）**：
+  - `iso_genome.py`：`MorphogenHeteroGenome`（连续 4D 空间形态发生素场 + 共享解码器）、`DiscreteLowRankHeteroGenome`（`K=6` 离散低秩原型）、`CollapsedMorphogenHomoGenome`（同结构仅强行把隐向量取全脑均值、直接检验“分化”本身净贡献）、`IsoParamHomoRichRuleGenome`（全脑同质、把多余基因全花在非线性局部规则与调质 MLP）。四者在 `"base"` 档均严格等于 **`280` 基因参数**，`Morphogen` / `Collapsed` / `HomoRichRule` 在 `"small" / "base" / "large"` 均精确对齐 **`140 / 280 / 560`**，开发时均按 `birth_seed` 从零重抽 **`6,332`** 突触槽。
+  - `v2_organism.py`：单迹局部突触 `W_rec_delta / W_act_delta`（移除 `v1` 隐藏快慢双迹）、精度归一化端口等变惊奇标量、`detach_pred_from_h` 预测头梯度隔离选项、`zero_h_on_delay` 与细胞敲除 `lesion_mask` 因果钩子。
+  - `multi_scale_world.py`：`MultiScaleCausalWorld`（5 时代 `840` 拍，带随机 `(1, 2, 4)` 拍黑窗工作记忆检验）与 `ContinualRevisit6EraWorld`（`555` 拍 6 时代无重置反复回访流 `r0 -> r1 -> r0 -> r2 -> r1 -> r0`）。
+  - `v2_evolve.py` / `v2_evaluate.py` / `v2_ablate_and_scale.py`：零深拷贝张量复用胚胎期混合训练（`DEV_WORLD_SEEDS = 5101..5105`）、`EVAL_WORLD_SEEDS = 5201..5220` 全盲 `n=20` 评测、`exp2a~exp3b` 一键复现驱动，正式汇总见 [genomic-agent-v2 证据报告](../../docs/evidence/genomic-agent-v2/README.md)。
+  - `tests/test_genomic_agent_v2.py`：精确等参数计数、全参数非零梯度、成人断奶禁反传、双端全等变、零样本尺度扩展与 6 时代回访单测。
+- **`genomic-agent-v1`（已冻结首轮原型基线，保持只读不改动）**：
+  - `world.py` / `genome.py` / `organism.py` / `evolve.py` / `evaluate.py` / `tests/test_genomic_agent.py`：首轮 `674` vs `69` 参数原型，正式结果见 [genomic-agent-v1 证据报告](../../docs/evidence/genomic-agent-v1/README.md)。
 
-## 运行命令
+## 常用运行命令
 
 ```powershell
-# 运行本包单元测试
-.\.venv\Scripts\python.exe -B -m pytest -q experiments/genomic_agent/tests/test_genomic_agent.py
+# 运行 genomic_agent v1 + v2 全部离线单测
+.\.venv\Scripts\python.exe -B -m pytest -q experiments/genomic_agent/tests/test_genomic_agent.py experiments/genomic_agent/tests/test_genomic_agent_v2.py
 
-# 运行训练与 n=20 盲测（CUDA 或 CPU）
-.\.venv\Scripts\python.exe -B -m experiments.genomic_agent.evaluate --device cuda
+# 运行 v2 基础主线评测（Compositional 或 MultiScale）
+.\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v2_evaluate --world-kind v1_compositional --device cuda
+.\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v2_evaluate --world-kind multiscale --device cuda
+
+# 运行 v2 Stage 2+3 全套消融、亚群敲除、6 时代回访与跨体量缩放（exp2a~exp3b）
+.\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v2_ablate_and_scale --exp all --device cuda
 ```

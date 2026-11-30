@@ -6,7 +6,7 @@
 
 | 目录 | 用途 | 主要依赖 |
 |---|---|---|
-| [genomic_agent](genomic_agent/README.md) | 基因发育异构体原型（`genomic-agent-v1`）：压缩发育基因组（`674`/`69` 参数）、连续不断电组合因果世界、成年无反传异构快慢局部可塑性、混合开发训练与 `n=20` 五臂隔离评测（6 项单测）。[n=20 证据报告](../docs/evidence/genomic-agent-v1/README.md) | PyTorch、NumPy |
+| [genomic_agent](genomic_agent/README.md) | 基因发育异构体 `v1`（归档 `674/69p`）与严格同参数量 **`genomic-agent-v2`（`140/280/560` 整数对齐、`6,332` 单迹突触）**：连续组合流、变长黑窗 `MultiScaleCausalWorld`、6 时代连续回访 `ContinualRevisit6EraWorld`、亚群因果敲除与跨脑体量迁移（14 项离线单测）。[v2 证据报告](../docs/evidence/genomic-agent-v2/README.md) · [v1 归档](../docs/evidence/genomic-agent-v1/README.md) | PyTorch、NumPy |
 | [continual_benchmark](continual_benchmark/README.md) | 跨版本冻结的外部公开持续学习三轨基准（`seq_fashion_delay / seq_pmnist_delay / seq_rotmnist`）、`continual-stats-v1` 统计引擎（`m=5 / n=20`、`2^20` 精确符号置换、Holm / BH-FDR、`audit_flags`）及 6 项离线单测。[评测标准 v1](../docs/benchmark-standard-v1.md) · [n=20 证据报告](../docs/evidence/continual-standard-v1/README.md) | PyTorch、NumPy（复用到缓存 IDX 数据集） |
 | [pulse_game](pulse_game/INDEX.md) | 游戏中的生内学习、冲突规则回访、主动探查和连续状态恢复。[11 月 19 日报告](../docs/pulse-game-morning-2026-11-19.md) · [自主演化 self-evolving-v1](../docs/evidence/self-evolving-v1/README.md) | 冻结运行包用 NumPy，训练与 GPU 对照使用 PyTorch |
 | [persistent](persistent/README.md) | 可寻址记忆、共享循环、梯度截断、自评与奖励适应的受控实验 | PyTorch；CUDA 可选，绘图另需 Matplotlib |

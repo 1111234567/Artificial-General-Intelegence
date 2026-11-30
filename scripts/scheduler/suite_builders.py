@@ -38,6 +38,7 @@ DEFAULT_PYTEST_TARGETS = (
     "experiments/pulse_game/tests/test_dual_gpu_scheduler.py",
     "experiments/continual_benchmark/tests/test_continual_benchmark.py",
     "experiments/genomic_agent/tests/test_genomic_agent.py",
+    "experiments/genomic_agent/tests/test_genomic_agent_v2.py",
 )
 
 _RANGE_4101 = ",".join(str(s) for s in range(4101, 4111))

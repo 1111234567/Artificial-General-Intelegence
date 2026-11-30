@@ -2,7 +2,7 @@
 
 # agi — 实验总索引与证据地图
 
-研究记录更新至 2026-11-30。按问题找完整报告见[分主题报告](reports/README.md)，逐种子分母、冻结协议、源码指纹与失败记录从[证据目录](evidence/README.md)进入。研究目标见[设计](design.md)，方法复核见[评审](review-2026-10-26.md)，历史卷见[归档](archived/README.md)。
+研究记录更新至 2026-12-01。按问题找完整报告见[分主题报告](reports/README.md)，逐种子分母、冻结协议、源码指纹与失败记录从[证据目录](evidence/README.md)进入。研究目标见[设计](design.md)，方法复核见[评审](review-2026-10-26.md)，历史卷见[归档](archived/README.md)。
 
 [当前判断与下一轮优先检验的问题](../agi.md#当前证据) · [复算包目录](evidence/reproduce-2026-11-20.md)
 
@@ -14,15 +14,15 @@
 | 10 月 28 日–11 月上旬 | 回路、生退边和共享连接能否保住旧能力？即使状态里仍有正确内容，身体能否在合法时机出手？ | [渐退与再生长](rewiring-experiment-2026-10-28.md) · [无向图](undirected-results-2026-10-30.md) · [长任务与旧规则回访](reports/memory/learn-remember-experiment-2026-11-03.md) · [结束时机](teacher-timing-experiment-2026-11-06.md) |
 | 11 月 7–18 日 | 先让模型学习把请求与回执绑定，再搜索出生接线和可塑规则。等待、版本判断和学习私有符号分别计分。 | [学习绑定](reports/memory/learned-binding-experiment-2026-11-07.md) · [初始化搜索](evidence/seed-evolution-2026-11-11-large/report.md) · [四群交叉与有向图](../experiments/undirected/README.md#连续图搜索的终代记录) |
 | 11 月 19–20 日 | 从一次味觉如何写进图，追到新旧经验能否共存、主体能否借助内部试探，在需要时用上较早的事实。 | [自写启蒙](self-writing-bootstrap-2026-11-19.md) · [写入落点](edge-site-2026-11-20.md) · [本体向副区发问](fork-lesson-2026-11-20.md) · [双复查](double-visit-2026-11-20.md) |
-| 11 月 21–30 日 | 拆掉外挂 GRU 后转向无辅助损失自主演化（`self-evolving-v1 ~ v6`：双端全等变、预测进展好奇心、双隔室顶树突、Akrout 权重镜像与 PoU 选择性解锁），冻结外部基准 `continual-standard-v1`；摸清手写规则上限后转向基因发育异构体 `genomic-agent-v1` 并完成 `n=20` 五臂盲测。 | [genomic-agent-v1](evidence/genomic-agent-v1/README.md) · [现行设计](design.md) · [自主演化 v6](evidence/self-evolving-v6/README.md) · [跨版本评测标准 v1](benchmark-standard-v1.md) · [外标基线报告](evidence/continual-standard-v1/README.md) · [v5](evidence/self-evolving-v5/README.md) · [v4](evidence/self-evolving-v4/README.md) · [v3](evidence/self-evolving-v3/README.md) · [v2](evidence/self-evolving-v2/README.md) · [v1](evidence/self-evolving-v1/README.md) · [同质图 v3](evidence/unified-plastic-v3/README.md) |
+| 11 月 21 日–12 月 1 日 | 拆掉外挂 GRU 后转向无辅助损失自主演化（`self-evolving-v1 ~ v6`：双端全等变、预测进展好奇心、双隔室顶树突、Akrout 权重镜像与 PoU 选择性解锁），冻结外部基准 `continual-standard-v1`；随后全面转向**严格整数同参数基因发育异构体**（先建 `genomic-agent-v1`，再在 `genomic-agent-v2` 拉平 `140 / 280 / 560` 参数量完成 `7` 组共 `2,420` 次留出盲测）。 | [genomic-agent-v2](evidence/genomic-agent-v2/README.md) · [v1 归档](evidence/genomic-agent-v1/README.md) · [现行设计](design.md) · [自主演化 v6](evidence/self-evolving-v6/README.md) · [跨版本评测标准 v1](benchmark-standard-v1.md) · [外标基线报告](evidence/continual-standard-v1/README.md) · [v5](evidence/self-evolving-v5/README.md) · [v4](evidence/self-evolving-v4/README.md) · [v3](evidence/self-evolving-v3/README.md) · [v2](evidence/self-evolving-v2/README.md) · [v1](evidence/self-evolving-v1/README.md) · [同质图 v3](evidence/unified-plastic-v3/README.md) |
 
 ## 各轮结果
 
-> **阅读提示**：`genomic-agent-v1`、`v6` 与 `continual-standard-v1` 为当前活跃主线与最新实测基准；下方 10 月–11 月中下旬条目均属**已封存阶段证据**，逐指标详细数字、置信区间与检验 `p` 值请点开对应证据页。
+> **阅读提示**：`genomic-agent-v2`、`v6` 与 `continual-standard-v1` 为当前活跃主线与最新实测基准；下方 10 月–11 月中下旬条目均属**已封存阶段证据**，逐指标详细数字、置信区间与检验 `p` 值请点开对应证据页。
 
 | 最近研究（活跃基准 & 已封存基线） | 实测结论与真实边界（详细数值见各自证据页） |
 |---|---|
-| **活跃主线**：基因发育异构体原型（`genomic-agent-v1`） | [genomic-agent-v1 证据报告](evidence/genomic-agent-v1/README.md)（`n=20` 共 `140` 次，全无反传）：`genomic_hetero_full`（`K=6`，`674` 基因参数）以 `57.25` 步大幅优于冻结可塑性（`100.0` 步，`p_holm=1.5e-05`）与手工三因子基线（`96.925` 步，`p_holm=1.5e-05`），通过双置换精确等变（`0.0`）及因果置乱对照（`98.0` 步），并发育分化出全 `6` 类细胞（`tau_span=0.7374`）；**真实反超/失败项**：同等预算下 69 维同质臂 `K=1` 显著反超（`44.8` 步，`p_holm=0.008404`），砍掉感官预测注入未掉点反略升（`51.075` 步，`p_holm=0.228357`，探查效率 `0.3498` vs `0.2403` 显著更高）。 |
+| **活跃主线**：严格同参数基因发育异构体（`genomic-agent-v2`） | [genomic-agent-v2 证据报告](evidence/genomic-agent-v2/README.md)（7 组 `n=20` 共 `2,420` 次留出运行，严格整数等参 `140 / 280 / 560` 统一发育 `6,332` 单迹突触）：1）同为 `280` 维，把参数用于形态发生素异构发育全线显著优于等参数通用局部规则 MLP `homo_rich_rule`（`exp1a`：`29.20 vs 38.23` 步，`p_holm=0.00729`；`exp2a` 延迟提交 `71.33% vs 59.94%`，`p=0.00006`；`exp2c` 6 时代回访 `77.92% vs 27.08%`，`p<1e-5`）；2）在 6 时代反复回访流 `exp2c` 中，`morphogen_hetero` 以 **`77.92%`** 回访前 4 步准确率显著战胜只关掉细胞分化的 `collapsed_homo`（`55.00%`, `p_exact=0.00384`, $d_z=+0.73$），`exp2b` 25% 亚群敲除证实慢衰减骨架（回访 `-13.75 pp`, `p=0.0115`）与快改写群（新学 `+29.57` 步, `p=0.0005`）形成双重因果分离，且 `N=64` 基因组零重训放大至 `N=128` 时 `old3` 升至 `76.67%` 并在黑窗反超 `collapsed_homo`；3）**真实边界与反超项**：0 延迟 4 段速学与 `collapsed_homo` 打平（`29.20 vs 29.07` 步），带外部 `outcome_clear_gate` 的单期黑窗 `exp1b/exp2a` 上 `collapsed_homo` 靠全脑慢整合（`τ=0.912`）显著更快（`88.75 vs 109.85` 步，`p_holm=0.030`），扩到 `560` 参数时同代演化预算下退化至 `36.67` 步。（首轮非等参原型 `genomic-agent-v1` 详见 [v1 归档](evidence/genomic-agent-v1/README.md)）。 |
 | **活跃基准**：PoU 顶树突选择性解锁与外标 9 臂同台（`self-evolving-v6`） | [v6 证据报告](evidence/self-evolving-v6/README.md)（`n=20` 共 `860` 次）：在 `TransferA8World` 消除了 V5 掌握期负迁移死锁、旧独有规则保持升至 `93%–94%`，但恢复速度相对冷启动持平（优势体现在前 12 块热启动与高保持并存）；在外部三轨 9 臂同台全面胜过 V5 局部基线并清除消融反超警报，高干扰延迟轨 `seq_pmnist_delay` 跑赢 BPTT，但零延迟旋转 `seq_rotmnist` 仍落后全反传天际线。 |
 | **活跃基准**：跨版本外部公开持续学习基线（`continual-standard-v1`） | [外标 8 臂基线报告](evidence/continual-standard-v1/README.md)依据 [评测标准 v1](benchmark-standard-v1.md)（`m=5` 标定 + `n=20` 留出 `480` 次）：确认顶树突与正交在延迟高干扰轨上是必需因果机制，同时暴露二分类延迟轨上简化版反超、零延迟旋转轨上局部对角迹落后于精确反传的瓶颈。 |
 | **已封存**：双隔室+睡眠、权重镜像与外标 CL（`self-evolving-v5`） | [v5 证据报告](evidence/self-evolving-v5/README.md)（`n=10` 共 `650` 次）：证实长延时保持来自顶树突隔室而非无回放睡眠（后者会冲刷早先记忆拉低总分）；暴露出 `A=8` 正交锁定引发掌握期负迁移；外部静态 MLP 上纯前向权重镜像接近带反传 OWM。 |

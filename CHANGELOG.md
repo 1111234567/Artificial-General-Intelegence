@@ -4,6 +4,15 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-12-01 — 严格同参数量基因发育研究 `genomic-agent-v2`（7 组 `n=20` 盲测 `2,420` 次）
+
+- **代码与等参数基座落地（[experiments/genomic_agent/](experiments/genomic_agent/README.md)）**：新增 [iso_genome.py](experiments/genomic_agent/iso_genome.py)、[v2_organism.py](experiments/genomic_agent/v2_organism.py)、[multi_scale_world.py](experiments/genomic_agent/multi_scale_world.py)、[v2_evolve.py](experiments/genomic_agent/v2_evolve.py)、[v2_evaluate.py](experiments/genomic_agent/v2_evaluate.py)、[v2_ablate_and_scale.py](experiments/genomic_agent/v2_ablate_and_scale.py) 与单测 [test_genomic_agent_v2.py](experiments/genomic_agent/tests/test_genomic_agent_v2.py)（纳入 `DEFAULT_PYTEST_TARGETS`，全仓测试目标增至 21 个），保持 `v1` 原文件与证据只读不变。所有可训臂在 `small / base / large` 均精确对齐 `140 / 280 / 560` 整数基因参数（全部非零梯度）并统一编译为 `6,332` 单迹新生突触，消除 `v1` `674` vs `69` 规模偏差、隐藏快慢双迹及固定误差矩阵直连扰动。
+- **7 组隔离留出盲测（`5201..5220`，全无反传，0 非有限值）归档至 [docs/evidence/genomic-agent-v2/README.md](docs/evidence/genomic-agent-v2/README.md)**：
+  - **`exp1a` & `exp1b`（`280p` 基准）**：`morphogen_hetero` 在 0 延迟与变长黑窗上均显著超越把同等基因参数花在通用非线性局部规则 MLP 上的 `homo_rich_rule`（`exp1a` `29.20 vs 38.23` 步、`p_holm=0.00729`；`exp1b` 延迟准确率 `70.85% vs 59.94%`、`p=0.00003`），`zero_h_on_delay` 跌至 `26.93%`（`p<1e-6`）；但因外部 `outcome_clear_gate` 清零捷径，去分化对照 `collapsed_homo` 靠全脑慢整合（`τ=0.912`）在 `exp1b` 步数显著反超（`88.75 vs 114.08`, `p_holm=0.00747`），同时 `no_world_pred` 获最高多时代回访（`55.00%`）。
+  - **`exp2a` 预测梯度分离**：截断 `loss_pred` 向 `h_new` 求导后，带世界预测的 `morphogen_hetero_clean_pred` 改善为 `109.85` 步 / `old3 38.33%`（`p_holm=0.03698` 胜 `homo_rich_rule`），但仍落后 `collapsed_homo`（`88.75`, `p_holm=0.03034`）。
+  - **`exp2b` & `exp2c`（因果分工与 6 时代反复回访）**：在 6 时代无重置连续流 `exp2c` 中，`280p` `morphogen_hetero` 分化出 `act_decay ∈ [0.7195, 0.9982]`，以 **`77.92%`** 回访准确率显著击败 `collapsed_homo`（`55.00%`, `p_exact=0.00384`, $d_z=+0.73$）与 `homo_rich_rule`（`27.08%`, `p<1e-5`）；25% 亚群敲除实证慢骨架（回访 `-13.75 pp`, `p=0.0115`）与快可塑群（新学 `+29.57` 步, `p=0.0005`）双重因果分离。
+  - **`exp3a` & `exp3b`（`140/280/560` 缩放与 `N=32..128` 零样本迁移）**：验证 `280p` 为当前固定演化预算甜点（`560p` 反退化至 `36.67` 步）；将 `N=64` 练成的 `280p` 形态发生素基因组 0 重训放大到 `N=128`（`20,796` 突触），0 延迟回访保持单调升至 `76.67%`（领先 `collapsed_homo +30.00 pp`, `p=0.0041`），并在多尺度黑窗任务上以 `92.58 vs 95.75` 步完成对 `collapsed_homo` 的反超。
+
 ## 2026-11-30 — 全仓文档整理与基因发育异构体原型 `genomic-agent-v1`（`n=20` 五臂盲测 `140` 次）
 
 - **全仓大白话主线重组与结构同步**：用通俗中文重写 [README.md](README.md)、[agi.md](agi.md) 与 [docs/design.md](docs/design.md)，明确区分当前主线 `genomic-agent-v1` 与已封存规则补丁实验；同步 [data/README.md](data/README.md)、[docs/evidence/README.md](docs/evidence/README.md)、[scripts/README.md](scripts/README.md) 与 [experiments/pulse_game/INDEX.md](experiments/pulse_game/INDEX.md) 以反映双 GPU 调度器默认本地模式、5 个 V4/V5 CUDA 模块合流至 `cuda_kernels/` 以及过期中间目录清理。
