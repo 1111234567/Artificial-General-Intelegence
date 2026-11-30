@@ -4,6 +4,8 @@
 
 ## 阅读结果与取得完整材料
 
+[自主演化 self-evolving-v6](self-evolving-v6/README.md)在 `n=20` 严格隔离留出种子下完成两项机制验证（共 `860` 次正式运行，0 非有限值）：1）`TransferA8World` 8 臂选择性分支解锁（`320` 次，`pou_related` 将 `era1_ep_to_70` 由 V5 `978.0 / 1173.0` 降至 `397.0 / 399.0`、旧独有保持升至 `93.20% / 94.36%`，相对冷启动 `pou_cold` 恢复速度持平且保留热启动与保持并存），完整数据见 [a8_selective_unlock_20seed.json](self-evolving-v6/a8_selective_unlock_20seed.json)；2）`continual-standard-v1` 外部三轨 9 臂同台扩展（`540` 次，`local_pou_dendrite` 全 3 轨超越 `local_wm_dendrite` 且消除 `ablation_beats_primary`，`seq_pmnist_delay` 居全场第一，但 `seq_rotmnist` 仍落后 `bptt_agi_orth -2.15 pp`），完整数据见 [continual_standard_v1_9arms_20seed.json](self-evolving-v6/continual_standard_v1_9arms_20seed.json)。
+
 [跨版本持续学习基准 continual-standard-v1](continual-standard-v1/README.md)依据 [统计与基准标准 v1](../benchmark-standard-v1.md)（`m=5` 开发集 `1901..1905` 同网格校准 + `n=20` 严格隔离留出种子 `2001..2020`，`2^20` 精确配对置换 + Holm-Bonferroni + BH-FDR）完成三条外部公开 Domain-IL 序列轨道（`seq_fashion_delay`, `seq_pmnist_delay`, `seq_rotmnist`）× `8` 臂共 `480` 次正式运行（另含 `300` 次开发标定，0 非有限值），完整逐种子与统计摘要存档于 [continual_standard_v1_20seed.json](continual-standard-v1/continual_standard_v1_20seed.json)。
 
 [自主演化 self-evolving-v5](self-evolving-v5/README.md)汇总了顶树突隔室、无回放睡眠消融、`A=8` / `2D` Akrout 局部权重镜像与全 7 方法同口径 `--dev-tune` 外部 CL 重测共 `650` 次 `n=10` 运行（均附 `p_holm_vs_arms` 校正，0 非有限值），收录 7 份精选汇总：[P1 双隔室+睡眠标准](self-evolving-v5/p1_standard_10seed.json)、[P1 盲测](self-evolving-v5/p1_holdout_10seed.json)、[P2 A=8 迁移标准](self-evolving-v5/p2_a8_standard_10seed.json)、[P2 A=8 盲测](self-evolving-v5/p2_a8_holdout_10seed.json)、[P2 2D 控制标准](self-evolving-v5/p2_2d_standard_10seed.json)、[P2 2D 控制盲测](self-evolving-v5/p2_2d_holdout_10seed.json) 与 [外部标准 CL v5（含单头 Domain-IL）](self-evolving-v5/standard_cl_v5_10seed.json)。

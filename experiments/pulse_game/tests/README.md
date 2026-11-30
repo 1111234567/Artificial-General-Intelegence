@@ -8,6 +8,7 @@
 
 | 范围 | 测试 |
 |---|---|
+| `self-evolving-v6` PoU 顶树突选择性解锁、`24` 端口 + `8` 动作双置换等变（`< 1e-5`）、不透明 Akrout 权重镜像零反传对齐、`dev/eval` 隔离统计及低秩协方差数值稳定性（5 项） | [test_self_evolving_v6_selective_unlock.py](test_self_evolving_v6_selective_unlock.py)（5 项） |
 | `self-evolving-v5` 双隔室+自发睡眠去噪、`A=8` 局部反馈镜像与连续 `2D` `O(2)` 等变及零泄漏检验（12 项） | [test_self_evolving_v5_sleep_dendrite.py](test_self_evolving_v5_sleep_dendrite.py)（6 项）、[test_self_evolving_v5_transfer_scale.py](test_self_evolving_v5_transfer_scale.py)（6 项） |
 | `self-evolving-v4` B1–B4 连续探索、20 时代正交压缩、多步 OOD 序列与 6 时代统一有机体及零溢出 NVRTC/PyTorch 等价（23 项） | [test_self_evolving_v4_continuous.py](test_self_evolving_v4_continuous.py)（5 项）、[test_self_evolving_v4_compress.py](test_self_evolving_v4_compress.py)（6 项）、[test_self_evolving_v4_seq.py](test_self_evolving_v4_seq.py)（6 项）、[test_self_evolving_v4_unified.py](test_self_evolving_v4_unified.py)（6 项） |
 | 外部标准持续学习基准离线校验（不依赖网络，验证 OWM / GPM / `agi_orth` / 无反传 `agi_orth_local_wm` 与单头 Domain-IL / Holm-Bonferroni 统计） | [test_standard_cl_benchmark.py](test_standard_cl_benchmark.py)（5 项） |

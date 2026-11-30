@@ -82,15 +82,17 @@ def test_seed_protocol_disjoint_and_sample_sizes() -> None:
 
 
 def test_local_arms_strictly_backprop_free_no_autograd(monkeypatch) -> None:
-    """Forbid Tensor.backward globally and verify all 4 local arms run without autograd."""
+    """Forbid Tensor.backward globally and verify all 5 local arms run without autograd and with zero extra params."""
     def _forbid_backward(*_args, **_kwargs):
         raise AssertionError("Autograd Tensor.backward() must never execute in local arms")
 
     monkeypatch.setattr(torch.Tensor, "backward", _forbid_backward)
-    for arm in ("local_wm_dendrite", "local_wm_soma_only", "local_wm_no_orth", "local_dfa_dendrite"):
+    base_params = run_benchmark_arm("synthetic_seq_delay", "local_wm_dendrite", seed=1901, epochs=1, batch_size=64, device="cpu")["param_count"]
+    for arm in ("local_wm_dendrite", "local_wm_soma_only", "local_wm_no_orth", "local_dfa_dendrite", "local_pou_dendrite"):
         res = run_benchmark_arm("synthetic_seq_delay", arm, seed=1901, epochs=2, batch_size=64, device="cpu")
         assert 0.0 <= res["ACC"] <= 1.0
         assert 0.0 <= res["OOD_D12_ACC"] <= 1.0
+        assert res["param_count"] == base_params
 
 
 def test_jit_local_rollout_matches_reference_step_by_step() -> None:

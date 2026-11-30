@@ -140,7 +140,7 @@ def _precompute_feedforward(
     return mt_all, uh_all, g_all, ud_th_all, x_all
 
 
-def jit_local_rollout_train(
+def _rollout_train_core(
     xb: torch.Tensor,
     noise: torch.Tensor,
     phase_bank: torch.Tensor,
@@ -157,6 +157,8 @@ def jit_local_rollout_train(
     b_out: torch.Tensor,
     tau_h: torch.Tensor,
     use_dend: bool,
+    *,
+    conj_alpha: float = 0.0,
 ) -> tuple[
     torch.Tensor,
     torch.Tensor,
@@ -223,9 +225,95 @@ def jit_local_rollout_train(
             e_ud.mul_(keep_d.unsqueeze(-1)).addcmul_(phi_d.unsqueeze(-1), mt.unsqueeze(1))
             e_bd.mul_(keep_d).add_(phi_d)
 
-    z_final = torch.cat((h, d if use_dend else torch.zeros_like(h)), dim=-1)
+    if not use_dend:
+        z_final = torch.cat((h, torch.zeros_like(h)), dim=-1)
+    elif conj_alpha != 0.0:
+        z_final = torch.cat((h, d + float(conj_alpha) * (h * d)), dim=-1)
+    else:
+        z_final = torch.cat((h, d), dim=-1)
     logits = F.linear(z_final, w_out, b_out)
     return logits, z_final, h, e_uh, e_ud, e_bh, e_bd, e_wloc, e_wcross
+
+
+def jit_local_rollout_train(
+    xb: torch.Tensor,
+    noise: torch.Tensor,
+    phase_bank: torch.Tensor,
+    w_rf: torch.Tensor,
+    b_rf: torch.Tensor,
+    w_loc: torch.Tensor,
+    w_cross: torch.Tensor,
+    idx_cross: torch.Tensor,
+    u_h: torch.Tensor,
+    b_h: torch.Tensor,
+    u_d: torch.Tensor,
+    b_d: torch.Tensor,
+    w_out: torch.Tensor,
+    b_out: torch.Tensor,
+    tau_h: torch.Tensor,
+    use_dend: bool,
+) -> tuple[
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+]:
+    """Backprop-free forward rollout updating O(1)-in-T diagonal eligibility traces in-place."""
+    return _rollout_train_core(
+        xb, noise, phase_bank, w_rf, b_rf, w_loc, w_cross, idx_cross,
+        u_h, b_h, u_d, b_d, w_out, b_out, tau_h, use_dend, conj_alpha=0.0,
+    )
+
+
+def pou_conj_rollout_train(
+    xb: torch.Tensor,
+    noise: torch.Tensor,
+    phase_bank: torch.Tensor,
+    w_rf: torch.Tensor,
+    b_rf: torch.Tensor,
+    w_loc: torch.Tensor,
+    w_cross: torch.Tensor,
+    idx_cross: torch.Tensor,
+    u_h: torch.Tensor,
+    b_h: torch.Tensor,
+    u_d: torch.Tensor,
+    b_d: torch.Tensor,
+    w_out: torch.Tensor,
+    b_out: torch.Tensor,
+    tau_h: torch.Tensor,
+    use_dend: bool,
+    *,
+    conj_alpha: float = 0.55,
+) -> tuple[
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+]:
+    """Conjunctive soma-dendrite training rollout `[h, d + alpha*(h*d)]` returning `d` for local chain rule."""
+    logits, z_final, h, e_uh, e_ud, e_bh, e_bd, e_wloc, e_wcross = _rollout_train_core(
+        xb, noise, phase_bank, w_rf, b_rf, w_loc, w_cross, idx_cross,
+        u_h, b_h, u_d, b_d, w_out, b_out, tau_h, use_dend, conj_alpha=conj_alpha,
+    )
+    # Recover raw d from z_final[:, 64:] = d * (1 + alpha * h) when use_dend else zeros
+    if use_dend and conj_alpha != 0.0:
+        d_raw = z_final[:, int(h.shape[1]) :] / (1.0 + float(conj_alpha) * h)
+    elif use_dend:
+        d_raw = z_final[:, int(h.shape[1]) :]
+    else:
+        d_raw = torch.zeros_like(h)
+    return logits, z_final, h, d_raw, e_uh, e_ud, e_bh, e_bd, e_wloc, e_wcross
 
 
 def _rollout_eval_core(
@@ -247,6 +335,7 @@ def _rollout_eval_core(
     use_dend: bool,
     *,
     need_traj: bool = False,
+    conj_alpha: float = 0.0,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Shared differentiable/no-grad forward rollout over batched sensory projections."""
     bsz, t_stim, _p_dim = xb.shape
@@ -278,7 +367,12 @@ def _rollout_eval_core(
             g = g_all[:, t, :]
             d = (1.0 - CB_TAU_D) * (1.0 - g) * d + g * ud_th_all[:, t, :]
 
-    z_final = torch.cat((h, d if use_dend else torch.zeros_like(h)), dim=-1)
+    if not use_dend:
+        z_final = torch.cat((h, torch.zeros_like(h)), dim=-1)
+    elif conj_alpha != 0.0:
+        z_final = torch.cat((h, d + float(conj_alpha) * (h * d)), dim=-1)
+    else:
+        z_final = torch.cat((h, d), dim=-1)
     logits = F.linear(z_final, w_out, b_out)
     h_out = torch.cat(h_list, dim=0) if need_traj else h
     m_stim = mt_all[:, :t_stim, :].reshape(-1, int(mt_all.shape[-1]))
@@ -311,6 +405,34 @@ def jit_local_eval_rollout(
     return logits, z_final, h
 
 
+def pou_conj_eval_rollout(
+    xb: torch.Tensor,
+    noise: torch.Tensor,
+    phase_bank: torch.Tensor,
+    w_rf: torch.Tensor,
+    b_rf: torch.Tensor,
+    w_loc: torch.Tensor,
+    w_cross: torch.Tensor,
+    idx_cross: torch.Tensor,
+    u_h: torch.Tensor,
+    b_h: torch.Tensor,
+    u_d: torch.Tensor,
+    b_d: torch.Tensor,
+    w_out: torch.Tensor,
+    b_out: torch.Tensor,
+    tau_h: torch.Tensor,
+    use_dend: bool,
+    *,
+    conj_alpha: float = 0.55,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Inference forward pass for zero-extra-parameter conjunctive soma-dendrite readout."""
+    logits, z_final, h, _m_stim = _rollout_eval_core(
+        xb, noise, phase_bank, w_rf, b_rf, w_loc, w_cross, idx_cross,
+        u_h, b_h, u_d, b_d, w_out, b_out, tau_h, use_dend, need_traj=False, conj_alpha=conj_alpha,
+    )
+    return logits, z_final, h
+
+
 def local_eval_with_traj(
     xb: torch.Tensor,
     noise: torch.Tensor,
@@ -337,6 +459,37 @@ def local_eval_with_traj(
         weights["tau_h"],
         use_dend,
         need_traj=True,
+    )
+
+
+def pou_eval_with_traj(
+    xb: torch.Tensor,
+    noise: torch.Tensor,
+    weights: dict[str, torch.Tensor],
+    *,
+    use_dend: bool,
+    conj_alpha: float = 0.55,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Collect conjunctive readout state `[h, d + alpha*(h*d)]` plus `h_traj` and `m_stim` covariances."""
+    return _rollout_eval_core(
+        xb,
+        noise,
+        weights["phase_bank"],
+        weights["W_rf"],
+        weights["b_rf"],
+        weights["W_loc"],
+        weights["W_cross"],
+        weights["idx_cross"],
+        weights["U_h"],
+        weights["b_h"],
+        weights["U_d"],
+        weights["b_d"],
+        weights["W_out"],
+        weights["b_out"],
+        weights["tau_h"],
+        use_dend,
+        need_traj=True,
+        conj_alpha=conj_alpha,
     )
 
 
@@ -505,4 +658,53 @@ def build_orth_projectors(
     cols = idx_cross.unsqueeze(1).expand(-1, CB_D_CROSS, CB_D_CROSS)
     ch_cross = ch[rows, cols]
     p_cross = _make_orth_proj(ch_cross, beta_orth)
+    return {"cm": cm, "ch": ch, "cz": cz, "P_m": p_m, "P_z": p_z, "P_loc": p_loc, "P_cross": p_cross}
+
+
+def _cap_eigs_f64(cov: torch.Tensor, max_eig: float) -> torch.Tensor:
+    """FP64-safe symmetric eigenvalue cap avoiding MKL syevd degeneracy failures."""
+    c64 = cov.to(torch.float64)
+    sym = 0.5 * (c64 + c64.t())
+    evals, evecs = torch.linalg.eigh(sym)
+    evals_clamped = evals.clamp(min=0.0, max=float(max_eig))
+    recon = (evecs * evals_clamped.unsqueeze(0)) @ evecs.t()
+    return (0.5 * (recon + recon.t())).to(cov.dtype)
+
+
+def build_hier_orth_projectors(
+    cov_m: torch.Tensor,
+    cov_h: torch.Tensor,
+    cov_z: torch.Tensor,
+    idx_cross: torch.Tensor,
+    *,
+    beta_orth: float,
+    max_eig: float | None,
+) -> dict[str, torch.Tensor]:
+    """Hierarchical orth projectors: keep readout `P_z` at `beta_orth` and soften hidden `beta_m = max(1.5, 0.40 * beta_z)`."""
+    if max_eig is not None:
+        cm = _cap_eigs_f64(cov_m, max_eig)
+        ch = _cap_eigs_f64(cov_h, max_eig)
+        cz = _cap_eigs_f64(cov_z, max_eig)
+    else:
+        cm, ch, cz = cov_m, cov_h, cov_z
+
+    beta_z = float(beta_orth)
+    beta_m = max(1.5, 0.40 * beta_z)
+
+    p_m = _make_orth_proj(cm, beta_m)
+    p_z = _make_orth_proj(cz, beta_z)
+
+    ch_blocks = torch.stack(
+        [
+            ch[b * CB_BLOCK_SIZE : (b + 1) * CB_BLOCK_SIZE, b * CB_BLOCK_SIZE : (b + 1) * CB_BLOCK_SIZE]
+            for b in range(CB_N_BLOCKS)
+        ],
+        dim=0,
+    )
+    p_loc = _make_orth_proj(ch_blocks, beta_m)
+
+    rows = idx_cross.unsqueeze(2).expand(-1, CB_D_CROSS, CB_D_CROSS)
+    cols = idx_cross.unsqueeze(1).expand(-1, CB_D_CROSS, CB_D_CROSS)
+    ch_cross = ch[rows, cols]
+    p_cross = _make_orth_proj(ch_cross, beta_m)
     return {"cm": cm, "ch": ch, "cz": cz, "P_m": p_m, "P_z": p_z, "P_loc": p_loc, "P_cross": p_cross}

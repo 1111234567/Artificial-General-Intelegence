@@ -20,11 +20,15 @@ from .models import (
     CB_N_BLOCKS,
     DualCompartmentBPTTModel,
     akrout_weight_mirror_probe,
+    build_hier_orth_projectors,
     build_orth_projectors,
     init_organism_weights,
     jit_local_eval_rollout,
     jit_local_rollout_train,
     local_eval_with_traj,
+    pou_conj_eval_rollout,
+    pou_conj_rollout_train,
+    pou_eval_with_traj,
 )
 from .stats import (
     ALL_METRICS,
@@ -40,6 +44,7 @@ BENCHMARK_ARMS: tuple[str, ...] = (
     "local_wm_soma_only",
     "local_wm_no_orth",
     "local_dfa_dendrite",
+    "local_pou_dendrite",
     "bptt_adam_naive",
     "bptt_ewc",
     "bptt_owm",
@@ -59,6 +64,7 @@ LOCKED_HPARAMS_V1: dict[str, dict[str, dict[str, float]]] = {
         "local_wm_soma_only": {"lr": 7.0e-3, "beta_orth": 3.0, "max_eig": 4.0, "eta_wm": 0.10},
         "local_wm_no_orth": {"lr": 7.0e-3},
         "local_dfa_dendrite": {"lr": 7.0e-3, "beta_orth": 60.0, "max_eig": 4.0},
+        "local_pou_dendrite": {"lr": 7.0e-3, "beta_orth": 75.0, "max_eig": 4.0, "eta_wm": 0.10, "conj_alpha": 0.55},
         "bptt_adam_naive": {"lr": 7.0e-3},
         "bptt_ewc": {"lr": 7.0e-3, "lambda_ewc": 8000.0},
         "bptt_owm": {"lr": 7.0e-3, "alpha_owm": 0.015},
@@ -69,6 +75,7 @@ LOCKED_HPARAMS_V1: dict[str, dict[str, dict[str, float]]] = {
         "local_wm_soma_only": {"lr": 7.0e-3, "beta_orth": 18.0, "max_eig": 4.0, "eta_wm": 0.10},
         "local_wm_no_orth": {"lr": 7.0e-3},
         "local_dfa_dendrite": {"lr": 7.0e-3, "beta_orth": 3.0, "max_eig": 4.0},
+        "local_pou_dendrite": {"lr": 7.0e-3, "beta_orth": 6.0, "max_eig": 4.0, "eta_wm": 0.10, "conj_alpha": 0.55},
         "bptt_adam_naive": {"lr": 7.0e-3},
         "bptt_ewc": {"lr": 7.0e-3, "lambda_ewc": 1500.0},
         "bptt_owm": {"lr": 7.0e-3, "alpha_owm": 0.06},
@@ -79,6 +86,7 @@ LOCKED_HPARAMS_V1: dict[str, dict[str, dict[str, float]]] = {
         "local_wm_soma_only": {"lr": 7.0e-3, "beta_orth": 18.0, "max_eig": 4.0, "eta_wm": 0.10},
         "local_wm_no_orth": {"lr": 7.0e-3},
         "local_dfa_dendrite": {"lr": 7.0e-3, "beta_orth": 18.0, "max_eig": 4.0},
+        "local_pou_dendrite": {"lr": 7.0e-3, "beta_orth": 24.0, "max_eig": 4.0, "eta_wm": 0.10, "conj_alpha": 0.55},
         "bptt_adam_naive": {"lr": 7.0e-3},
         "bptt_ewc": {"lr": 7.0e-3, "lambda_ewc": 1500.0},
         "bptt_owm": {"lr": 7.0e-3, "alpha_owm": 0.015},
@@ -146,6 +154,8 @@ def _eval_task_acc(
     task: TrackTask,
     *,
     use_dend: bool,
+    is_pou: bool = False,
+    conj_alpha: float = 0.55,
     delay_override: int | None = None,
     noise_rng: torch.Generator,
     batch_size: int = 1024,
@@ -160,24 +170,45 @@ def _eval_task_acc(
             torch.randn((int(xb.shape[0]), d_steps, int(xb.shape[2])), generator=noise_rng, device=xb.device, dtype=xb.dtype)
             * 0.12
         )
-        logits, _, _ = jit_local_eval_rollout(
-            xb,
-            nz,
-            weights["phase_bank"],
-            weights["W_rf"],
-            weights["b_rf"],
-            weights["W_loc"],
-            weights["W_cross"],
-            weights["idx_cross"],
-            weights["U_h"],
-            weights["b_h"],
-            weights["U_d"],
-            weights["b_d"],
-            weights["W_out"],
-            weights["b_out"],
-            weights["tau_h"],
-            use_dend,
-        )
+        if is_pou:
+            logits, _, _ = pou_conj_eval_rollout(
+                xb,
+                nz,
+                weights["phase_bank"],
+                weights["W_rf"],
+                weights["b_rf"],
+                weights["W_loc"],
+                weights["W_cross"],
+                weights["idx_cross"],
+                weights["U_h"],
+                weights["b_h"],
+                weights["U_d"],
+                weights["b_d"],
+                weights["W_out"],
+                weights["b_out"],
+                weights["tau_h"],
+                use_dend,
+                conj_alpha=conj_alpha,
+            )
+        else:
+            logits, _, _ = jit_local_eval_rollout(
+                xb,
+                nz,
+                weights["phase_bank"],
+                weights["W_rf"],
+                weights["b_rf"],
+                weights["W_loc"],
+                weights["W_cross"],
+                weights["idx_cross"],
+                weights["U_h"],
+                weights["b_h"],
+                weights["U_d"],
+                weights["b_d"],
+                weights["W_out"],
+                weights["b_out"],
+                weights["tau_h"],
+                use_dend,
+            )
         hits += int((logits.argmax(dim=-1) == yb).sum().item())
     return float(hits / max(1, total))
 
@@ -192,6 +223,8 @@ def _collect_task_covs(
     task: TrackTask,
     *,
     use_dend: bool,
+    is_pou: bool = False,
+    conj_alpha: float = 0.55,
     noise_rng: torch.Generator,
     cov_rng: torch.Generator,
     max_samples: int = 600,
@@ -205,7 +238,10 @@ def _collect_task_covs(
         * 0.12
     )
     with torch.no_grad():
-        _, z_final, h_traj, m_stim = local_eval_with_traj(xb, nz, weights, use_dend=use_dend)
+        if is_pou:
+            _, z_final, h_traj, m_stim = pou_eval_with_traj(xb, nz, weights, use_dend=use_dend, conj_alpha=conj_alpha)
+        else:
+            _, z_final, h_traj, m_stim = local_eval_with_traj(xb, nz, weights, use_dend=use_dend)
         m_aug = torch.cat((m_stim, torch.ones((int(m_stim.shape[0]), 1), device=xb.device, dtype=xb.dtype)), dim=1)
         z_aug = torch.cat((z_final, torch.ones((take, 1), device=xb.device, dtype=xb.dtype)), dim=1)
         cov_m_task = (m_aug.t() @ m_aug) / float(m_aug.shape[0])
@@ -270,11 +306,25 @@ def run_benchmark_arm(
     weights = init_organism_weights(seed, port_dim=port_dim, stim_steps=stim_steps, n_classes=n_classes, device=dev)
     use_dend = arm != "local_wm_soma_only"
     is_local = arm.startswith("local_")
-    use_orth = arm in ("local_wm_dendrite", "local_wm_soma_only", "local_dfa_dendrite", "bptt_owm", "bptt_agi_orth")
+    is_pou = arm == "local_pou_dendrite"
+    conj_alpha = float(hp.get("conj_alpha", 0.55))
+    use_orth = arm in (
+        "local_wm_dendrite",
+        "local_wm_soma_only",
+        "local_dfa_dendrite",
+        "local_pou_dendrite",
+        "bptt_owm",
+        "bptt_agi_orth",
+    )
 
     if arm == "local_dfa_dendrite":
         g_dfa = torch.Generator(device="cpu").manual_seed(80000 + int(seed))
         weights["B_wm"].copy_((torch.randn_like(weights["B_wm"], device="cpu", generator=g_dfa) / math.sqrt(float(n_classes))).to(dev))
+
+    b_null: torch.Tensor | None = None
+    if is_pou:
+        g_null = torch.Generator(device="cpu").manual_seed(65000 + int(seed))
+        b_null = (torch.randn((CB_H_DIM * 2, n_classes), generator=g_null, dtype=torch.float32) / math.sqrt(float(n_classes))).to(dev)
 
     bptt_model = None if is_local else DualCompartmentBPTTModel(weights).to(dev)
     trainable_keys = ("W_loc", "W_cross", "U_h", "b_h", "U_d", "b_d", "W_out", "b_out")
@@ -296,7 +346,7 @@ def run_benchmark_arm(
     cov_rng = torch.Generator(device=dev).manual_seed(70000 + int(seed))
     perm_rng = torch.Generator(device=dev).manual_seed(71000 + int(seed))
 
-    if arm.startswith("local_wm"):
+    if arm.startswith("local_wm") or is_pou:
         akrout_weight_mirror_probe(
             weights["W_out"], weights["b_out"], weights["B_wm"], wm_rng, n_sweeps=64, eta_wm=float(hp.get("eta_wm", 0.10))
         )
@@ -311,9 +361,9 @@ def run_benchmark_arm(
             if not is_local:
                 assert bptt_model is not None
                 _sync_bptt_to_weights(bptt_model, weights)
-            pre_acc.append(_eval_task_acc(weights, task, use_dend=use_dend, noise_rng=eval_rng))
+            pre_acc.append(_eval_task_acc(weights, task, use_dend=use_dend, is_pou=is_pou, conj_alpha=conj_alpha, noise_rng=eval_rng))
 
-        if arm.startswith("local_wm") and t_idx > 0:
+        if (arm.startswith("local_wm") or is_pou) and t_idx > 0:
             akrout_weight_mirror_probe(
                 weights["W_out"], weights["b_out"], weights["B_wm"], wm_rng, n_sweeps=16, eta_wm=float(hp.get("eta_wm", 0.10))
             )
@@ -341,24 +391,46 @@ def run_benchmark_arm(
 
                 if is_local:
                     with torch.no_grad():
-                        logits, z_final, _h, e_uh, e_ud, e_bh, e_bd, e_wloc, e_wcross = jit_local_rollout_train(
-                            xb,
-                            nz,
-                            weights["phase_bank"],
-                            weights["W_rf"],
-                            weights["b_rf"],
-                            weights["W_loc"],
-                            weights["W_cross"],
-                            weights["idx_cross"],
-                            weights["U_h"],
-                            weights["b_h"],
-                            weights["U_d"],
-                            weights["b_d"],
-                            weights["W_out"],
-                            weights["b_out"],
-                            weights["tau_h"],
-                            use_dend,
-                        )
+                        if is_pou:
+                            assert b_null is not None
+                            logits, z_final, h_final, d_final, e_uh, e_ud, e_bh, e_bd, e_wloc, e_wcross = pou_conj_rollout_train(
+                                xb,
+                                nz,
+                                weights["phase_bank"],
+                                weights["W_rf"],
+                                weights["b_rf"],
+                                weights["W_loc"],
+                                weights["W_cross"],
+                                weights["idx_cross"],
+                                weights["U_h"],
+                                weights["b_h"],
+                                weights["U_d"],
+                                weights["b_d"],
+                                weights["W_out"],
+                                weights["b_out"],
+                                weights["tau_h"],
+                                use_dend,
+                                conj_alpha=conj_alpha,
+                            )
+                        else:
+                            logits, z_final, _h, e_uh, e_ud, e_bh, e_bd, e_wloc, e_wcross = jit_local_rollout_train(
+                                xb,
+                                nz,
+                                weights["phase_bank"],
+                                weights["W_rf"],
+                                weights["b_rf"],
+                                weights["W_loc"],
+                                weights["W_cross"],
+                                weights["idx_cross"],
+                                weights["U_h"],
+                                weights["b_h"],
+                                weights["U_d"],
+                                weights["b_d"],
+                                weights["W_out"],
+                                weights["b_out"],
+                                weights["tau_h"],
+                                use_dend,
+                            )
                         if t_idx > 0 and batches_in_task < 5:
                             early_hits += int((logits.argmax(dim=-1) == yb).sum().item())
                             early_tot += int(yb.numel())
@@ -367,8 +439,19 @@ def run_benchmark_arm(
                         err_out = (probs - one_hot) / float(xb.shape[0])
                         g_wout = err_out.t() @ z_final
                         g_bout = err_out.sum(dim=0)
-                        fb = err_out @ weights["B_wm"].t()
-                        fb_h, fb_d = fb[:, :CB_H_DIM], fb[:, CB_H_DIM:]
+                        if is_pou:
+                            assert b_null is not None
+                            if projectors is not None and t_idx > 0:
+                                b_eff = 0.70 * weights["B_wm"] + 0.55 * (projectors["P_z"][:-1, :-1] @ b_null)
+                            else:
+                                b_eff = 0.70 * weights["B_wm"] + 0.30 * b_null
+                            fb = err_out @ b_eff.t()
+                            fb_z0, fb_z1 = fb[:, :CB_H_DIM], fb[:, CB_H_DIM:]
+                            fb_h = fb_z0 + conj_alpha * fb_z1 * d_final
+                            fb_d = fb_z1 * (1.0 + conj_alpha * h_final)
+                        else:
+                            fb = err_out @ weights["B_wm"].t()
+                            fb_h, fb_d = fb[:, :CB_H_DIM], fb[:, CB_H_DIM:]
                         grads = {
                             "U_h": torch.einsum("bh,bhm->hm", fb_h, e_uh),
                             "b_h": (fb_h * e_bh).sum(dim=0),
@@ -390,7 +473,7 @@ def run_benchmark_arm(
                             proj=projectors if (use_orth and t_idx > 0) else None,
                             use_dend=use_dend,
                         )
-                        if arm.startswith("local_wm") and (batches_in_task % 2 == 0):
+                        if (arm.startswith("local_wm") or is_pou) and (batches_in_task % 2 == 0):
                             akrout_weight_mirror_probe(
                                 weights["W_out"],
                                 weights["b_out"],
@@ -463,7 +546,9 @@ def run_benchmark_arm(
                 ewc_anchor[k] = getattr(bptt_model, k).detach().clone()
 
         elif use_orth:
-            cm_t, ch_t, cz_t = _collect_task_covs(weights, task, use_dend=use_dend, noise_rng=eval_rng, cov_rng=cov_rng)
+            cm_t, ch_t, cz_t = _collect_task_covs(
+                weights, task, use_dend=use_dend, is_pou=is_pou, conj_alpha=conj_alpha, noise_rng=eval_rng, cov_rng=cov_rng
+            )
             cov_m = cov_m + cm_t
             cov_h = cov_h + ch_t
             cov_z = cov_z + cz_t
@@ -472,6 +557,13 @@ def run_benchmark_arm(
                 projectors = build_orth_projectors(
                     cov_m, cov_h, cov_z, weights["idx_cross"], beta_orth=1.0 / max(1e-6, alpha_owm), max_eig=None
                 )
+            elif is_pou:
+                beta_orth = float(hp.get("beta_orth", 24.0))
+                max_eig = float(hp.get("max_eig", 4.0))
+                projectors = build_hier_orth_projectors(
+                    cov_m, cov_h, cov_z, weights["idx_cross"], beta_orth=beta_orth, max_eig=max_eig
+                )
+                cov_m, cov_h, cov_z = projectors["cm"], projectors["ch"], projectors["cz"]
             else:
                 beta_orth = float(hp.get("beta_orth", 18.0))
                 max_eig = float(hp.get("max_eig", 4.0))
@@ -480,14 +572,19 @@ def run_benchmark_arm(
                 )
                 cov_m, cov_h, cov_z = projectors["cm"], projectors["ch"], projectors["cz"]
 
-        row = [_eval_task_acc(weights, tasks[k], use_dend=use_dend, noise_rng=eval_rng) for k in range(t_idx + 1)]
+        row = [
+            _eval_task_acc(weights, tasks[k], use_dend=use_dend, is_pou=is_pou, conj_alpha=conj_alpha, noise_rng=eval_rng)
+            for k in range(t_idx + 1)
+        ]
         r_mat.append(row)
 
     ood_d12 = (
         float(
             np.mean(
                 [
-                    _eval_task_acc(weights, t_k, use_dend=use_dend, delay_override=12, noise_rng=eval_rng)
+                    _eval_task_acc(
+                        weights, t_k, use_dend=use_dend, is_pou=is_pou, conj_alpha=conj_alpha, delay_override=12, noise_rng=eval_rng
+                    )
                     for t_k in tasks
                 ]
             )
@@ -530,6 +627,9 @@ def calibrate_dev_track(
         "local_wm_soma_only": [{"lr": 7.0e-3, "beta_orth": b, "max_eig": 4.0, "eta_wm": 0.10} for b in (3.0, 18.0, 60.0)],
         "local_wm_no_orth": [{"lr": 7.0e-3}],
         "local_dfa_dendrite": [{"lr": 7.0e-3, "beta_orth": b, "max_eig": 4.0} for b in (3.0, 18.0, 60.0)],
+        "local_pou_dendrite": [
+            {"lr": 7.0e-3, "beta_orth": b, "max_eig": 4.0, "eta_wm": 0.10, "conj_alpha": 0.55} for b in (6.0, 24.0, 75.0)
+        ],
         "bptt_adam_naive": [{"lr": 7.0e-3}],
         "bptt_ewc": [{"lr": 7.0e-3, "lambda_ewc": lam} for lam in (200.0, 1500.0, 8000.0)],
         "bptt_owm": [{"lr": 7.0e-3, "alpha_owm": a} for a in (0.015, 0.06, 0.25)],
