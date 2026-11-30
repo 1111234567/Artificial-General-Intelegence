@@ -21,8 +21,8 @@ from experiments.pulse_game.self_evolving_v5_transfer_scale import (
 from experiments.pulse_game.v4_core import V4_H_DIM
 
 
-def test_v5_p2_blackbox_kolen_pollack_mirror_without_autograd() -> None:
-    """Verify B_eff aligns >0.90 to a hidden W_secret.T strictly via forward calls without autograd or W_ah.T reads."""
+def test_v5_p2_blackbox_akrout_weight_mirror_without_autograd() -> None:
+    """Verify B_eff aligns >0.90 to a hidden W_secret.T strictly via Akrout et al. (2019) forward probes without autograd."""
     params = init_p2_organism(4601, ports=V5_P2_PORTS_A8, action_dim=V5_P2_N_ACTIONS_A8, device="cpu")
     # Zero out W_ah/b_a in `params` so local_weight_mirror_update CANNOT read the real weights directly
     params["W_ah"].zero_()

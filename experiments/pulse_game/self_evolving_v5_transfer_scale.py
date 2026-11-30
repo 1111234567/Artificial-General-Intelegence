@@ -1,7 +1,7 @@
-"""Pillar V5-2 (`self-evolving-v5`): Local Kolen-Pollack feedback mirroring for A=8 transfer & 2D O(2) control.
+"""Pillar V5-2 (`self-evolving-v5`): Local Akrout et al. (2019) weight mirroring for A=8 transfer & 2D O(2) control.
 
 Directly tests `agi.md`'s open transfer/retention criterion using one modular `N=64 (4x16)`
-organism equipped with purely local backprop-free Kolen-Pollack weight mirroring (`B_eff`),
+organism equipped with purely local backprop-free Akrout et al. (2019) weight mirroring (`B_eff`),
 plus orthogonal subspace consolidation (`cov_x / cov_h`) and fast-weight working memory:
 1. Sub-suite `v5_p2_a8` (`P=24, A=8`): compares relevant shared-manifold prior experience against
    an EQUAL-EXPERIENCE (`1,600` Era-0 visits) orthogonal unrelated prior and cold-start controls
@@ -190,7 +190,7 @@ def local_weight_mirror_update(
     eta_wm: float = V5_P2_ETA_WM,
     forward_fn: Callable[[torch.Tensor], torch.Tensor] | None = None,
 ) -> None:
-    """Backprop-free Kolen-Pollack Hebbian feedback alignment from forward output differences only.
+    """Backprop-free Akrout et al. (2019) weight-mirroring feedback alignment from forward output differences only.
 
     Samples zero-mean endogenous hidden probes `xi_h`, evaluates ONLY forward motor outputs
     `y(xi_h) - y(0)` without touching `W_ah.T` or autograd, and applies anti-decaying
@@ -652,7 +652,7 @@ def _run_a8_phase(
             lr_act=0.028,
         )
 
-        # Online black-box Kolen-Pollack mirroring update after W_ah step (no autograd, no W_ah.T access)
+        # Online black-box Akrout et al. (2019) weight-mirroring update after W_ah step (no autograd, no W_ah.T access)
         if credit_mode == "mirror":
             local_weight_mirror_update(params, mirror_rng, n_sweeps=4)
 
@@ -1413,7 +1413,7 @@ def summarize_v5_p2_2d_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Pillar V5-2: local Kolen-Pollack A=8 transfer & 2D O(2) control.")
+    parser = argparse.ArgumentParser(description="Pillar V5-2: local Akrout et al. (2019) weight mirroring A=8 transfer & 2D O(2) control.")
     parser.add_argument("--task", choices=("a8", "cont2d"), default="a8")
     parser.add_argument("--variant", choices=("standard", "holdout"), default="standard")
     parser.add_argument("--seeds", type=str, default="4001,4002")

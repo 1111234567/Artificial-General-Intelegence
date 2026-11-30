@@ -1,10 +1,10 @@
-"""External standard continual learning benchmark (Permuted-MNIST 10T & Split-FashionMNIST 5T).
+"""External standard continual learning benchmark (Permuted-MNIST 10T, Split-Fashion Domain-IL & Task-IL).
 
 Compares the repository's replay-free orthogonal subspace operator (`agi_orth_subspace`,
-plus a backprop-free local DFA variant `agi_orth_local_dfa`) against standard literature
-baselines (`adam_naive`, `ewc`, `owm`, `gpm`) on external standard datasets with identical
-MLP backbones (`784 -> 256 -> 256 -> out`), equal epoch/batch budgets, zero sample replay,
-hyperparameters frozen on an independent dev seed, and `mean +- 95% CI` over 5 eval seeds.
+plus backprop-free local DFA `agi_orth_local_dfa` and Akrout et al. (2019) weight-mirroring
+`agi_orth_local_wm`) against standard literature baselines (`adam_naive`, `ewc`, `owm`, `gpm`)
+on external standard datasets with identical MLP backbones (`784 -> 256 -> 256 -> out`), equal
+epoch/batch budgets, zero sample replay, uniform dev-seed hyperparameter tuning, and `mean +- 95% CI`.
 """
 
 from __future__ import annotations
@@ -52,25 +52,34 @@ STANDARD_CL_METHODS = (
     "agi_orth_local_wm",
 )
 
-# Frozen defaults calibrated solely on independent dev seed=100 (overridden cleanly in dev tuning)
+# Frozen defaults calibrated via equal-budget --dev-tune on independent dev seed=100
 FROZEN_HYPERPARAMS: dict[str, dict[str, dict[str, float]]] = {
     "permuted_mnist": {
         "adam_naive": {"lr": 1e-3},
-        "ewc": {"lr": 1e-3, "lambda_ewc": 1000.0},
-        "owm": {"lr": 1e-3, "alpha_owm": 0.01},
-        "gpm": {"lr": 1e-3, "eps_th": 0.97},
-        "agi_orth_subspace": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
-        "agi_orth_local_dfa": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
+        "ewc": {"lr": 1e-3, "lambda_ewc": 5000.0},
+        "owm": {"lr": 1e-3, "alpha_owm": 0.2},
+        "gpm": {"lr": 1e-3, "eps_th": 0.95},
+        "agi_orth_subspace": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0},
+        "agi_orth_local_dfa": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0},
         "agi_orth_local_wm": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0, "eta_wm": 0.08},
     },
     "split_fashion": {
         "adam_naive": {"lr": 1e-3},
-        "ewc": {"lr": 1e-3, "lambda_ewc": 1000.0},
+        "ewc": {"lr": 1e-3, "lambda_ewc": 200.0},
+        "owm": {"lr": 1e-3, "alpha_owm": 0.2},
+        "gpm": {"lr": 1e-3, "eps_th": 0.95},
+        "agi_orth_subspace": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0},
+        "agi_orth_local_dfa": {"lr": 1e-3, "beta_orth": 5.0, "max_eig": 4.0},
+        "agi_orth_local_wm": {"lr": 1e-3, "beta_orth": 5.0, "max_eig": 4.0, "eta_wm": 0.2},
+    },
+    "split_fashion_domain": {
+        "adam_naive": {"lr": 1e-3},
+        "ewc": {"lr": 1e-3, "lambda_ewc": 5000.0},
         "owm": {"lr": 1e-3, "alpha_owm": 0.01},
-        "gpm": {"lr": 1e-3, "eps_th": 0.97},
+        "gpm": {"lr": 1e-3, "eps_th": 0.99},
         "agi_orth_subspace": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
-        "agi_orth_local_dfa": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0},
-        "agi_orth_local_wm": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0, "eta_wm": 0.08},
+        "agi_orth_local_dfa": {"lr": 1e-3, "beta_orth": 20.0, "max_eig": 4.0},
+        "agi_orth_local_wm": {"lr": 1e-3, "beta_orth": 100.0, "max_eig": 4.0, "eta_wm": 0.08},
     },
 }
 
@@ -102,12 +111,19 @@ def _parse_idx_labels(gz_bytes: bytes) -> np.ndarray:
     return np.frombuffer(raw, dtype=np.uint8, offset=8).astype(np.int64).copy()
 
 
+_IDX_MEM_CACHE: dict[tuple[str, str], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
 def ensure_idx_dataset(name: str, data_dir: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Download (with multi-mirror fallback) and load standard MNIST or Fashion-MNIST."""
     if name not in ("mnist", "fashion"):
         raise ValueError(f"Unknown dataset {name!r}")
     mirrors = MNIST_MIRRORS if name == "mnist" else FASHION_MIRRORS
     sub = data_dir / "raw" / name
+    cache_key = (name, str(sub.resolve()))
+    cached = _IDX_MEM_CACHE.get(cache_key)
+    if cached is not None:
+        return tuple(arr.copy() for arr in cached)  # type: ignore[return-value]
     sub.mkdir(parents=True, exist_ok=True)
 
     for fname in IDX_FILES:
@@ -136,7 +152,8 @@ def ensure_idx_dataset(name: str, data_dir: Path) -> tuple[np.ndarray, np.ndarra
     y_tr = _parse_idx_labels((sub / IDX_FILES[1]).read_bytes())
     x_te = _parse_idx_images((sub / IDX_FILES[2]).read_bytes())
     y_te = _parse_idx_labels((sub / IDX_FILES[3]).read_bytes())
-    return x_tr, y_tr, x_te, y_te
+    _IDX_MEM_CACHE[cache_key] = (x_tr, y_tr, x_te, y_te)
+    return tuple(arr.copy() for arr in _IDX_MEM_CACHE[cache_key])  # type: ignore[return-value]
 
 
 def build_benchmark_tasks(
@@ -174,8 +191,9 @@ def build_benchmark_tasks(
             )
         return tasks, 784, False
 
-    if benchmark in ("split_fashion", "split_mnist"):
-        ds_name = "fashion" if benchmark == "split_fashion" else "mnist"
+    if benchmark in ("split_fashion", "split_fashion_domain", "split_mnist"):
+        ds_name = "fashion" if benchmark in ("split_fashion", "split_fashion_domain") else "mnist"
+        multi_head = benchmark != "split_fashion_domain"
         x_tr, y_tr, x_te, y_te = ensure_idx_dataset(ds_name, data_dir)
         x_tr_n = torch.tensor(x_tr, device=dev, dtype=torch.float32)
         y_tr_n = torch.tensor(y_tr, device=dev, dtype=torch.long)
@@ -192,13 +210,14 @@ def build_benchmark_tasks(
                     train_y=(y_tr_n[tr_m] == c1).long(),
                     test_x=x_te_n[te_m],
                     test_y=(y_te_n[te_m] == c1).long(),
-                    head_id=t,
+                    head_id=t if multi_head else 0,
                     n_classes=2,
                 )
             )
-        return tasks, 784, True
+        return tasks, 784, multi_head
 
-    if benchmark == "synthetic_split":
+    if benchmark in ("synthetic_split", "synthetic_domain"):
+        multi_head = benchmark == "synthetic_split"
         rng = np.random.default_rng(int(seed))
         tasks = []
         in_dim = 64
@@ -221,11 +240,11 @@ def build_benchmark_tasks(
                     train_y=torch.tensor(y_tr_s, device=dev, dtype=torch.long),
                     test_x=torch.tensor(x_te_s, device=dev, dtype=torch.float32),
                     test_y=torch.tensor(y_te_s, device=dev, dtype=torch.long),
-                    head_id=t,
+                    head_id=t if multi_head else 0,
                     n_classes=2,
                 )
             )
-        return tasks, in_dim, True
+        return tasks, in_dim, multi_head
 
     raise ValueError(f"Unsupported benchmark {benchmark!r}")
 
@@ -414,7 +433,7 @@ def run_cl_method(
     if epochs is None:
         if benchmark == "permuted_mnist":
             n_epochs = 3
-        elif benchmark == "synthetic_split":
+        elif benchmark in ("synthetic_split", "synthetic_domain"):
             n_epochs = 8
         else:
             n_epochs = 4
@@ -466,7 +485,7 @@ def run_cl_method(
             dfa_b1.append((torch.randn((hidden_dim, od), generator=g_b) / math.sqrt(od)).to(dev))
             dfa_b2.append((torch.randn((hidden_dim, od), generator=g_b) / math.sqrt(od)).to(dev))
 
-    # Backprop-free local Kolen-Pollack Weight Mirroring (WM) feedback matrices learned purely via forward diffs
+    # Backprop-free local Akrout et al. (2019) Weight Mirroring (WM) feedback matrices learned purely via forward diffs
     wm_b_fc2: torch.Tensor | None = None
     wm_b_heads: list[torch.Tensor] = []
     wm_rng = torch.Generator(device=dev).manual_seed(9500 + int(seed))
@@ -661,10 +680,10 @@ def dev_tune_all_methods(
         "owm": [{"lr": 1e-3, "alpha_owm": a} for a in (0.002, 0.01, 0.05, 0.2)],
         "gpm": [{"lr": 1e-3, "eps_th": th} for th in (0.95, 0.97, 0.99)],
         "agi_orth_subspace": [{"lr": 1e-3, "beta_orth": b, "max_eig": 4.0} for b in (5.0, 20.0, 100.0, 500.0)],
-        "agi_orth_local_dfa": [{"lr": 1e-3, "beta_orth": b, "max_eig": 4.0} for b in (20.0, 100.0, 500.0)],
+        "agi_orth_local_dfa": [{"lr": 1e-3, "beta_orth": b, "max_eig": 4.0} for b in (5.0, 20.0, 100.0, 500.0)],
         "agi_orth_local_wm": [
             {"lr": 1e-3, "beta_orth": b, "max_eig": 4.0, "eta_wm": e}
-            for b in (20.0, 100.0, 500.0)
+            for b in (5.0, 20.0, 100.0, 500.0)
             for e in (0.08, 0.20)
         ],
     }
@@ -700,9 +719,9 @@ def summarize_cl_suite(runs: list[dict[str, Any]], *, baseline_method: str = "ag
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Standard Continual Learning benchmark audit (OWM / GPM / EWC / Adam / agi_orth_subspace)")
-    p.add_argument("--benchmarks", default="permuted_mnist,split_fashion")
+    p.add_argument("--benchmarks", default="permuted_mnist,split_fashion_domain,split_fashion")
     p.add_argument("--methods", default=",".join(STANDARD_CL_METHODS))
-    p.add_argument("--seeds", default="101,102,103,104,105")
+    p.add_argument("--seeds", default="101,102,103,104,105,106,107,108,109,110")
     p.add_argument("--dev-tune", action="store_true", help="Tune each method cleanly on dev seed 100 before evaluating --seeds")
     p.add_argument("--data-dir", default="data/standard-cl")
     p.add_argument("--device", default="cuda")

@@ -5,6 +5,8 @@ from __future__ import annotations
 import torch
 
 from experiments.pulse_game.standard_cl_benchmark import (
+    FROZEN_HYPERPARAMS,
+    STANDARD_CL_METHODS,
     _gpm_update_bases,
     compute_cl_metrics,
     run_cl_method,
@@ -74,4 +76,32 @@ def test_agi_orth_local_wm_offline_retention_vs_dfa_and_bp() -> None:
     assert wm["BWT"] >= -0.02
     assert wm["ACC"] > dfa["ACC"]
     assert abs(wm["ACC"] - bp["ACC"]) <= 0.03
+
+
+def test_single_head_domain_il_and_holm_stats_offline() -> None:
+    """Verify frozen table coverage, single-head Domain-IL shared output projection, and Holm-Bonferroni stats."""
+    from pathlib import Path
+    from experiments.pulse_game.standard_cl_benchmark import build_benchmark_tasks
+
+    for bench in ("permuted_mnist", "split_fashion_domain", "split_fashion"):
+        assert set(FROZEN_HYPERPARAMS[bench].keys()) == set(STANDARD_CL_METHODS)
+
+    tasks, _, multi_head = build_benchmark_tasks("synthetic_domain", seed=11, data_dir=Path("data/standard-cl"), device="cpu")
+    assert multi_head is False and all(t.head_id == 0 for t in tasks)
+
+    runs = [
+        run_cl_method("synthetic_domain", m, seed=11, epochs=6, batch_size=64, hidden_dim=64, device="cpu")
+        for m in ("adam_naive", "agi_orth_subspace", "agi_orth_local_wm")
+    ]
+    by_m = {r["method"]: r for r in runs}
+    assert by_m["agi_orth_subspace"]["ACC"] > 0.80
+    assert by_m["agi_orth_local_wm"]["ACC"] > 0.80
+    assert by_m["agi_orth_subspace"]["BWT"] > by_m["adam_naive"]["BWT"]
+    assert by_m["agi_orth_local_wm"]["BWT"] > by_m["adam_naive"]["BWT"]
+    summary = summarize_cl_suite(runs)
+    paired = summary["synthetic_domain"]["paired_vs_baseline"]
+    for m in ("adam_naive", "agi_orth_local_wm"):
+        acc_stat = paired[m]["ACC"]
+        assert "p_holm_vs_arms" in acc_stat
+        assert acc_stat["p_holm_vs_arms"] >= acc_stat["p_exact"]
 

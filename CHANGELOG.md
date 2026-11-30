@@ -4,6 +4,12 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-30 — v5 外部评审复核：外标 CL 全方法同口径重测（含单头 Domain-IL）、权重镜像归属纠偏与证据口径收紧
+
+- **外标 CL 同口径重测与非饱和单头基准**：在 [standard_cl_benchmark.py](experiments/pulse_game/standard_cl_benchmark.py) 拉平全部 `agi_orth_*` 调参网格并新增单头共享输出基准 `split_fashion_domain` / `synthetic_domain`，于主机 RTX 4060 Ti 上对全部 `7` 方法统一执行 `seed=100` `--dev-tune` 并完成 `10` 种子（`101..110`、共 `210` 次运行）评测，同步写回 `FROZEN_HYPERPARAMS` 与 [standard_cl_v5_10seed.json](docs/evidence/self-evolving-v5/standard_cl_v5_10seed.json)：`Permuted-MNIST` 呈精确序列 `OWM 96.12% / agi_orth_subspace 96.00% > agi_orth_local_wm 95.66% > DFA 93.84%`；单头 `Split-Fashion Domain-IL` 上正交岭投影族（`95.41%–96.11%`）大幅领先 `Adam/EWC（~77%）` 与 `GPM（94.03%）`；多头 `Task-IL` 饱和于 `~99%`。
+- **文献归属与 Holm-Bonferroni 校正**：在 [self_evolving_online.py](experiments/pulse_game/self_evolving_online.py) 新增 `holm_bonferroni_adjust` 并向全部 7 份 `v5` 证据 JSON 的 `paired_vs_baseline` 无损补充 `p_holm_vs_arms`；将 [self_evolving_v5_transfer_scale.py](experiments/pulse_game/self_evolving_v5_transfer_scale.py)、[standard_cl_benchmark.py](experiments/pulse_game/standard_cl_benchmark.py) 与相关单测/文档中前向微扰权重镜像方法的误标文献统一更正为 **Akrout et al. (2019) Weight Mirroring**。
+- **文档口径收紧与测试扩展**：重写 [v5 证据报告](docs/evidence/self-evolving-v5/README.md)、[README.md](README.md)、[agi.md](agi.md) 与 [docs/experiments.md](docs/experiments.md)，明确区分顶树突正效益（`no_sleep 58.32%`）与无回放睡眠净负效应（`49.54%`）、`A=8` 共有 4D 流形早期热启动与掌握期正交锁定负迁移（`ep_to_70` `888 vs 434`），区分构造等变与固定初值外部重接 `dual_perm`，并于 [test_standard_cl_benchmark.py](experiments/pulse_game/tests/test_standard_cl_benchmark.py) 新增单头 Domain-IL 与 Holm 统计单测（主机全量 17 文件 `113` 项单测与全仓文档链接校验通过）。
+
 ## 2026-11-30 — 自主演化 v5：双隔室睡眠巩固、A=8 与 2D 局部反馈镜像及外部 CL 无反传闭环
 
 - 完成 `self-evolving-v5` 三大支柱端到端设计、严格超参冻结、未见 `holdout` 盲测（共 `580` 次 `n=10` 运行，`0` NaN/Inf）与 NVRTC/PyTorch 测试落盘：[P1 双隔室+自发睡眠去噪](experiments/pulse_game/self_evolving_v5_sleep_dendrite.py)、[P1 CUDA 核](experiments/pulse_game/self_evolving_v5_cuda.py)、[P2 `A=8` 与连续 `2D` 控制](experiments/pulse_game/self_evolving_v5_transfer_scale.py)、[外部标准 CL `agi_orth_local_wm`](experiments/pulse_game/standard_cl_benchmark.py) 与 [v5 证据报告](docs/evidence/self-evolving-v5/README.md)。

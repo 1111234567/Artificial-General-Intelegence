@@ -39,11 +39,11 @@
 
 ---
 
-## 4. 文献定位与诚实判断
+## 4. 文献定位与客观判断
 
 1. **算法本质属 OWM 同源正则化家族**：在标准外部基准与等价优化步封装下，`agi_orth_subspace` 与标准 OWM 的均值表现属于同一梯队——在 `Split-FashionMNIST` 上与 OWM、GPM 基本持平（差距 `< 0.05 pp`）；在 `Permuted-MNIST` 上整体 `ACC` 接近满血 OWM（`96.03%` vs `96.11%`），并超出 GPM（`93.11%`）与 EWC（`90.94%`）。
 2. **对称特征值封顶的真实稳定性—可塑性权衡**：在 `Permuted-MNIST` 上，`agi_orth_subspace` 通过 `_cap_sym_eigs(..., max_eig=4.0)` 防止协方差奇异值跨任务无限累加，使后向遗忘 `BWT`（`-0.54%`）显著低于 OWM（`-1.11%`，配对差 `-0.56 ± 0.09 pp`）、最差历史任务保持 `MIN_ACC` 提升 `+2.19 ± 0.30 pp`（`95.07%` vs `92.88%`），但以末任务可塑性 `LAST_ACC` 微降 `-1.33 ± 0.25 pp` 为代价（`95.45%` vs `96.79%`）。
-3. **无反传局部学习的现实落差**：用随机固定反馈矩阵（DFA）替代端到端反向传播时，`agi_orth_local_dfa` 虽不经历崩溃且在两个基准均优于 `EWC / Adam`，但仍稳定落后端到端反传 `2.21 pp`（Permuted-MNIST）与 `0.80 pp`（Split-FashionMNIST）。注：当 `n=5` 时全枚举双侧符号置换检验最小可达精确 p 值为 $2 / 2^5 = 0.0625$。
+3. **无反传局部学习的现实落差与后续扩展**：用随机固定反馈矩阵（DFA）替代端到端反向传播时，`agi_orth_local_dfa` 虽不经历崩溃且在两个基准均优于 `EWC / Adam`，但仍稳定落后端到端反传 `2.21 pp`（Permuted-MNIST）与 `0.80 pp`（Split-FashionMNIST）。注：当 `n=5` 时全枚举双侧符号置换检验最小可达精确 p 值为 $2 / 2^5 = 0.0625$；多头 `Split-FashionMNIST` 处于 ~99% 饱和区间。`n=10` 全 7 方法（含无反传 Akrout 权重镜像 `agi_orth_local_wm` 与单头非饱和 `Split-FashionMNIST Domain-IL`）扩展对比见 [v5 外标 CL 扩展对比](../self-evolving-v5/README.md#支柱-v5-3外部标准-cl-无反传前向镜像-agi_orth_local_wm)。
 
 ---
 

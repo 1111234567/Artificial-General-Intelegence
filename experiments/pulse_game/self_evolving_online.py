@@ -102,6 +102,21 @@ def exact_sign_permutation_pvalue(diffs: list[float]) -> float:
     return float((np.sum(stats >= obs - 1e-12) + 1) / (n_perm + 1))
 
 
+def holm_bonferroni_adjust(pvals: dict[str, float]) -> dict[str, float]:
+    """Apply Holm-Bonferroni step-down family-wise error rate adjustment across compared arms."""
+    if not pvals:
+        return {}
+    ordered = sorted(pvals.items(), key=lambda kv: (float(kv[1]), str(kv[0])))
+    k = len(ordered)
+    adjusted: dict[str, float] = {}
+    running_max = 0.0
+    for idx, (arm, raw_p) in enumerate(ordered):
+        step_p = min(1.0, max(0.0, float(raw_p)) * float(k - idx))
+        running_max = max(running_max, step_p)
+        adjusted[str(arm)] = min(1.0, running_max)
+    return adjusted
+
+
 def compute_ci95_and_paired_stats(
     runs: list[dict[str, Any]],
     *,
@@ -138,6 +153,7 @@ def compute_ci95_and_paired_stats(
     paired_vs_baseline: dict[str, dict[str, Any]] = {}
     if baseline_arm in by_arm:
         base_by_seed = {int(r["seed"]): r for r in by_arm[baseline_arm]}
+        raw_pvals_by_field: dict[str, dict[str, float]] = {f: {} for f in fields}
         for arm, rows in by_arm.items():
             if arm == baseline_arm:
                 continue
@@ -154,12 +170,17 @@ def compute_ci95_and_paired_stats(
                 d_std = float(np.std(arr, ddof=1)) if len(diffs) > 1 else 0.0
                 d_ci = float(t_val * d_std / math.sqrt(len(diffs))) if len(diffs) > 1 else 0.0
                 pval = exact_sign_permutation_pvalue(diffs)
+                raw_pvals_by_field[f][arm] = pval
                 arm_pair[f] = {
                     "diff_mean": round(d_mean, 4),
                     "diff_ci95_half": round(d_ci, 4),
                     "p_exact": round(pval, 5),
                 }
             paired_vs_baseline[arm] = arm_pair
+        for f, arm_pvals in raw_pvals_by_field.items():
+            adj_map = holm_bonferroni_adjust(arm_pvals)
+            for arm, adj_p in adj_map.items():
+                paired_vs_baseline[arm][f]["p_holm_vs_arms"] = round(adj_p, 5)
 
     return {"summary_ci95": summary_ci95, "paired_vs_baseline": paired_vs_baseline}
 
