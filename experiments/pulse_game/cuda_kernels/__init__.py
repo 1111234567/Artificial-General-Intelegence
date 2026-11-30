@@ -1,0 +1,57 @@
+"""Modularized zero-dependency NVRTC kernel runtime and fused v1–v3 GPU runners."""
+
+from .nvrtc_runtime import (
+    EPS,
+    ETA_MAX,
+    LOGIT_CAP,
+    PORTS,
+    V4_CUDA_BLOCK_SUM4_VALS,
+    V4_CUDA_BLOCK_SUM_64,
+    V4FusedRunnerBase,
+    _NVRTCBackend,
+    _PHILOX_HEADER,
+    _get_nvrtc_backend,
+    _launch,
+    _unpack_cached,
+    check_nvrtc_available,
+    cuda_fused_available,
+    get_cached_nvrtc_functions,
+)
+from .v1_v2_runners import (
+    FusedActiveInquiryNESRunner,
+    FusedActiveInquiryRunner,
+    FusedGeneralNESRunner,
+    FusedMultiActionRunner,
+    FusedMultiEraEvolutionEngine,
+    FusedMultiEraRunner,
+    FusedTwoSiteNESRunner,
+    FusedTwoSiteRunner,
+    _active_inquiry_kernel_source,
+    _evo_and_nes_kernel_source,
+    _multi_action_kernel_source,
+    _nes_kernel_source,
+    _rollout_kernel_source,
+    cuda_active_inquiry_available,
+    cuda_multi_action_available,
+)
+from .v3_modular_runners import (
+    FusedDenseMultiEraRunner,
+    FusedModularMultiEraRunner,
+    _dense_multi_era_kernel_source,
+    _modular_multi_era_kernel_source,
+    cuda_dense_multi_era_available,
+    cuda_modular_available,
+)
+from .v3_pillars_runners import (
+    FusedNoisyTVInquiryRunner,
+    FusedNoisyTVNESRunner,
+    FusedOnlineSingleLifeRunner,
+    FusedSequenceNESRunner,
+    FusedSequenceTraceRunner,
+    _noisy_tv_inquiry_kernel_source,
+    _online_single_life_kernel_source,
+    _sequence_trace_kernel_source,
+    cuda_noisy_tv_available,
+    cuda_online_available,
+    cuda_sequence_available,
+)

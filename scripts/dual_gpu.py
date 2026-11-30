@@ -66,6 +66,7 @@ DEFAULT_PYTEST_TARGETS = (
     "experiments/pulse_game/tests/test_self_evolving_v5_sleep_dendrite.py",
     "experiments/pulse_game/tests/test_self_evolving_v5_transfer_scale.py",
     "experiments/pulse_game/tests/test_dual_gpu_scheduler.py",
+    "experiments/continual_benchmark/tests/test_continual_benchmark.py",
 )
 
 

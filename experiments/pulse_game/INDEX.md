@@ -4,6 +4,9 @@
 
 [发布版复现命令](README.md) · [研究证据](../../docs/pulse-game-evidence-2026-11-19.md) · [报告与汇总脚本](reporting/README.md) · [回归测试](tests/README.md)
 
+> [!NOTE]
+> **架构重构与历史保留边界**：1）原先 `9,932` 行单体模块 [self_evolving_cuda.py](self_evolving_cuda.py) 已拆分为兼容重导出门面（`< 60` 行），底层运行时与核运行器按阶段迁入 [cuda_kernels/nvrtc_runtime.py](cuda_kernels/nvrtc_runtime.py) 等模块化子包，且 `self_evolving_v4*_cuda.py` / `self_evolving_v5_cuda.py` 共用的 `block_sum_64` 与 NVRTC 载入基类已统一抽入共享基类 `V4FusedRunnerBase`（16 个 NVRTC 核源码与既有版本字节等价）；2）跨版本外部公开数据集评测标准与统计体系已独立迁往 [experiments/continual_benchmark/](../continual_benchmark/README.md)（见 [benchmark-standard-v1.md](../../docs/benchmark-standard-v1.md)）；3）本目录下历史单轮脚本涉及 `307` 处 `docs/**/*.json` 证据引用以及 `.gitattributes` / `release-verification.json` 哈希锁定基线，因此原地冻结保留，不再擅自删改路径。
+
 ## 11 月 27–30 日：同质可塑图与自主演化
 
 | 任务 | 代码 |

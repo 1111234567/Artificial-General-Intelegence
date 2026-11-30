@@ -14,14 +14,23 @@ from typing import Any
 
 import torch
 
-from .self_evolving_cuda import _get_nvrtc_backend, _launch
+from .cuda_kernels.nvrtc_runtime import (
+    V4_CUDA_BLOCK_SUM4_VALS,
+    V4_CUDA_BLOCK_SUM_64,
+    V4FusedRunnerBase,
+    _get_nvrtc_backend,
+    _launch,
+    check_nvrtc_available,
+    get_cached_nvrtc_functions,
+)
 from .v4_core import V4_ACTION_DIM, V4_BLOCK_SIZE, V4_D_CROSS, V4_H_DIM, V4_N_BLOCKS, V4_P_EXT, V4_PORTS
 
 _V5_P1_MODULES: dict[tuple[int, int, int], tuple[ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]] = {}
 
 
 def _v5_sleep_kernel_source() -> bytes:
-    src = r"""
+    src = (
+        r"""
 #define H_DIM 64
 #define N_BLK 4
 #define BLK_SZ 16
@@ -38,22 +47,9 @@ def _v5_sleep_kernel_source() -> bytes:
 #define DEND_SLOPE 24.0f
 #define LP_THRESH 0.18f
 
-__device__ __forceinline__ float block_sum_64(float v, float* s_warp) {
-    unsigned int mask = 0xFFFFFFFFu;
-    v += __shfl_xor_sync(mask, v, 16);
-    v += __shfl_xor_sync(mask, v, 8);
-    v += __shfl_xor_sync(mask, v, 4);
-    v += __shfl_xor_sync(mask, v, 2);
-    v += __shfl_xor_sync(mask, v, 1);
-    int tid = threadIdx.x;
-    if ((tid & 31) == 0) {
-        s_warp[tid >> 5] = v;
-    }
-    __syncthreads();
-    float tot = s_warp[0] + s_warp[1];
-    __syncthreads();
-    return tot;
-}
+"""
+        + V4_CUDA_BLOCK_SUM_64
+        + r"""
 
 __device__ __forceinline__ void block_sum4_to_shared(
     float v0, float v1, float v2, float v3,
@@ -90,36 +86,9 @@ __device__ __forceinline__ void block_sum4_to_shared(
     __syncthreads();
 }
 
-__device__ __forceinline__ void block_sum4_vals(
-    float v0, float v1, float v2, float v3,
-    float s_red4[A_DIM][2],
-    float* s_out4
-) {
-    unsigned int mask = 0xFFFFFFFFu;
-    #pragma unroll
-    for (int off = 16; off >= 1; off >>= 1) {
-        v0 += __shfl_xor_sync(mask, v0, off);
-        v1 += __shfl_xor_sync(mask, v1, off);
-        v2 += __shfl_xor_sync(mask, v2, off);
-        v3 += __shfl_xor_sync(mask, v3, off);
-    }
-    int tid = threadIdx.x;
-    int wid = tid >> 5;
-    if ((tid & 31) == 0) {
-        s_red4[0][wid] = v0;
-        s_red4[1][wid] = v1;
-        s_red4[2][wid] = v2;
-        s_red4[3][wid] = v3;
-    }
-    __syncthreads();
-    if (tid == 0) {
-        s_out4[0] = s_red4[0][0] + s_red4[0][1];
-        s_out4[1] = s_red4[1][0] + s_red4[1][1];
-        s_out4[2] = s_red4[2][0] + s_red4[2][1];
-        s_out4[3] = s_red4[3][0] + s_red4[3][1];
-    }
-    __syncthreads();
-}
+"""
+        + V4_CUDA_BLOCK_SUM4_VALS
+        + r"""
 
 __device__ __forceinline__ float dev_relu_key_64(float dv, float* s_warp) {
     float m = block_sum_64(dv, s_warp) * (1.0f / 64.0f);
@@ -1304,58 +1273,29 @@ extern "C" __global__ void fused_v5_sleep_eval_batch(
     }
 }
 """
+    )
     return src.encode("utf-8")
 
 
 def _get_v5_p1_functions(device: torch.device):
     dev_idx = 0 if device.index is None else int(device.index)
-    key = (dev_idx, V4_H_DIM, V4_PORTS)
-    cached = _V5_P1_MODULES.get(key)
-    if cached is not None:
-        return cached
-    backend = _get_nvrtc_backend()
-    src = _v5_sleep_kernel_source()
-    res = backend._compile_and_load(
-        dev_idx,
-        src,
-        b"self_evolving_v5_sleep.cu",
-        (b"fused_v5_sleep_train_block", b"fused_v5_sleep_eval_batch"),
+    return get_cached_nvrtc_functions(
+        _V5_P1_MODULES, (dev_idx, V4_H_DIM, V4_PORTS), device, _v5_sleep_kernel_source, b"self_evolving_v5_sleep.cu", (b"fused_v5_sleep_train_block", b"fused_v5_sleep_eval_batch")
     )
-    _V5_P1_MODULES[key] = res
-    return res
 
 
 def cuda_v5_sleep_available(device: torch.device | str | None = None) -> bool:
-    """Return True if Pillar V5-1 NVRTC kernels compile and load cleanly."""
-    if not torch.cuda.is_available():
-        return False
-    dev = torch.device("cuda" if device is None else device)
-    if dev.type != "cuda":
-        return False
-    try:
-        _get_v5_p1_functions(dev)
-        return True
-    except Exception:
-        return False
+    """Return True if standalone NVRTC kernels compile and load cleanly."""
+    return check_nvrtc_available(device, _get_v5_p1_functions)
 
 
-class FusedV5SleepRunner:
+class FusedV5SleepRunner(V4FusedRunnerBase):
     """Zero-spill NVRTC runner for Pillar V5-1 dual-compartment train & eval."""
 
     def __init__(self, device: torch.device | str = "cuda") -> None:
-        self.device = torch.device(device)
-        self.backend = _get_nvrtc_backend()
-        _, self.fn_train, self.fn_eval = _get_v5_p1_functions(self.device)
+        super().__init__(device, _get_v5_p1_functions)
         dev = self.device
-        self.out_g_wloc = torch.zeros((V4_N_BLOCKS, V4_BLOCK_SIZE, V4_BLOCK_SIZE), device=dev, dtype=torch.float32)
-        self.out_g_wcross = torch.zeros((V4_H_DIM, V4_D_CROSS), device=dev, dtype=torch.float32)
-        self.out_g_uh = torch.zeros((V4_H_DIM, V4_PORTS), device=dev, dtype=torch.float32)
-        self.out_g_bh = torch.zeros((V4_H_DIM,), device=dev, dtype=torch.float32)
         self.out_g_kd = torch.zeros((V4_H_DIM,), device=dev, dtype=torch.float32)
-        self.out_g_wah = torch.zeros((V4_ACTION_DIM, V4_H_DIM), device=dev, dtype=torch.float32)
-        self.out_g_ba = torch.zeros((V4_ACTION_DIM,), device=dev, dtype=torch.float32)
-        self.out_cov_x = torch.zeros((V4_PORTS, V4_PORTS), device=dev, dtype=torch.float32)
-        self.out_cov_h = torch.zeros((V4_H_DIM + 1, V4_H_DIM + 1), device=dev, dtype=torch.float32)
         self.out_cov_h_dec = torch.zeros((V4_H_DIM + 1, V4_H_DIM + 1), device=dev, dtype=torch.float32)
         self.out_stats = torch.zeros((5,), device=dev, dtype=torch.float32)
 
@@ -1367,13 +1307,6 @@ class FusedV5SleepRunner:
         self.ev_opp_cnt = torch.zeros((self.eval_cap_l,), device=dev, dtype=torch.float32)
         self.ev_probe_cnt = torch.zeros((self.eval_cap_l,), device=dev, dtype=torch.float32)
         self.ev_tv_cnt = torch.zeros((self.eval_cap_l,), device=dev, dtype=torch.float32)
-
-    def kernel_attributes(self) -> dict[str, dict[str, int]]:
-        """Inspect compiled kernel registers, shared memory, and `local_spill_bytes`."""
-        return {
-            "train": self.backend.kernel_attributes(self.fn_train),
-            "eval": self.backend.kernel_attributes(self.fn_eval),
-        }
 
     @torch.no_grad()
     def train_block(

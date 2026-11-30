@@ -4,6 +4,8 @@
 
 ## 阅读结果与取得完整材料
 
+[跨版本持续学习基准 continual-standard-v1](continual-standard-v1/README.md)依据 [统计与基准标准 v1](../benchmark-standard-v1.md)（`m=5` 开发集 `1901..1905` 同网格校准 + `n=20` 严格隔离留出种子 `2001..2020`，`2^20` 精确配对置换 + Holm-Bonferroni + BH-FDR）完成三条外部公开 Domain-IL 序列轨道（`seq_fashion_delay`, `seq_pmnist_delay`, `seq_rotmnist`）× `8` 臂共 `480` 次正式运行（另含 `300` 次开发标定，0 非有限值），完整逐种子与统计摘要存档于 [continual_standard_v1_20seed.json](continual-standard-v1/continual_standard_v1_20seed.json)。
+
 [自主演化 self-evolving-v5](self-evolving-v5/README.md)汇总了顶树突隔室、无回放睡眠消融、`A=8` / `2D` Akrout 局部权重镜像与全 7 方法同口径 `--dev-tune` 外部 CL 重测共 `650` 次 `n=10` 运行（均附 `p_holm_vs_arms` 校正，0 非有限值），收录 7 份精选汇总：[P1 双隔室+睡眠标准](self-evolving-v5/p1_standard_10seed.json)、[P1 盲测](self-evolving-v5/p1_holdout_10seed.json)、[P2 A=8 迁移标准](self-evolving-v5/p2_a8_standard_10seed.json)、[P2 A=8 盲测](self-evolving-v5/p2_a8_holdout_10seed.json)、[P2 2D 控制标准](self-evolving-v5/p2_2d_standard_10seed.json)、[P2 2D 控制盲测](self-evolving-v5/p2_2d_holdout_10seed.json) 与 [外部标准 CL v5（含单头 Domain-IL）](self-evolving-v5/standard_cl_v5_10seed.json)。
 
 [自主演化 self-evolving-v4](self-evolving-v4/README.md)在超参先期冻结、未见 `holdout` 单次盲测与全零溢出 NVRTC 内核下完成 `3,204` 参数统一有机体 B1–B4（各 `n=10` 种子 × `8` 对照臂，合计 `640` 次运行 `0` 非有限值）的端到端消融，收录 8 份精选汇总：[B1 标准](self-evolving-v4/b1_standard_10seed.json)、[B1 盲测](self-evolving-v4/b1_holdout_10seed.json)、[B2 标准](self-evolving-v4/b2_standard_10seed.json)、[B2 盲测](self-evolving-v4/b2_holdout_10seed.json)、[B3 标准](self-evolving-v4/b3_standard_10seed.json)、[B3 盲测](self-evolving-v4/b3_holdout_10seed.json)、[B4 标准](self-evolving-v4/b4_standard_10seed.json) 与 [B4 盲测](self-evolving-v4/b4_holdout_10seed.json)。

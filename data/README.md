@@ -8,6 +8,7 @@
 
 | 目的 | 本机入口 | 关联说明 |
 |---|---|---|
+| 查 `continual-standard-v1` 原始跑批结果与外标缓存 | `data/continual-standard-v1/` 与 `data/standard-cl/`（原始 IDX） | 精选 480 次正式汇总 JSON 归档于 [continual_standard_v1_20seed.json](../docs/evidence/continual-standard-v1/continual_standard_v1_20seed.json)，协议见 [benchmark-standard-v1.md](../docs/benchmark-standard-v1.md) |
 | 查同质可塑图与自主演化的检查点及证据边界 | 本机 `data/unified-plastic-v1/` 与 `data/self-evolving-v2-stage{1,2,3}/`；副机 `192.168.0.120` `C:\agi\data\{unified-plastic-v2,unified-plastic-v3,self-evolving-v1}\` | 正式汇总、速度基准与逐组诊断 JSON 均保存在 `docs/evidence/` 对应目录：[v1](../docs/evidence/unified-plastic-v1/README.md) · [v2](../docs/evidence/unified-plastic-v2/README.md) · [v3](../docs/evidence/unified-plastic-v3/README.md) · [self-evolving-v1](../docs/evidence/self-evolving-v1/README.md) · [self-evolving-v2](../docs/evidence/self-evolving-v2/README.md) |
 | 找某条研究线的逐种子数据和原始存档 | `data/<研究名>/<运行版本>/`，具体路径见证据索引 | 先看报告的指标口径，再核对对应协议、逐种子结果和来源 SHA。[研究证据索引](../docs/evidence/README.md) |
 | 查共享图、私有符号或局部学习规则 | [undirected/](undirected/) | 首轮共享图为 `main-v1/`。后续运行按起始日期与实验命名。[共享图结果](../docs/undirected-results-2026-10-30.md) · [局部学习规则](../docs/local-rule-experiment-2026-11-19.md) |

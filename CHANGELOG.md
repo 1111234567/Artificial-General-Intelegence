@@ -4,6 +4,11 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-11-30 — 跨版本外部持续学习基准 `continual-standard-v1` 上线、480 次 `n=20` 评测与 CUDA 大文件模块化拆分
+
+- **跨版本外部持续学习套件与统计规范（`continual-standard-v1`）**：新建 [experiments/continual_benchmark/](experiments/continual_benchmark/README.md) 独立代码包（`tasks.py / models.py / stats.py / runner.py`）并发布 [docs/benchmark-standard-v1.md](docs/benchmark-standard-v1.md) 与 [证据报告](docs/evidence/continual-standard-v1/README.md)。在三条外部公开 Domain-IL 序列轨道（`seq_fashion_delay / seq_pmnist_delay / seq_rotmnist`）× 同架构 `8` 臂（`26,498 / 27,530` 参数）上先经 `m=5` 开发集（`1901..1905`）等宽度校准后回填锁定 `LOCKED_HPARAMS_V1`，再于 `n=20` 隔离留出种子（`2001..2020`）完成 `480` 次正式运行（共 `780` 次运行，0 NaN/Inf，输出存档 `continual_standard_v1_20seed.json`），严格应用单主指标 `ACC` + $2^{20}$ 精确配对置换 + Holm-Bonferroni + BH-FDR + `audit_flags` 审计。实测如实分离出：`seq_pmnist_delay` 上顶树突与正交均为必需因果且无反传局部规则追平 `bptt_owm / bptt_agi_orth`（`0.4266` vs `0.4189 / 0.4095`），而 `seq_fashion_delay` 上触发 `ablation_beats_primary`（`soma_only 0.8958 / dfa 0.8981` 胜 `0.8607`）、`seq_rotmnist` 上全反传天际线领先（`bptt_agi_orth 0.5989` vs `0.5552`, `p_holm=1.3e-5`）并触发 `plasticity_stability_tradeoff = True`，且三轨中权重镜像均未胜过固定随机 DFA（0 胜 1 负 2 平）。
+- **巨型 CUDA 模块拆分与 V4/V5 boilerplate 零漂移去重**：将 `9,932` 行的 [self_evolving_cuda.py](experiments/pulse_game/self_evolving_cuda.py) 拆分为 `48` 行兼容重导出门面与 `experiments/pulse_game/cuda_kernels/{__init__,nvrtc_runtime,v1_v2_runners,v3_modular_runners,v3_pillars_runners}.py`；抽提共享基类 `V4FusedRunnerBase`、共享归约块与 NVRTC 缓存加载器，消除 `self_evolving_v4*.py` / `v5_cuda.py` 重复样板代码，16 个 NVRTC 核源码与拆分前基准保持 100% SHA-256 字节一致；同步将 `test_continual_benchmark.py` 纳入 `DEFAULT_PYTEST_TARGETS`（增至 18 个测试文件）。
+
 ## 2026-11-30 — v5 外部评审复核：外标 CL 全方法同口径重测（含单头 Domain-IL）、权重镜像归属纠偏与证据口径收紧
 
 - **外标 CL 同口径重测与非饱和单头基准**：在 [standard_cl_benchmark.py](experiments/pulse_game/standard_cl_benchmark.py) 拉平全部 `agi_orth_*` 调参网格并新增单头共享输出基准 `split_fashion_domain` / `synthetic_domain`，于主机 RTX 4060 Ti 上对全部 `7` 方法统一执行 `seed=100` `--dev-tune` 并完成 `10` 种子（`101..110`、共 `210` 次运行）评测，同步写回 `FROZEN_HYPERPARAMS` 与 [standard_cl_v5_10seed.json](docs/evidence/self-evolving-v5/standard_cl_v5_10seed.json)：`Permuted-MNIST` 呈精确序列 `OWM 96.12% / agi_orth_subspace 96.00% > agi_orth_local_wm 95.66% > DFA 93.84%`；单头 `Split-Fashion Domain-IL` 上正交岭投影族（`95.41%–96.11%`）大幅领先 `Adam/EWC（~77%）` 与 `GPM（94.03%）`；多头 `Task-IL` 饱和于 `~99%`。

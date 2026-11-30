@@ -6,6 +6,7 @@
 
 | 目录 | 用途 | 主要依赖 |
 |---|---|---|
+| [continual_benchmark](continual_benchmark/README.md) | 跨版本冻结的外部公开持续学习三轨基准（`seq_fashion_delay / seq_pmnist_delay / seq_rotmnist`）、`continual-stats-v1` 统计引擎（`m=5 / n=20`、`2^20` 精确符号置换、Holm / BH-FDR、`audit_flags`）及 6 项离线单测。[评测标准 v1](../docs/benchmark-standard-v1.md) · [n=20 证据报告](../docs/evidence/continual-standard-v1/README.md) | PyTorch、NumPy（复用到缓存 IDX 数据集） |
 | [pulse_game](pulse_game/INDEX.md) | 游戏中的生内学习、冲突规则回访、主动探查和连续状态恢复。[11 月 19 日报告](../docs/pulse-game-morning-2026-11-19.md) · [自主演化 self-evolving-v1](../docs/evidence/self-evolving-v1/README.md) | 冻结运行包用 NumPy，训练与 GPU 对照使用 PyTorch |
 | [persistent](persistent/README.md) | 可寻址记忆、共享循环、梯度截断、自评与奖励适应的受控实验 | PyTorch；CUDA 可选，绘图另需 Matplotlib |
 | [streaming](streaming/README.md) | 持续输入下的学习读写/停止、活动相关学习与连接渐进退出 | PyTorch；较大正式训练使用 CUDA，绘图需 Matplotlib |
