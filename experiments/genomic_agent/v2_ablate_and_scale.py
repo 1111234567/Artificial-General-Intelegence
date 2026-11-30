@@ -603,6 +603,8 @@ def run_exp3a(
     """Exp 3A: Strict iso-parameter scaling curve across `small (140)`, `base (280)`, `large (560)`."""
     print("[exp3a] Running strict iso-parameter scaling curve (140 / 280 / 560)...", flush=True)
     existing_1a = data_dir / "exp1a_v2_compositional_20seed.json"
+    if not existing_1a.exists():
+        existing_1a = Path("docs/evidence/genomic-agent-v2/exp1a_compositional_280p_20seed.json")
     exp1a_compute = json.loads(existing_1a.read_text(encoding="utf-8")).get("compute_and_params", {}) if existing_1a.exists() else {}
 
     tiers: dict[str, Any] = {}

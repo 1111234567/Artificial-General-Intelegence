@@ -103,6 +103,14 @@ def default_targets():
     paths += list((ROOT / "experiments").rglob("*README.md"))
     paths += list((ROOT / "experiments").rglob("*-plan.md"))
     paths += list((ROOT / "scripts").rglob("README.md"))
+    for pat in (
+        "genomic-agent-*/README.md",
+        "continual-standard-*/README.md",
+        "self-evolving-*/README.md",
+        "unified-plastic-*/README.md",
+        "standard-cl-audit/README.md",
+    ):
+        paths += list((ROOT / "docs/evidence").glob(pat))
     return sorted(set(paths))
 
 

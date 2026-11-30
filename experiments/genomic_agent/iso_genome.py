@@ -1,22 +1,23 @@
 """Strict iso-parameter developmental genomes (`genomic-agent-v2`).
 
-Every genome class here compiles into the exact same adult `V2DevelopedOrganism`
-body (`N=64`, `port_dim=12`, `action_dim=5`, `mod_dim=3`, `6,332` newborn synapse slots)
-with **zero task weights** inside the genome and **strict integer parity** in
-trainable genome parameters across heterogeneous and homogeneous models:
+Every adult `V2DevelopedOrganism` compiled from these genomes is a stateful **sparse
+recurrent neural graph** (`N=64` recurrent neurons + `6,332` single-trace local synapses,
+never a feedforward MLP), with **zero task weights** stored inside the genome and
+**strict integer parity** in trainable genome parameters:
 
 - `"small"`: `140` trainable genome parameters
 - `"base"` (primary benchmark): `280` trainable genome parameters
 - `"large"`: `560` trainable genome parameters
 
 Supported `"base"` (`280`-param) architectures:
-1. `MorphogenHeteroGenome`: continuous spatial morphogen field `phi(s_i) -> z_i` + shared
+1. `MorphogenHeteroGenome`: continuous spatial morphogen field `phi(s_i) -> z_i` + birth-time
    cell/edge rule decoders (zero-shot transferable to any adult neuron count `N`).
 2. `DiscreteLowRankHeteroGenome`: discrete `K=6` cell prototypes factorized via low-rank
    factors (decoupled from `K^2` bloat) with differentiable straight-through assignment.
-3. `IsoParamHomoRichRuleGenome`: 100% homogeneous neurons/synapses (`67` base scalars)
-   spending the remaining `213` active parameters on nonlinear universal plasticity &
-   neuromodulation MLPs (`mod_mlp`, `rec_rule_mlp`, `act_rule_mlp`, `homo_rule_gain`).
+3. `IsoParamHomoRichRuleGenome`: 100% homogeneous recurrent-graph cells/synapses (`67` base
+   scalars) whose remaining `213` parameters parameterize nonlinear local per-synapse update
+   and neuromodulation formulas (`mod`, `rec_rule`, `act_rule`, `homo_rule_gain`) on the
+   exact same recurrent neural graph body.
 4. `CollapsedMorphogenHomoGenome`: computes the exact same morphogen network then averages
    `z = z.mean(dim=0, keepdim=True)` before decoding, disabling differentiation cleanly.
 """

@@ -1,12 +1,14 @@
-"""Single-trace, zero-scrambling v2 organism dynamics & blind adult evaluation (`genomic-agent-v2`).
+"""Single-trace, zero-scrambling v2 sparse recurrent graph dynamics & blind adult eval (`genomic-agent-v2`).
 
-Key fixes over `genomic-agent-v1`:
+Every adult organism runs the same `64`-neuron sparse recurrent graph with `6,332` single-trace
+local plastic synapses (including the `homo_rich_rule` baseline, whose extra `213` genome
+parameters only parameterize its local per-synapse update formula). Key fixes over `v1`:
 1. Single-trace local synaptic weights (`W_rec_delta`, `W_act_delta`) — removes the hidden
    hand-coded fast+slow split that let `K=1` get dual-timescale memory without specialization.
 2. Port-invariant prediction surprise (`err_norm` + surprise novelty EMA) replaces the raw
    random-projection `W_err_init @ pred_err` injection that polluted somatic action drive.
-3. Supports both `CompositionalCausalWorld` and `MultiScaleCausalWorld` (including causal
-   `zero_h_on_delay` working-memory blackout intervention and cell-group lesion hooks).
+3. Supports `CompositionalCausalWorld`, `MultiScaleCausalWorld`, and `ContinualRevisit6EraWorld`
+   (including `zero_h_on_delay` working-memory knockout and cell-group lesion hooks).
 """
 
 from __future__ import annotations

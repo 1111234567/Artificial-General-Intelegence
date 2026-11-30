@@ -8,7 +8,7 @@
 
 | 目的 | 本机入口 | 关联说明 |
 |---|---|---|
-| 查基因发育 `genomic-agent-v1 / v2` 原始检查点与汇总 | 本机保留 `data/genomic-agent-v2/`（含 `.pt` 发育基因检查点与 7 份原始 JSON；`data/genomic-agent-v1/` 如存在对应本机存档） | 7 份正式盲测 JSON 与总报告均归档于 [docs/evidence/genomic-agent-v2/](../docs/evidence/genomic-agent-v2/README.md)；首轮原型见 [docs/evidence/genomic-agent-v1/](../docs/evidence/genomic-agent-v1/README.md) |
+| 查基因发育 `genomic-agent-v1 / v2` 原始检查点与汇总 | 本机保留 `data/genomic-agent-v2/checkpoints/`（`21` 个 `.pt` 发育基因检查点；已等 SHA-256 核验清理 8 份重复及早期试验 JSON，释放 `~2.47 MB`） | 7 份正式盲测 JSON 与总报告均归档于 [docs/evidence/genomic-agent-v2/](../docs/evidence/genomic-agent-v2/README.md)；首轮原型见 [docs/evidence/genomic-agent-v1/](../docs/evidence/genomic-agent-v1/README.md) |
 | 查外部公开数据集原始 IDX 缓存与 `continual-standard-v1` / `v6` 正式结果 | 本机保留原始缓存 `data/standard-cl/`（原始 MNIST / Fashion-MNIST IDX） | `continual-standard-v1`（`480` 次基线）与 `self-evolving-v6`（`A=8` `320` 次 + 外标 9 臂 `540` 次）正式汇总均归档于 [docs/evidence/continual-standard-v1/](../docs/evidence/continual-standard-v1/README.md) 与 [docs/evidence/self-evolving-v6/](../docs/evidence/self-evolving-v6/README.md) |
 | 查同质可塑图与自主演化的检查点及证据边界 | 本机保留 [unified-plastic-v1/](unified-plastic-v1/) 检查点（`v2~v6` 临时跑批中间文件已随正式归档后清理） | 正式汇总、速度基准与逐组诊断 JSON 均保存在 `docs/evidence/` 对应目录：[v1](../docs/evidence/unified-plastic-v1/README.md) · [v2](../docs/evidence/unified-plastic-v2/README.md) · [v3](../docs/evidence/unified-plastic-v3/README.md) · [self-evolving-v1 ~ v6](../docs/evidence/README.md) |
 | 找某条研究线的逐种子数据和原始存档 | `data/<研究名>/<运行版本>/`，具体路径见证据索引 | 先看报告的指标口径，再核对对应协议、逐种子结果和来源 SHA。[研究证据索引](../docs/evidence/README.md) |
