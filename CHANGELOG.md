@@ -4,6 +4,13 @@
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-12-01 — `genomic-agent-v3` 阶段 1：拆除 `C1 + C2 + C3`、三组 `n=20` 盲测与核心文档同步
+
+- **无拐杖协同发育底座上线（[v3_genome.py](experiments/genomic_agent/v3_genome.py) · [v3_organism.py](experiments/genomic_agent/v3_organism.py) · [v3_run_experiments.py](experiments/genomic_agent/v3_run_experiments.py)）**：一次性拆除 `v2` 中的 `C1`（4D 空间坐标查表 -> `12` 步无坐标 Turing/Notch-Delta GRN 自分化 + 成年每 40 拍恒边数 `topk` 结构更新）、`C2`（外部 `outcome_clear_gate` -> 无符号显著性触发的三相皮层 $\gamma$ 内生 `W_rec_ii` 分流抑制重置）与 `C3`（分立矩阵公式 -> 全脑 `S/I/M` 合入 `(81, 81)` 单一有向图 `6,332` 槽位 + 单套通用局部可塑性与感官回投预测误差）。`v3_grn_hetero`、`v3_homo_rich_rule` 与 `v3_collapsed_homo` 三臂严格保持 **`280 == 280 == 280`** 整数基因参数量（含 `279` 项全非零 Meta-TBPTT 参数与 `1` 项 SNES `struct_turnover_logit`），新增 `7` 项 CPU 离线单测 [test_genomic_agent_v3.py](experiments/genomic_agent/tests/test_genomic_agent_v3.py) 并纳入 `DEFAULT_PYTEST_TARGETS`（活跃单测扩至 `32` 项），训练出 `6` 个 `.pt` 基因检查点（`data/genomic-agent-v3/checkpoints/`）。
+- **三组严格隔离留出盲测（`5201..5220`，全程 `torch.no_grad()`，0 非有限值）归档至 [docs/evidence/genomic-agent-v3/README.md](docs/evidence/genomic-agent-v3/README.md)**：
+  - **结构分化与因果控制全部成立**：`v3_grn_hetero` 无坐标稳定分化出 `35E/29I`（`τ∈[0.0969, 0.8743]`, `exp1`）与 `48E/16I`（`τ∈[0.0793, 0.9109]`, `exp2`），`dual_perm_max_diff <= 7.63e-6`，全部阴性对照（`shuffled_feedback`、`static_freeze`、`zero_h_delay`、`handcrafted`）以 $p_{\text{holm}}=1.3\times 10^{-5}$ 崩盘；`exp1` 中 `v3_grn_hetero` 在 0 延迟即时切换显著超越 `v3_collapsed_homo` **`+10.61 pp`**（`0.4206 vs 0.3145`, `p_exact=2.1e-5`）与新规则学步（`123.56 vs 135.51`, `p=0.00122`），`exp3` 定向静默 `drop_scaffold` 导致显著伤害（`-0.0382`, `p_holm=0.000664`）。
+  - **如实记录阶段 1 未达预期项**：在 `exp1`、`exp2` 与 `N=32..128` 上，等参数同质非线性规则对照 **`v3_homo_rich_rule`（`0E/64I` + 170 维规则 MLP）在主回报 `post_switch_return` 上显著击败 `v3_grn_hetero`**（`exp1`: `+0.0173 vs -0.0077`, `p_holm=6.3e-5`；`exp2`: `+0.0238 vs -0.0199`, `p_holm=1.3e-5`）；原因定位为全局线性边界编码压缩了输出衰减谱 `im_decay_span`（`0.0060 / 0.0023`）以及感官预测收敛（`+0.8039`）挤占同图容量，且 `no_turnover`（`p_holm=0.277 / 0.217`）与 `drop_inhibitory`（`p_holm=0.308`）未现统计伤害。已同步更新 [docs/design.md](docs/design.md) 台账（`C1–C3` 标记阶段 1 已拆、`C4` 待阶段 1.5 修复后再推进）与全仓导航索引。
+
 ## 2026-12-01 — 全仓六大目录深度精简与归档 Tag 封存
 
 - **永久封存历史后大瘦身（Tag `archive/pre-v3-2026-12-01` -> `main` 收口至 102 文件）**：先在 `788a288` 创建并推送远端附注标签 `archive/pre-v3-2026-12-01` 完整保留 10 月–11 月全套实验与数据，随后从 `main` 分支安全删除全部淘汰目录（总计清理 `6,629` 个文件、`4,046.54 MB`），覆盖旧 `src/`、`test/`、Legacy `scripts/`、`experiments/pulse_game/` 及 37 个旧实验子目录、`docs/reports/`、`docs/archived/`、55+ 旧单轮报告、~68 个历史证据包与 ~934 MB 旧 `data/`。

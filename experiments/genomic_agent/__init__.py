@@ -1,4 +1,4 @@
-"""Genomic developmental heterogeneous continual agent (`genomic-agent-v1` & `genomic-agent-v2`)."""
+"""Genomic developmental heterogeneous continual agent (`genomic-agent-v1`, `v2`, `v3`)."""
 
 from .world import (
     ACTION_DIM,
@@ -54,6 +54,31 @@ from .v2_evaluate import (
     evaluate_v2_arm_on_seeds,
     summarize_v2_benchmark,
 )
+from .v3_genome import (
+    V3_PARAM_TOTAL,
+    V3GenomicConfig,
+    GRNHeteroGenome,
+    CollapsedGRNHomoGenome,
+    V3HomoRichRuleGenome,
+    V3DevelopedOrganism,
+    build_v3_genome,
+    develop_v3_organism,
+    extract_v3_anatomy,
+    permute_v3_organism_interface,
+)
+from .v3_organism import (
+    MixedHorizonRevisitConfig,
+    MixedHorizonRevisitWorld,
+    V3OrganismState,
+    run_v3_adult_life,
+    run_v3_embryonic_rollout,
+)
+from .v3_run_experiments import (
+    V3TrainConfig,
+    train_v3_arm,
+    evaluate_v3_arm_on_seeds,
+    summarize_v3_benchmark,
+)
 
 __all__ = [
     "ACTION_DIM",
@@ -94,4 +119,23 @@ __all__ = [
     "train_v2_arm",
     "evaluate_v2_arm_on_seeds",
     "summarize_v2_benchmark",
+    "V3_PARAM_TOTAL",
+    "V3GenomicConfig",
+    "GRNHeteroGenome",
+    "CollapsedGRNHomoGenome",
+    "V3HomoRichRuleGenome",
+    "V3DevelopedOrganism",
+    "build_v3_genome",
+    "develop_v3_organism",
+    "extract_v3_anatomy",
+    "permute_v3_organism_interface",
+    "MixedHorizonRevisitConfig",
+    "MixedHorizonRevisitWorld",
+    "V3OrganismState",
+    "run_v3_adult_life",
+    "run_v3_embryonic_rollout",
+    "V3TrainConfig",
+    "train_v3_arm",
+    "evaluate_v3_arm_on_seeds",
+    "summarize_v3_benchmark",
 ]

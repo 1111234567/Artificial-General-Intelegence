@@ -1,0 +1,1579 @@
+{
+  "experiment": "exp1",
+  "world_kind": "mixed_revisit",
+  "dev_seeds": [
+    5101,
+    5102,
+    5103,
+    5104,
+    5105
+  ],
+  "eval_seeds": [
+    5201,
+    5202,
+    5203,
+    5204,
+    5205,
+    5206,
+    5207,
+    5208,
+    5209,
+    5210,
+    5211,
+    5212,
+    5213,
+    5214,
+    5215,
+    5216,
+    5217,
+    5218,
+    5219,
+    5220
+  ],
+  "genome_param_parity": {
+    "v3_grn_hetero": 280,
+    "v3_homo_rich_rule": 280,
+    "v3_collapsed_homo": 280
+  },
+  "synapse_slots": {
+    "v3_grn_hetero": 6332,
+    "v3_homo_rich_rule": 6332,
+    "v3_collapsed_homo": 6332,
+    "handcrafted": 6332
+  },
+  "turnover_events": {
+    "v3_grn_hetero": 19,
+    "v3_homo_rich_rule": 19,
+    "v3_collapsed_homo": 19
+  },
+  "dual_perm_max_diff": {
+    "v3_grn_hetero": 3.2186508178710938e-06,
+    "v3_homo_rich_rule": 1.4603137969970703e-06,
+    "v3_collapsed_homo": 7.361173629760742e-06,
+    "handcrafted": 2.86102294921875e-06
+  },
+  "train_config": {
+    "num_neurons": 64,
+    "meta_steps_p1": 10,
+    "meta_steps_p2": 5,
+    "meta_batch_reps": 3,
+    "meta_trunc_len": 50,
+    "meta_lr_p1": 0.008,
+    "meta_lr_p2": 0.005,
+    "evo_gens_p1": 28,
+    "evo_gens_p2": 14,
+    "evo_pop_pairs": 24,
+    "evo_birth_reps": 2,
+    "evo_chunk_cands_default": 49,
+    "evo_chunk_cands_rich": 17,
+    "evo_sigma_start": 0.18,
+    "evo_sigma_mid": 0.07,
+    "evo_sigma_end": 0.025,
+    "evo_lr": 0.06,
+    "dev_eval_birth_reps": 4,
+    "detach_pred_from_h": true
+  },
+  "trained_summary": {
+    "v3_grn_hetero": {
+      "winner_checkpoint": "evo_p2_best",
+      "dev_fitness": -0.7389,
+      "dev_metrics": {
+        "novel_steps_to_mastery": 133.65,
+        "post_switch_return": -0.0116,
+        "probe_efficiency": 0.2785,
+        "old_return_first3_acc": 0.55,
+        "revisit_first4_acc": 0.4792,
+        "delay_commit_acc": 0.4873,
+        "zero_delay_commit_acc": 0.4625,
+        "long_delay_commit_acc": 0.5037,
+        "pred_mse_drop": 0.7916,
+        "era0_late_acc": 0.4956,
+        "post_probe_commit_acc": 0.5458,
+        "overall_return": -0.0239
+      },
+      "anatomy": {
+        "arch_name": "GRNHeteroGenome",
+        "genome_param_count": 280,
+        "is_homogeneous": false,
+        "num_neurons": 64,
+        "tau_min": 0.0969,
+        "tau_max": 0.8743,
+        "tau_span": 0.7774,
+        "tau_std": 0.3792,
+        "excitatory_count": 35,
+        "inhibitory_count": 29,
+        "shunt_gain_mean": 8.9865,
+        "im_decay_min": 0.9935,
+        "im_decay_max": 0.9995,
+        "im_decay_span": 0.006,
+        "ii_decay_span": 0.2891,
+        "cross_birth_tau_corr": 0.1225,
+        "struct_turnover_rate": 0.0108
+      },
+      "elapsed_s": 526.98
+    },
+    "v3_homo_rich_rule": {
+      "winner_checkpoint": "evo_p2_center",
+      "dev_fitness": -0.7973,
+      "dev_metrics": {
+        "novel_steps_to_mastery": 133.6,
+        "post_switch_return": 0.0249,
+        "probe_efficiency": 0.3744,
+        "old_return_first3_acc": 0.5167,
+        "revisit_first4_acc": 0.5458,
+        "delay_commit_acc": 0.5387,
+        "zero_delay_commit_acc": 0.5102,
+        "long_delay_commit_acc": 0.5383,
+        "pred_mse_drop": -0.0186,
+        "era0_late_acc": 0.5666,
+        "post_probe_commit_acc": 0.5962,
+        "overall_return": 0.0036
+      },
+      "anatomy": {
+        "arch_name": "V3HomoRichRuleGenome",
+        "genome_param_count": 280,
+        "is_homogeneous": true,
+        "num_neurons": 64,
+        "tau_min": 0.7205,
+        "tau_max": 0.7205,
+        "tau_span": 0.0,
+        "tau_std": 0.0,
+        "excitatory_count": 0,
+        "inhibitory_count": 64,
+        "shunt_gain_mean": 8.9594,
+        "im_decay_min": 0.995,
+        "im_decay_max": 0.995,
+        "im_decay_span": 0.0,
+        "ii_decay_span": 0.0,
+        "cross_birth_tau_corr": 0.0,
+        "struct_turnover_rate": 0.0222
+      },
+      "elapsed_s": 1137.07
+    },
+    "v3_collapsed_homo": {
+      "winner_checkpoint": "evo_p2_best",
+      "dev_fitness": -0.713,
+      "dev_metrics": {
+        "novel_steps_to_mastery": 138.85,
+        "post_switch_return": -0.0026,
+        "probe_efficiency": 0.3387,
+        "old_return_first3_acc": 0.5333,
+        "revisit_first4_acc": 0.5333,
+        "delay_commit_acc": 0.4895,
+        "zero_delay_commit_acc": 0.3601,
+        "long_delay_commit_acc": 0.4997,
+        "pred_mse_drop": 0.7554,
+        "era0_late_acc": 0.52,
+        "post_probe_commit_acc": 0.58,
+        "overall_return": -0.025
+      },
+      "anatomy": {
+        "arch_name": "CollapsedGRNHomoGenome",
+        "genome_param_count": 280,
+        "is_homogeneous": true,
+        "num_neurons": 64,
+        "tau_min": 0.6847,
+        "tau_max": 0.6847,
+        "tau_span": 0.0,
+        "tau_std": 0.0,
+        "excitatory_count": 64,
+        "inhibitory_count": 0,
+        "shunt_gain_mean": 9.1116,
+        "im_decay_min": 0.9983,
+        "im_decay_max": 0.9983,
+        "im_decay_span": 0.0,
+        "ii_decay_span": 0.0,
+        "cross_birth_tau_corr": 0.0,
+        "struct_turnover_rate": 0.0163
+      },
+      "elapsed_s": 547.31
+    }
+  },
+  "stats": {
+    "protocol_version": "continual-stats-v1",
+    "primary_metric": "post_switch_return",
+    "summary_ci95": {
+      "v3_grn_hetero": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": -0.0077,
+          "std": 0.0369,
+          "ci95_half": 0.0173,
+          "boot_ci95_low": -0.023,
+          "boot_ci95_high": 0.0084
+        },
+        "novel_steps_to_mastery": {
+          "mean": 123.5563,
+          "std": 18.9385,
+          "ci95_half": 8.8635,
+          "boot_ci95_low": 115.5498,
+          "boot_ci95_high": 131.4191
+        },
+        "probe_efficiency": {
+          "mean": 0.2908,
+          "std": 0.0502,
+          "ci95_half": 0.0235,
+          "boot_ci95_low": 0.2701,
+          "boot_ci95_high": 0.3127
+        },
+        "revisit_first4_acc": {
+          "mean": 0.4156,
+          "std": 0.15,
+          "ci95_half": 0.0702,
+          "boot_ci95_low": 0.3531,
+          "boot_ci95_high": 0.4823
+        },
+        "old_return_first3_acc": {
+          "mean": 0.4167,
+          "std": 0.2142,
+          "ci95_half": 0.1002,
+          "boot_ci95_low": 0.3292,
+          "boot_ci95_high": 0.5104
+        },
+        "delay_commit_acc": {
+          "mean": 0.491,
+          "std": 0.0775,
+          "ci95_half": 0.0363,
+          "boot_ci95_low": 0.4589,
+          "boot_ci95_high": 0.5244
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.4206,
+          "std": 0.0714,
+          "ci95_half": 0.0334,
+          "boot_ci95_low": 0.3911,
+          "boot_ci95_high": 0.4507
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.5105,
+          "std": 0.0874,
+          "ci95_half": 0.0409,
+          "boot_ci95_low": 0.474,
+          "boot_ci95_high": 0.5475
+        },
+        "pred_mse_drop": {
+          "mean": 0.8039,
+          "std": 0.019,
+          "ci95_half": 0.0089,
+          "boot_ci95_low": 0.7959,
+          "boot_ci95_high": 0.812
+        },
+        "era0_late_acc": {
+          "mean": 0.6696,
+          "std": 0.1078,
+          "ci95_half": 0.0505,
+          "boot_ci95_low": 0.6237,
+          "boot_ci95_high": 0.7142
+        },
+        "overall_return": {
+          "mean": -0.0166,
+          "std": 0.0278,
+          "ci95_half": 0.013,
+          "boot_ci95_low": -0.0284,
+          "boot_ci95_high": -0.0045
+        }
+      },
+      "v3_homo_rich_rule": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": 0.0173,
+          "std": 0.0334,
+          "ci95_half": 0.0156,
+          "boot_ci95_low": 0.0039,
+          "boot_ci95_high": 0.032
+        },
+        "novel_steps_to_mastery": {
+          "mean": 127.3563,
+          "std": 20.8597,
+          "ci95_half": 9.7626,
+          "boot_ci95_low": 118.4562,
+          "boot_ci95_high": 135.9
+        },
+        "probe_efficiency": {
+          "mean": 0.3593,
+          "std": 0.0492,
+          "ci95_half": 0.023,
+          "boot_ci95_low": 0.3387,
+          "boot_ci95_high": 0.3812
+        },
+        "revisit_first4_acc": {
+          "mean": 0.499,
+          "std": 0.1512,
+          "ci95_half": 0.0708,
+          "boot_ci95_low": 0.4365,
+          "boot_ci95_high": 0.5646
+        },
+        "old_return_first3_acc": {
+          "mean": 0.475,
+          "std": 0.1806,
+          "ci95_half": 0.0845,
+          "boot_ci95_low": 0.4021,
+          "boot_ci95_high": 0.5521
+        },
+        "delay_commit_acc": {
+          "mean": 0.5282,
+          "std": 0.0719,
+          "ci95_half": 0.0337,
+          "boot_ci95_low": 0.4994,
+          "boot_ci95_high": 0.5595
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.4554,
+          "std": 0.0704,
+          "ci95_half": 0.0329,
+          "boot_ci95_low": 0.4258,
+          "boot_ci95_high": 0.4851
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.5331,
+          "std": 0.083,
+          "ci95_half": 0.0388,
+          "boot_ci95_low": 0.4994,
+          "boot_ci95_high": 0.5696
+        },
+        "pred_mse_drop": {
+          "mean": 0.0729,
+          "std": 0.1377,
+          "ci95_half": 0.0645,
+          "boot_ci95_low": 0.0116,
+          "boot_ci95_high": 0.1293
+        },
+        "era0_late_acc": {
+          "mean": 0.5819,
+          "std": 0.1114,
+          "ci95_half": 0.0521,
+          "boot_ci95_low": 0.5348,
+          "boot_ci95_high": 0.6288
+        },
+        "overall_return": {
+          "mean": 0.0005,
+          "std": 0.0274,
+          "ci95_half": 0.0128,
+          "boot_ci95_low": -0.0106,
+          "boot_ci95_high": 0.0126
+        }
+      },
+      "v3_collapsed_homo": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": -0.0133,
+          "std": 0.0298,
+          "ci95_half": 0.0139,
+          "boot_ci95_low": -0.0258,
+          "boot_ci95_high": -0.0009
+        },
+        "novel_steps_to_mastery": {
+          "mean": 135.5125,
+          "std": 12.2088,
+          "ci95_half": 5.7139,
+          "boot_ci95_low": 130.3497,
+          "boot_ci95_high": 140.6064
+        },
+        "probe_efficiency": {
+          "mean": 0.3047,
+          "std": 0.0469,
+          "ci95_half": 0.022,
+          "boot_ci95_low": 0.2833,
+          "boot_ci95_high": 0.3235
+        },
+        "revisit_first4_acc": {
+          "mean": 0.4781,
+          "std": 0.1116,
+          "ci95_half": 0.0522,
+          "boot_ci95_low": 0.4323,
+          "boot_ci95_high": 0.524
+        },
+        "old_return_first3_acc": {
+          "mean": 0.5,
+          "std": 0.1622,
+          "ci95_half": 0.0759,
+          "boot_ci95_low": 0.4333,
+          "boot_ci95_high": 0.5708
+        },
+        "delay_commit_acc": {
+          "mean": 0.4729,
+          "std": 0.0621,
+          "ci95_half": 0.0291,
+          "boot_ci95_low": 0.4473,
+          "boot_ci95_high": 0.4989
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.3145,
+          "std": 0.0667,
+          "ci95_half": 0.0312,
+          "boot_ci95_low": 0.2861,
+          "boot_ci95_high": 0.3421
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.5099,
+          "std": 0.0707,
+          "ci95_half": 0.0331,
+          "boot_ci95_low": 0.48,
+          "boot_ci95_high": 0.539
+        },
+        "pred_mse_drop": {
+          "mean": 0.7892,
+          "std": 0.0338,
+          "ci95_half": 0.0158,
+          "boot_ci95_low": 0.7742,
+          "boot_ci95_high": 0.8023
+        },
+        "era0_late_acc": {
+          "mean": 0.5091,
+          "std": 0.1148,
+          "ci95_half": 0.0537,
+          "boot_ci95_low": 0.4622,
+          "boot_ci95_high": 0.5587
+        },
+        "overall_return": {
+          "mean": -0.0307,
+          "std": 0.0236,
+          "ci95_half": 0.0111,
+          "boot_ci95_low": -0.0408,
+          "boot_ci95_high": -0.021
+        }
+      },
+      "handcrafted": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": -0.1263,
+          "std": 0.0119,
+          "ci95_half": 0.0056,
+          "boot_ci95_low": -0.1312,
+          "boot_ci95_high": -0.1211
+        },
+        "novel_steps_to_mastery": {
+          "mean": 147.1188,
+          "std": 4.7961,
+          "ci95_half": 2.2446,
+          "boot_ci95_low": 145.0061,
+          "boot_ci95_high": 148.9812
+        },
+        "probe_efficiency": {
+          "mean": 0.0916,
+          "std": 0.0148,
+          "ci95_half": 0.0069,
+          "boot_ci95_low": 0.0857,
+          "boot_ci95_high": 0.0986
+        },
+        "revisit_first4_acc": {
+          "mean": 0.2458,
+          "std": 0.0668,
+          "ci95_half": 0.0313,
+          "boot_ci95_low": 0.2167,
+          "boot_ci95_high": 0.275
+        },
+        "old_return_first3_acc": {
+          "mean": 0.25,
+          "std": 0.0897,
+          "ci95_half": 0.042,
+          "boot_ci95_low": 0.2125,
+          "boot_ci95_high": 0.2875
+        },
+        "delay_commit_acc": {
+          "mean": 0.2806,
+          "std": 0.0226,
+          "ci95_half": 0.0106,
+          "boot_ci95_low": 0.2712,
+          "boot_ci95_high": 0.2905
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.3405,
+          "std": 0.0529,
+          "ci95_half": 0.0248,
+          "boot_ci95_low": 0.3174,
+          "boot_ci95_high": 0.3622
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.2485,
+          "std": 0.0257,
+          "ci95_half": 0.012,
+          "boot_ci95_low": 0.2374,
+          "boot_ci95_high": 0.2594
+        },
+        "pred_mse_drop": {
+          "mean": 0.1647,
+          "std": 0.1296,
+          "ci95_half": 0.0606,
+          "boot_ci95_low": 0.1049,
+          "boot_ci95_high": 0.2171
+        },
+        "era0_late_acc": {
+          "mean": 0.324,
+          "std": 0.0899,
+          "ci95_half": 0.0421,
+          "boot_ci95_low": 0.286,
+          "boot_ci95_high": 0.3623
+        },
+        "overall_return": {
+          "mean": -0.1266,
+          "std": 0.0126,
+          "ci95_half": 0.0059,
+          "boot_ci95_low": -0.1319,
+          "boot_ci95_high": -0.121
+        }
+      },
+      "shuffled_feedback": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": -0.1612,
+          "std": 0.0146,
+          "ci95_half": 0.0068,
+          "boot_ci95_low": -0.1678,
+          "boot_ci95_high": -0.1554
+        },
+        "novel_steps_to_mastery": {
+          "mean": 150.0,
+          "std": 0.0,
+          "ci95_half": 0.0,
+          "boot_ci95_low": 150.0,
+          "boot_ci95_high": 150.0
+        },
+        "probe_efficiency": {
+          "mean": 0.0789,
+          "std": 0.0181,
+          "ci95_half": 0.0085,
+          "boot_ci95_low": 0.071,
+          "boot_ci95_high": 0.0863
+        },
+        "revisit_first4_acc": {
+          "mean": 0.2177,
+          "std": 0.0583,
+          "ci95_half": 0.0273,
+          "boot_ci95_low": 0.1927,
+          "boot_ci95_high": 0.2427
+        },
+        "old_return_first3_acc": {
+          "mean": 0.225,
+          "std": 0.0781,
+          "ci95_half": 0.0366,
+          "boot_ci95_low": 0.1937,
+          "boot_ci95_high": 0.2583
+        },
+        "delay_commit_acc": {
+          "mean": 0.1953,
+          "std": 0.0249,
+          "ci95_half": 0.0117,
+          "boot_ci95_low": 0.1849,
+          "boot_ci95_high": 0.2059
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.1744,
+          "std": 0.0384,
+          "ci95_half": 0.018,
+          "boot_ci95_low": 0.1573,
+          "boot_ci95_high": 0.1911
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.209,
+          "std": 0.032,
+          "ci95_half": 0.015,
+          "boot_ci95_low": 0.1953,
+          "boot_ci95_high": 0.2223
+        },
+        "pred_mse_drop": {
+          "mean": -0.2205,
+          "std": 0.1059,
+          "ci95_half": 0.0495,
+          "boot_ci95_low": -0.2681,
+          "boot_ci95_high": -0.1786
+        },
+        "era0_late_acc": {
+          "mean": 0.1877,
+          "std": 0.0695,
+          "ci95_half": 0.0325,
+          "boot_ci95_low": 0.1599,
+          "boot_ci95_high": 0.218
+        },
+        "overall_return": {
+          "mean": -0.1667,
+          "std": 0.0148,
+          "ci95_half": 0.0069,
+          "boot_ci95_low": -0.1733,
+          "boot_ci95_high": -0.1607
+        }
+      },
+      "static_freeze": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": -0.174,
+          "std": 0.0138,
+          "ci95_half": 0.0065,
+          "boot_ci95_low": -0.1798,
+          "boot_ci95_high": -0.1683
+        },
+        "novel_steps_to_mastery": {
+          "mean": 150.0,
+          "std": 0.0,
+          "ci95_half": 0.0,
+          "boot_ci95_low": 150.0,
+          "boot_ci95_high": 150.0
+        },
+        "probe_efficiency": {
+          "mean": 0.049,
+          "std": 0.0236,
+          "ci95_half": 0.0111,
+          "boot_ci95_low": 0.0391,
+          "boot_ci95_high": 0.059
+        },
+        "revisit_first4_acc": {
+          "mean": 0.2156,
+          "std": 0.0631,
+          "ci95_half": 0.0296,
+          "boot_ci95_low": 0.1875,
+          "boot_ci95_high": 0.2417
+        },
+        "old_return_first3_acc": {
+          "mean": 0.2062,
+          "std": 0.0839,
+          "ci95_half": 0.0392,
+          "boot_ci95_low": 0.1708,
+          "boot_ci95_high": 0.2417
+        },
+        "delay_commit_acc": {
+          "mean": 0.2075,
+          "std": 0.0223,
+          "ci95_half": 0.0104,
+          "boot_ci95_low": 0.1982,
+          "boot_ci95_high": 0.2169
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.2343,
+          "std": 0.0382,
+          "ci95_half": 0.0179,
+          "boot_ci95_low": 0.2174,
+          "boot_ci95_high": 0.2493
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.2007,
+          "std": 0.0343,
+          "ci95_half": 0.0161,
+          "boot_ci95_low": 0.1871,
+          "boot_ci95_high": 0.2155
+        },
+        "pred_mse_drop": {
+          "mean": -0.002,
+          "std": 0.0364,
+          "ci95_half": 0.017,
+          "boot_ci95_low": -0.018,
+          "boot_ci95_high": 0.0132
+        },
+        "era0_late_acc": {
+          "mean": 0.2245,
+          "std": 0.1016,
+          "ci95_half": 0.0475,
+          "boot_ci95_low": 0.1822,
+          "boot_ci95_high": 0.2694
+        },
+        "overall_return": {
+          "mean": -0.1711,
+          "std": 0.0131,
+          "ci95_half": 0.0061,
+          "boot_ci95_low": -0.1763,
+          "boot_ci95_high": -0.1654
+        }
+      },
+      "zero_h_delay": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": -0.1129,
+          "std": 0.0146,
+          "ci95_half": 0.0068,
+          "boot_ci95_low": -0.1193,
+          "boot_ci95_high": -0.1069
+        },
+        "novel_steps_to_mastery": {
+          "mean": 148.8125,
+          "std": 3.6361,
+          "ci95_half": 1.7017,
+          "boot_ci95_low": 147.0188,
+          "boot_ci95_high": 150.0
+        },
+        "probe_efficiency": {
+          "mean": 0.1241,
+          "std": 0.0227,
+          "ci95_half": 0.0106,
+          "boot_ci95_low": 0.1141,
+          "boot_ci95_high": 0.1336
+        },
+        "revisit_first4_acc": {
+          "mean": 0.2573,
+          "std": 0.0579,
+          "ci95_half": 0.0271,
+          "boot_ci95_low": 0.2323,
+          "boot_ci95_high": 0.2812
+        },
+        "old_return_first3_acc": {
+          "mean": 0.275,
+          "std": 0.1059,
+          "ci95_half": 0.0496,
+          "boot_ci95_low": 0.2292,
+          "boot_ci95_high": 0.3187
+        },
+        "delay_commit_acc": {
+          "mean": 0.2659,
+          "std": 0.0297,
+          "ci95_half": 0.0139,
+          "boot_ci95_low": 0.2523,
+          "boot_ci95_high": 0.2779
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.2781,
+          "std": 0.0743,
+          "ci95_half": 0.0348,
+          "boot_ci95_low": 0.2451,
+          "boot_ci95_high": 0.3089
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.2593,
+          "std": 0.0278,
+          "ci95_half": 0.013,
+          "boot_ci95_low": 0.2474,
+          "boot_ci95_high": 0.271
+        },
+        "pred_mse_drop": {
+          "mean": 0.786,
+          "std": 0.0373,
+          "ci95_half": 0.0175,
+          "boot_ci95_low": 0.7701,
+          "boot_ci95_high": 0.8016
+        },
+        "era0_late_acc": {
+          "mean": 0.2892,
+          "std": 0.0939,
+          "ci95_half": 0.044,
+          "boot_ci95_low": 0.2496,
+          "boot_ci95_high": 0.3307
+        },
+        "overall_return": {
+          "mean": -0.1167,
+          "std": 0.0122,
+          "ci95_half": 0.0057,
+          "boot_ci95_low": -0.1219,
+          "boot_ci95_high": -0.1115
+        }
+      },
+      "no_turnover": {
+        "n": 20,
+        "post_switch_return": {
+          "mean": -0.0028,
+          "std": 0.0423,
+          "ci95_half": 0.0198,
+          "boot_ci95_low": -0.0202,
+          "boot_ci95_high": 0.0154
+        },
+        "novel_steps_to_mastery": {
+          "mean": 123.6625,
+          "std": 21.8362,
+          "ci95_half": 10.2197,
+          "boot_ci95_low": 114.2748,
+          "boot_ci95_high": 133.007
+        },
+        "probe_efficiency": {
+          "mean": 0.3081,
+          "std": 0.0615,
+          "ci95_half": 0.0288,
+          "boot_ci95_low": 0.2831,
+          "boot_ci95_high": 0.3347
+        },
+        "revisit_first4_acc": {
+          "mean": 0.4365,
+          "std": 0.1498,
+          "ci95_half": 0.0701,
+          "boot_ci95_low": 0.375,
+          "boot_ci95_high": 0.5021
+        },
+        "old_return_first3_acc": {
+          "mean": 0.4271,
+          "std": 0.2188,
+          "ci95_half": 0.1024,
+          "boot_ci95_low": 0.3396,
+          "boot_ci95_high": 0.5229
+        },
+        "delay_commit_acc": {
+          "mean": 0.5002,
+          "std": 0.0883,
+          "ci95_half": 0.0413,
+          "boot_ci95_low": 0.4642,
+          "boot_ci95_high": 0.5382
+        },
+        "zero_delay_commit_acc": {
+          "mean": 0.4292,
+          "std": 0.0934,
+          "ci95_half": 0.0437,
+          "boot_ci95_low": 0.3903,
+          "boot_ci95_high": 0.4702
+        },
+        "long_delay_commit_acc": {
+          "mean": 0.5128,
+          "std": 0.0904,
+          "ci95_half": 0.0423,
+          "boot_ci95_low": 0.4766,
+          "boot_ci95_high": 0.5522
+        },
+        "pred_mse_drop": {
+          "mean": 0.8017,
+          "std": 0.021,
+          "ci95_half": 0.0098,
+          "boot_ci95_low": 0.7932,
+          "boot_ci95_high": 0.8108
+        },
+        "era0_late_acc": {
+          "mean": 0.6788,
+          "std": 0.0891,
+          "ci95_half": 0.0417,
+          "boot_ci95_low": 0.6407,
+          "boot_ci95_high": 0.7157
+        },
+        "overall_return": {
+          "mean": -0.0125,
+          "std": 0.0328,
+          "ci95_half": 0.0154,
+          "boot_ci95_low": -0.0261,
+          "boot_ci95_high": 0.0016
+        }
+      }
+    },
+    "paired_vs_focal": {
+      "v3_homo_rich_rule": {
+        "m": 20,
+        "focal_arm": "v3_grn_hetero",
+        "post_switch_return": {
+          "focal_minus_arm_mean": -0.025,
+          "diff_ci95_half": 0.0081,
+          "boot_diff_ci95_low": -0.0324,
+          "boot_diff_ci95_high": -0.0178,
+          "cohens_dz": -1.4464,
+          "p_exact": 2.1e-05,
+          "p_holm_primary": 6.3e-05,
+          "q_bh_track": 4.1e-05
+        },
+        "novel_steps_to_mastery": {
+          "focal_minus_arm_mean": -3.8,
+          "diff_ci95_half": 7.2901,
+          "boot_diff_ci95_low": -10.4191,
+          "boot_diff_ci95_high": 2.6627,
+          "cohens_dz": -0.244,
+          "p_exact": 0.289667,
+          "q_bh_track": 0.323252
+        },
+        "probe_efficiency": {
+          "focal_minus_arm_mean": -0.0685,
+          "diff_ci95_half": 0.0206,
+          "boot_diff_ci95_low": -0.0866,
+          "boot_diff_ci95_high": -0.05,
+          "cohens_dz": -1.5572,
+          "p_exact": 1.7e-05,
+          "q_bh_track": 3.6e-05
+        },
+        "revisit_first4_acc": {
+          "focal_minus_arm_mean": -0.0833,
+          "diff_ci95_half": 0.0417,
+          "boot_diff_ci95_low": -0.1208,
+          "boot_diff_ci95_high": -0.0448,
+          "cohens_dz": -0.9346,
+          "p_exact": 0.000732,
+          "q_bh_track": 0.0012
+        },
+        "old_return_first3_acc": {
+          "focal_minus_arm_mean": -0.0583,
+          "diff_ci95_half": 0.0571,
+          "boot_diff_ci95_low": -0.1104,
+          "boot_diff_ci95_high": -0.0063,
+          "cohens_dz": -0.4783,
+          "p_exact": 0.056122,
+          "q_bh_track": 0.072023
+        },
+        "delay_commit_acc": {
+          "focal_minus_arm_mean": -0.0372,
+          "diff_ci95_half": 0.0172,
+          "boot_diff_ci95_low": -0.0527,
+          "boot_diff_ci95_high": -0.022,
+          "cohens_dz": -1.0138,
+          "p_exact": 0.000385,
+          "q_bh_track": 0.000659
+        },
+        "zero_delay_commit_acc": {
+          "focal_minus_arm_mean": -0.0348,
+          "diff_ci95_half": 0.027,
+          "boot_diff_ci95_low": -0.0594,
+          "boot_diff_ci95_high": -0.0109,
+          "cohens_dz": -0.6021,
+          "p_exact": 0.015047,
+          "q_bh_track": 0.019976
+        },
+        "long_delay_commit_acc": {
+          "focal_minus_arm_mean": -0.0226,
+          "diff_ci95_half": 0.0272,
+          "boot_diff_ci95_low": -0.0471,
+          "boot_diff_ci95_high": 0.0015,
+          "cohens_dz": -0.3876,
+          "p_exact": 0.099052,
+          "q_bh_track": 0.123017
+        },
+        "pred_mse_drop": {
+          "focal_minus_arm_mean": 0.731,
+          "diff_ci95_half": 0.062,
+          "boot_diff_ci95_low": 0.6776,
+          "boot_diff_ci95_high": 0.7906,
+          "cohens_dz": 5.517,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "era0_late_acc": {
+          "focal_minus_arm_mean": 0.0877,
+          "diff_ci95_half": 0.059,
+          "boot_diff_ci95_low": 0.0335,
+          "boot_diff_ci95_high": 0.1407,
+          "cohens_dz": 0.6957,
+          "p_exact": 0.006968,
+          "q_bh_track": 0.009412
+        },
+        "overall_return": {
+          "focal_minus_arm_mean": -0.0171,
+          "diff_ci95_half": 0.0074,
+          "boot_diff_ci95_low": -0.0239,
+          "boot_diff_ci95_high": -0.0107,
+          "cohens_dz": -1.0829,
+          "p_exact": 0.000179,
+          "q_bh_track": 0.000314
+        }
+      },
+      "v3_collapsed_homo": {
+        "m": 20,
+        "focal_arm": "v3_grn_hetero",
+        "post_switch_return": {
+          "focal_minus_arm_mean": 0.0056,
+          "diff_ci95_half": 0.0118,
+          "boot_diff_ci95_low": -0.0049,
+          "boot_diff_ci95_high": 0.0164,
+          "cohens_dz": 0.221,
+          "p_exact": 0.332088,
+          "p_holm_primary": 0.332088,
+          "q_bh_track": 0.364229
+        },
+        "novel_steps_to_mastery": {
+          "focal_minus_arm_mean": -11.9563,
+          "diff_ci95_half": 6.7444,
+          "boot_diff_ci95_low": -17.9883,
+          "boot_diff_ci95_high": -6.0561,
+          "cohens_dz": -0.8297,
+          "p_exact": 0.001215,
+          "q_bh_track": 0.001871
+        },
+        "probe_efficiency": {
+          "focal_minus_arm_mean": -0.0139,
+          "diff_ci95_half": 0.022,
+          "boot_diff_ci95_low": -0.0338,
+          "boot_diff_ci95_high": 0.0062,
+          "cohens_dz": -0.2942,
+          "p_exact": 0.204586,
+          "q_bh_track": 0.235121
+        },
+        "revisit_first4_acc": {
+          "focal_minus_arm_mean": -0.0625,
+          "diff_ci95_half": 0.0365,
+          "boot_diff_ci95_low": -0.0969,
+          "boot_diff_ci95_high": -0.0302,
+          "cohens_dz": -0.8018,
+          "p_exact": 0.001637,
+          "q_bh_track": 0.002471
+        },
+        "old_return_first3_acc": {
+          "focal_minus_arm_mean": -0.0833,
+          "diff_ci95_half": 0.0456,
+          "boot_diff_ci95_low": -0.125,
+          "boot_diff_ci95_high": -0.0417,
+          "cohens_dz": -0.8549,
+          "p_exact": 0.001835,
+          "q_bh_track": 0.002666
+        },
+        "delay_commit_acc": {
+          "focal_minus_arm_mean": 0.0181,
+          "diff_ci95_half": 0.0236,
+          "boot_diff_ci95_low": -0.0028,
+          "boot_diff_ci95_high": 0.0396,
+          "cohens_dz": 0.3575,
+          "p_exact": 0.125851,
+          "q_bh_track": 0.151414
+        },
+        "zero_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.1061,
+          "diff_ci95_half": 0.0322,
+          "boot_diff_ci95_low": 0.075,
+          "boot_diff_ci95_high": 0.1345,
+          "cohens_dz": 1.543,
+          "p_exact": 2.1e-05,
+          "q_bh_track": 4.1e-05
+        },
+        "long_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.0006,
+          "diff_ci95_half": 0.0279,
+          "boot_diff_ci95_low": -0.0247,
+          "boot_diff_ci95_high": 0.0261,
+          "cohens_dz": 0.0106,
+          "p_exact": 0.962408,
+          "q_bh_track": 0.968721
+        },
+        "pred_mse_drop": {
+          "focal_minus_arm_mean": 0.0147,
+          "diff_ci95_half": 0.0171,
+          "boot_diff_ci95_low": -0.0002,
+          "boot_diff_ci95_high": 0.0308,
+          "cohens_dz": 0.4009,
+          "p_exact": 0.084595,
+          "q_bh_track": 0.106784
+        },
+        "era0_late_acc": {
+          "focal_minus_arm_mean": 0.1605,
+          "diff_ci95_half": 0.0653,
+          "boot_diff_ci95_low": 0.0985,
+          "boot_diff_ci95_high": 0.2167,
+          "cohens_dz": 1.1502,
+          "p_exact": 0.000162,
+          "q_bh_track": 0.00029
+        },
+        "overall_return": {
+          "focal_minus_arm_mean": 0.0141,
+          "diff_ci95_half": 0.0085,
+          "boot_diff_ci95_low": 0.0067,
+          "boot_diff_ci95_high": 0.0221,
+          "cohens_dz": 0.7774,
+          "p_exact": 0.002462,
+          "q_bh_track": 0.003511
+        }
+      },
+      "handcrafted": {
+        "m": 20,
+        "focal_arm": "v3_grn_hetero",
+        "post_switch_return": {
+          "focal_minus_arm_mean": 0.1185,
+          "diff_ci95_half": 0.0141,
+          "boot_diff_ci95_low": 0.1055,
+          "boot_diff_ci95_high": 0.1315,
+          "cohens_dz": 3.9251,
+          "p_exact": 2e-06,
+          "p_holm_primary": 1.3e-05,
+          "q_bh_track": 4e-06
+        },
+        "novel_steps_to_mastery": {
+          "focal_minus_arm_mean": -23.5625,
+          "diff_ci95_half": 8.5124,
+          "boot_diff_ci95_low": -31.5567,
+          "boot_diff_ci95_high": -16.0622,
+          "cohens_dz": -1.2955,
+          "p_exact": 4e-06,
+          "q_bh_track": 8e-06
+        },
+        "probe_efficiency": {
+          "focal_minus_arm_mean": 0.1992,
+          "diff_ci95_half": 0.0235,
+          "boot_diff_ci95_low": 0.1785,
+          "boot_diff_ci95_high": 0.2205,
+          "cohens_dz": 3.9597,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "revisit_first4_acc": {
+          "focal_minus_arm_mean": 0.1698,
+          "diff_ci95_half": 0.0594,
+          "boot_diff_ci95_low": 0.1177,
+          "boot_diff_ci95_high": 0.225,
+          "cohens_dz": 1.3384,
+          "p_exact": 1.5e-05,
+          "q_bh_track": 3.3e-05
+        },
+        "old_return_first3_acc": {
+          "focal_minus_arm_mean": 0.1667,
+          "diff_ci95_half": 0.0851,
+          "boot_diff_ci95_low": 0.0895,
+          "boot_diff_ci95_high": 0.2417,
+          "cohens_dz": 0.9164,
+          "p_exact": 0.000849,
+          "q_bh_track": 0.001334
+        },
+        "delay_commit_acc": {
+          "focal_minus_arm_mean": 0.2104,
+          "diff_ci95_half": 0.0316,
+          "boot_diff_ci95_low": 0.1811,
+          "boot_diff_ci95_high": 0.2395,
+          "cohens_dz": 3.119,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "zero_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.0801,
+          "diff_ci95_half": 0.0396,
+          "boot_diff_ci95_low": 0.044,
+          "boot_diff_ci95_high": 0.1143,
+          "cohens_dz": 0.9469,
+          "p_exact": 0.00083,
+          "q_bh_track": 0.001331
+        },
+        "long_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.262,
+          "diff_ci95_half": 0.0414,
+          "boot_diff_ci95_low": 0.225,
+          "boot_diff_ci95_high": 0.2997,
+          "cohens_dz": 2.9626,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "pred_mse_drop": {
+          "focal_minus_arm_mean": 0.6392,
+          "diff_ci95_half": 0.0573,
+          "boot_diff_ci95_low": 0.5905,
+          "boot_diff_ci95_high": 0.6961,
+          "cohens_dz": 5.2193,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "era0_late_acc": {
+          "focal_minus_arm_mean": 0.3456,
+          "diff_ci95_half": 0.065,
+          "boot_diff_ci95_low": 0.2868,
+          "boot_diff_ci95_high": 0.4022,
+          "cohens_dz": 2.4887,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "overall_return": {
+          "focal_minus_arm_mean": 0.11,
+          "diff_ci95_half": 0.0109,
+          "boot_diff_ci95_low": 0.1,
+          "boot_diff_ci95_high": 0.1199,
+          "cohens_dz": 4.7316,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        }
+      },
+      "shuffled_feedback": {
+        "m": 20,
+        "focal_arm": "v3_grn_hetero",
+        "post_switch_return": {
+          "focal_minus_arm_mean": 0.1535,
+          "diff_ci95_half": 0.0207,
+          "boot_diff_ci95_low": 0.135,
+          "boot_diff_ci95_high": 0.173,
+          "cohens_dz": 3.4753,
+          "p_exact": 2e-06,
+          "p_holm_primary": 1.3e-05,
+          "q_bh_track": 4e-06
+        },
+        "novel_steps_to_mastery": {
+          "focal_minus_arm_mean": -26.4438,
+          "diff_ci95_half": 8.8635,
+          "boot_diff_ci95_low": -34.4502,
+          "boot_diff_ci95_high": -18.5809,
+          "cohens_dz": -1.3963,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "probe_efficiency": {
+          "focal_minus_arm_mean": 0.212,
+          "diff_ci95_half": 0.0258,
+          "boot_diff_ci95_low": 0.1891,
+          "boot_diff_ci95_high": 0.236,
+          "cohens_dz": 3.8408,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "revisit_first4_acc": {
+          "focal_minus_arm_mean": 0.1979,
+          "diff_ci95_half": 0.0866,
+          "boot_diff_ci95_low": 0.1229,
+          "boot_diff_ci95_high": 0.2792,
+          "cohens_dz": 1.0695,
+          "p_exact": 6.1e-05,
+          "q_bh_track": 0.000115
+        },
+        "old_return_first3_acc": {
+          "focal_minus_arm_mean": 0.1917,
+          "diff_ci95_half": 0.1136,
+          "boot_diff_ci95_low": 0.0917,
+          "boot_diff_ci95_high": 0.2938,
+          "cohens_dz": 0.7896,
+          "p_exact": 0.001747,
+          "q_bh_track": 0.002587
+        },
+        "delay_commit_acc": {
+          "focal_minus_arm_mean": 0.2957,
+          "diff_ci95_half": 0.0423,
+          "boot_diff_ci95_low": 0.2583,
+          "boot_diff_ci95_high": 0.3354,
+          "cohens_dz": 3.2723,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "zero_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.2462,
+          "diff_ci95_half": 0.0401,
+          "boot_diff_ci95_low": 0.2107,
+          "boot_diff_ci95_high": 0.2824,
+          "cohens_dz": 2.8714,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "long_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.3015,
+          "diff_ci95_half": 0.048,
+          "boot_diff_ci95_low": 0.2577,
+          "boot_diff_ci95_high": 0.3456,
+          "cohens_dz": 2.9422,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "pred_mse_drop": {
+          "focal_minus_arm_mean": 1.0244,
+          "diff_ci95_half": 0.0477,
+          "boot_diff_ci95_low": 0.9838,
+          "boot_diff_ci95_high": 1.0698,
+          "cohens_dz": 10.059,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "era0_late_acc": {
+          "focal_minus_arm_mean": 0.4819,
+          "diff_ci95_half": 0.0548,
+          "boot_diff_ci95_low": 0.434,
+          "boot_diff_ci95_high": 0.5339,
+          "cohens_dz": 4.1149,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "overall_return": {
+          "focal_minus_arm_mean": 0.15,
+          "diff_ci95_half": 0.0169,
+          "boot_diff_ci95_low": 0.1349,
+          "boot_diff_ci95_high": 0.1661,
+          "cohens_dz": 4.1658,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        }
+      },
+      "static_freeze": {
+        "m": 20,
+        "focal_arm": "v3_grn_hetero",
+        "post_switch_return": {
+          "focal_minus_arm_mean": 0.1663,
+          "diff_ci95_half": 0.0191,
+          "boot_diff_ci95_low": 0.1499,
+          "boot_diff_ci95_high": 0.184,
+          "cohens_dz": 4.0646,
+          "p_exact": 2e-06,
+          "p_holm_primary": 1.3e-05,
+          "q_bh_track": 4e-06
+        },
+        "novel_steps_to_mastery": {
+          "focal_minus_arm_mean": -26.4438,
+          "diff_ci95_half": 8.8635,
+          "boot_diff_ci95_low": -34.4502,
+          "boot_diff_ci95_high": -18.5809,
+          "cohens_dz": -1.3963,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "probe_efficiency": {
+          "focal_minus_arm_mean": 0.2418,
+          "diff_ci95_half": 0.024,
+          "boot_diff_ci95_low": 0.221,
+          "boot_diff_ci95_high": 0.2641,
+          "cohens_dz": 4.7122,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "revisit_first4_acc": {
+          "focal_minus_arm_mean": 0.2,
+          "diff_ci95_half": 0.0805,
+          "boot_diff_ci95_low": 0.1292,
+          "boot_diff_ci95_high": 0.275,
+          "cohens_dz": 1.1629,
+          "p_exact": 5.3e-05,
+          "q_bh_track": 0.000103
+        },
+        "old_return_first3_acc": {
+          "focal_minus_arm_mean": 0.2104,
+          "diff_ci95_half": 0.1141,
+          "boot_diff_ci95_low": 0.1104,
+          "boot_diff_ci95_high": 0.3187,
+          "cohens_dz": 0.8628,
+          "p_exact": 0.000641,
+          "q_bh_track": 0.001073
+        },
+        "delay_commit_acc": {
+          "focal_minus_arm_mean": 0.2835,
+          "diff_ci95_half": 0.0395,
+          "boot_diff_ci95_low": 0.2496,
+          "boot_diff_ci95_high": 0.3196,
+          "cohens_dz": 3.3605,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "zero_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.1863,
+          "diff_ci95_half": 0.0317,
+          "boot_diff_ci95_low": 0.1576,
+          "boot_diff_ci95_high": 0.215,
+          "cohens_dz": 2.7533,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "long_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.3098,
+          "diff_ci95_half": 0.0507,
+          "boot_diff_ci95_low": 0.2644,
+          "boot_diff_ci95_high": 0.356,
+          "cohens_dz": 2.8575,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "pred_mse_drop": {
+          "focal_minus_arm_mean": 0.8059,
+          "diff_ci95_half": 0.0216,
+          "boot_diff_ci95_low": 0.7868,
+          "boot_diff_ci95_high": 0.8261,
+          "cohens_dz": 17.4868,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "era0_late_acc": {
+          "focal_minus_arm_mean": 0.4451,
+          "diff_ci95_half": 0.0682,
+          "boot_diff_ci95_low": 0.3802,
+          "boot_diff_ci95_high": 0.5044,
+          "cohens_dz": 3.0539,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "overall_return": {
+          "focal_minus_arm_mean": 0.1544,
+          "diff_ci95_half": 0.0152,
+          "boot_diff_ci95_low": 0.1408,
+          "boot_diff_ci95_high": 0.1681,
+          "cohens_dz": 4.741,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        }
+      },
+      "zero_h_delay": {
+        "m": 20,
+        "focal_arm": "v3_grn_hetero",
+        "post_switch_return": {
+          "focal_minus_arm_mean": 0.1052,
+          "diff_ci95_half": 0.0152,
+          "boot_diff_ci95_low": 0.091,
+          "boot_diff_ci95_high": 0.119,
+          "cohens_dz": 3.2321,
+          "p_exact": 2e-06,
+          "p_holm_primary": 1.3e-05,
+          "q_bh_track": 4e-06
+        },
+        "novel_steps_to_mastery": {
+          "focal_minus_arm_mean": -25.2563,
+          "diff_ci95_half": 9.3314,
+          "boot_diff_ci95_low": -33.6017,
+          "boot_diff_ci95_high": -17.0436,
+          "cohens_dz": -1.2667,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "probe_efficiency": {
+          "focal_minus_arm_mean": 0.1667,
+          "diff_ci95_half": 0.0264,
+          "boot_diff_ci95_low": 0.1426,
+          "boot_diff_ci95_high": 0.1906,
+          "cohens_dz": 2.9525,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "revisit_first4_acc": {
+          "focal_minus_arm_mean": 0.1583,
+          "diff_ci95_half": 0.0665,
+          "boot_diff_ci95_low": 0.0989,
+          "boot_diff_ci95_high": 0.2177,
+          "cohens_dz": 1.1137,
+          "p_exact": 0.000113,
+          "q_bh_track": 0.000206
+        },
+        "old_return_first3_acc": {
+          "focal_minus_arm_mean": 0.1417,
+          "diff_ci95_half": 0.0967,
+          "boot_diff_ci95_low": 0.0563,
+          "boot_diff_ci95_high": 0.2333,
+          "cohens_dz": 0.6859,
+          "p_exact": 0.004677,
+          "q_bh_track": 0.006548
+        },
+        "delay_commit_acc": {
+          "focal_minus_arm_mean": 0.2251,
+          "diff_ci95_half": 0.0312,
+          "boot_diff_ci95_low": 0.1966,
+          "boot_diff_ci95_high": 0.2534,
+          "cohens_dz": 3.3732,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "zero_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.1425,
+          "diff_ci95_half": 0.0271,
+          "boot_diff_ci95_low": 0.1184,
+          "boot_diff_ci95_high": 0.1672,
+          "cohens_dz": 2.461,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "long_delay_commit_acc": {
+          "focal_minus_arm_mean": 0.2512,
+          "diff_ci95_half": 0.0422,
+          "boot_diff_ci95_low": 0.2121,
+          "boot_diff_ci95_high": 0.2889,
+          "cohens_dz": 2.7871,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "pred_mse_drop": {
+          "focal_minus_arm_mean": 0.0179,
+          "diff_ci95_half": 0.0155,
+          "boot_diff_ci95_low": 0.0043,
+          "boot_diff_ci95_high": 0.0322,
+          "cohens_dz": 0.5417,
+          "p_exact": 0.025841,
+          "q_bh_track": 0.033724
+        },
+        "era0_late_acc": {
+          "focal_minus_arm_mean": 0.3804,
+          "diff_ci95_half": 0.0564,
+          "boot_diff_ci95_low": 0.326,
+          "boot_diff_ci95_high": 0.428,
+          "cohens_dz": 3.1566,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        },
+        "overall_return": {
+          "focal_minus_arm_mean": 0.1001,
+          "diff_ci95_half": 0.0119,
+          "boot_diff_ci95_low": 0.0893,
+          "boot_diff_ci95_high": 0.1109,
+          "cohens_dz": 3.9365,
+          "p_exact": 2e-06,
+          "q_bh_track": 4e-06
+        }
+      },
+      "no_turnover": {
+        "m": 20,
+        "focal_arm": "v3_grn_hetero",
+        "post_switch_return": {
+          "focal_minus_arm_mean": -0.0049,
+          "diff_ci95_half": 0.0067,
+          "boot_diff_ci95_low": -0.0108,
+          "boot_diff_ci95_high": 0.0013,
+          "cohens_dz": -0.3467,
+          "p_exact": 0.13838,
+          "p_holm_primary": 0.27676,
+          "q_bh_track": 0.163927
+        },
+        "novel_steps_to_mastery": {
+          "focal_minus_arm_mean": -0.1062,
+          "diff_ci95_half": 5.2419,
+          "boot_diff_ci95_low": -4.9067,
+          "boot_diff_ci95_high": 4.6063,
+          "cohens_dz": -0.0095,
+          "p_exact": 0.968721,
+          "q_bh_track": 0.968721
+        },
+        "probe_efficiency": {
+          "focal_minus_arm_mean": -0.0173,
+          "diff_ci95_half": 0.0119,
+          "boot_diff_ci95_low": -0.0283,
+          "boot_diff_ci95_high": -0.0069,
+          "cohens_dz": -0.6824,
+          "p_exact": 0.005711,
+          "q_bh_track": 0.007852
+        },
+        "revisit_first4_acc": {
+          "focal_minus_arm_mean": -0.0208,
+          "diff_ci95_half": 0.0352,
+          "boot_diff_ci95_low": -0.0542,
+          "boot_diff_ci95_high": 0.0104,
+          "cohens_dz": -0.2768,
+          "p_exact": 0.257496,
+          "q_bh_track": 0.291576
+        },
+        "old_return_first3_acc": {
+          "focal_minus_arm_mean": -0.0104,
+          "diff_ci95_half": 0.0663,
+          "boot_diff_ci95_low": -0.0708,
+          "boot_diff_ci95_high": 0.0479,
+          "cohens_dz": -0.0735,
+          "p_exact": 0.794849,
+          "q_bh_track": 0.816045
+        },
+        "delay_commit_acc": {
+          "focal_minus_arm_mean": -0.0092,
+          "diff_ci95_half": 0.0138,
+          "boot_diff_ci95_low": -0.0211,
+          "boot_diff_ci95_high": 0.0036,
+          "cohens_dz": -0.3124,
+          "p_exact": 0.179352,
+          "q_bh_track": 0.209244
+        },
+        "zero_delay_commit_acc": {
+          "focal_minus_arm_mean": -0.0086,
+          "diff_ci95_half": 0.0247,
+          "boot_diff_ci95_low": -0.0309,
+          "boot_diff_ci95_high": 0.0128,
+          "cohens_dz": -0.1635,
+          "p_exact": 0.475214,
+          "q_bh_track": 0.508215
+        },
+        "long_delay_commit_acc": {
+          "focal_minus_arm_mean": -0.0023,
+          "diff_ci95_half": 0.0162,
+          "boot_diff_ci95_low": -0.0161,
+          "boot_diff_ci95_high": 0.0133,
+          "cohens_dz": -0.0657,
+          "p_exact": 0.771877,
+          "q_bh_track": 0.80317
+        },
+        "pred_mse_drop": {
+          "focal_minus_arm_mean": 0.0021,
+          "diff_ci95_half": 0.0046,
+          "boot_diff_ci95_low": -0.0019,
+          "boot_diff_ci95_high": 0.0063,
+          "cohens_dz": 0.2198,
+          "p_exact": 0.335848,
+          "q_bh_track": 0.364229
+        },
+        "era0_late_acc": {
+          "focal_minus_arm_mean": -0.0092,
+          "diff_ci95_half": 0.0421,
+          "boot_diff_ci95_low": -0.0467,
+          "boot_diff_ci95_high": 0.0286,
+          "cohens_dz": -0.1025,
+          "p_exact": 0.647148,
+          "q_bh_track": 0.682608
+        },
+        "overall_return": {
+          "focal_minus_arm_mean": -0.0042,
+          "diff_ci95_half": 0.0051,
+          "boot_diff_ci95_low": -0.0087,
+          "boot_diff_ci95_high": 0.0005,
+          "cohens_dz": -0.3796,
+          "p_exact": 0.106628,
+          "q_bh_track": 0.130324
+        }
+      }
+    },
+    "audit_flags": {
+      "competitor_beats_or_ties_focal": [
+        "v3_homo_rich_rule"
+      ],
+      "non_significant_primary_competitors": [
+        "v3_collapsed_homo"
+      ],
+      "causal_control_failures": [],
+      "dual_perm_max_diff": 7.361173629760742e-06,
+      "dual_perm_exceeds_1e5": false
+    }
+  }
+}

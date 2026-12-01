@@ -15,8 +15,8 @@
 
 | 阶段与定位 | 做了什么与实测边界 | 入口 |
 |---|---|---|
-| **当前唯一核心设计** | 6 条红线不能破、`v2` 出生到每拍动力学公式、`C1–C4` 四根人工拐杖台账、`v3` 三步验收判据与仓库职责分工 | [**docs/design.md**](docs/design.md) |
-| **当前主线实测**：`genomic-agent-v2` | 7 组 `n=20` 严格盲测（`2,420` 次）：280p 异构全面胜出同质复杂公式 `homo_rich_rule`；6 时代连续回访以 **`77.92% vs 55.00%`** 显著击败去分化 `collapsed_homo`（`p=0.00384`）；`N=64` 基因组 0 重训放大到 `N=128` 旧规则保持升至 **`76.67%`** 并于黑窗反超；亚群敲除证实双重因果分离。<br>**明确边界**：带外部 `outcome_clear_gate` 的单一黑窗里 `collapsed_homo` 靠全脑 `τ=0.912` 反超（`88.75 vs 109.85` 步）；`560p` 下搜不出更好解 | [v2 证据报告](docs/evidence/genomic-agent-v2/README.md) · [v1 原型归档](docs/evidence/genomic-agent-v1/README.md) · [主线代码](experiments/genomic_agent/README.md) |
+| **当前唯一核心设计** | 6 条红线不能破、`v2 / v3` 动力学与拐杖拆解（`C1–C3` 已拆、`C4` 待推进）、阶段 1.5 修复目标与仓库分工 | [**docs/design.md**](docs/design.md) |
+| **主线进展**：`genomic-agent-v3`（阶段 1）& `v2` | **`v3` 已拆 `C1+C2+C3`**：`12` 步无坐标 GRN、三相 $\gamma$ 内生重置与 `(81, 81)` 单图（`280p` 同参、`6,332` 槽位）跑通 `exp1/exp2/exp3`（`n=20`），`zero_delay` 领先去分化 `+10.61 pp`，慢骨架因果成立（`drop_scaffold` `p=0.00066`）；但 **`v3_homo_rich_rule` 反超主回报（`p_holm=6.3e-5`）且 `im_decay_span` 收敛**，待阶段 1.5 攻关。<br>**`v2` 冻结基线（`2,420` 次）**：6 时代回访 `77.92%` 胜去分化（`55.00%`）及 `homo_rich_rule`（`27.08%`） | [v3 阶段 1 报告](docs/evidence/genomic-agent-v3/README.md) · [v2 证据报告](docs/evidence/genomic-agent-v2/README.md) · [v1 原型归档](docs/evidence/genomic-agent-v1/README.md) · [主线代码](experiments/genomic_agent/README.md) |
 | **当前外标基准**：`continual-standard-v1` & `v6` | 三条外部公开序列（Fashion/PMNIST 延迟与 RotMNIST 旋转）`n=20` 隔离评测：`v6` 消除了 `A=8` 掌握期负迁移、并在高干扰 `seq_pmnist_delay` 跑赢同骨架 BPTT；但零延迟旋转仍落后全反传天际线 | [外标基准代码](experiments/continual_benchmark/README.md) · [评测标准 v1](docs/benchmark-standard-v1.md) · [v6 证据报告](docs/evidence/self-evolving-v6/README.md) · [8 臂基线报告](docs/evidence/continual-standard-v1/README.md) |
 | **历史档案**：10 月–11 月全套旧实验 | 早期 LIF/GRU/RTRL、`two-site-v1`、`self-evolving-v1~v5` 及旧单轮报告 | Git Tag `archive/pre-v3-2026-12-01`（历史脉络摘要见 [实验总索引](docs/experiments.md)） |
 
@@ -35,7 +35,7 @@
 
 ## 本机查看与校验
 
-在仓库根目录运行以下命令，分别校验全仓文档链接、运行全套活跃单元测试（4 组全部离线/快速校验），或通过调度器查看工作模式：
+在仓库根目录运行以下命令，分别校验全仓文档链接、运行全套活跃单元测试（5 组全部离线/快速校验），或通过调度器查看工作模式：
 
 ```powershell
 .\.venv\Scripts\python.exe -B scripts/check_docs.py --verbose

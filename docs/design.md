@@ -2,7 +2,7 @@
 
 > **本页是项目的唯一现行核心文档**（更新于 2026-12-01）。打开这一页就能看清：**我们在造什么、有哪些红线不能碰、当前主线模型每一步到底怎么算、代码里还留着哪几根“人工拐杖”、接下来一步步怎么往真自组织推进，以及整个精简后仓库每个目录的现行分工。**
 >
-> - 全局研究结论与证据总表见 [agi.md](../agi.md) · 历轮实验数字索引见 [experiments.md](experiments.md) · 参考文献核验见 [reference.md](reference.md) · `genomic-agent-v2` 盲测数据见 [v2 证据报告](evidence/genomic-agent-v2/README.md)。
+> - 全局研究结论与证据总表见 [agi.md](../agi.md) · 历轮实验数字索引见 [experiments.md](experiments.md) · 参考文献核验见 [reference.md](reference.md) · 盲测数据见 [v3 阶段 1 报告](evidence/genomic-agent-v3/README.md) · [v2 证据报告](evidence/genomic-agent-v2/README.md)。
 > - 2026-12-01 之前的十月–十一月历史机制复核表、早期草稿、单轮旧报告、`src/test` 旧脉冲框架与旧实验包已完整封存于远端 Git Tag `archive/pre-v3-2026-12-01`（需要核对时执行 `git checkout archive/pre-v3-2026-12-01` 即可完整检出）。
 
 ---
@@ -40,7 +40,7 @@
 - 每堵一个洞都要再叠一层人工阈值与特设系数；在一个任务上拉松正则换取流形可塑性，在另一个任务上就变成遗忘代价（例如无回放睡眠冲刷早先记忆，反而让总体保持低于关掉睡眠）。
 - 全脑神经元共享同一套人工规则与时间常数，没法按环境需要自发分成“管瞬时反应、管黑窗保持、管快速改写、管稳固不遗忘”的不同细胞群落。
 
-所以项目转向**基因发育异构体**：第一代 [genomic-agent-v1](evidence/genomic-agent-v1/README.md) 跑通了“短基因 + 成年无反传自修改”，但留有 `674` vs `69` 参数不等、双迹硬拆和误差直连污染；第二代 [genomic-agent-v2](evidence/genomic-agent-v2/README.md) 把所有对照严丝合缝卡进同一参数量与单迹动力学，正式画出当前系统的能力边界与待拆除拐杖。
+所以项目转向**基因发育异构体**：第一代 [genomic-agent-v1](evidence/genomic-agent-v1/README.md) 跑通了“短基因 + 成年无反传自修改”，但留有 `674` vs `69` 参数不等、双迹硬拆和误差直连污染；第二代 [genomic-agent-v2](evidence/genomic-agent-v2/README.md) 把所有对照严丝合缝卡进同一参数量与单迹动力学，正式画出当前系统的能力边界与待拆除拐杖；第三代 [genomic-agent-v3（阶段 1）](evidence/genomic-agent-v3/README.md) 已拆净其中三根结构拐杖 `C1 + C2 + C3`，正在推进无拐杖底座下的多尺度机制验证。
 
 ---
 
@@ -85,48 +85,58 @@
 | 25% 亚群因果静默（`exp2b`） | 在高保留分化体 `no_world_pred` 上：静默慢骨架伤回访 `-13.75 pp`（`p=0.0115`），静默快塑群保住回访（`51.88%`）却重创学新（`+29.57` 步, `p=0.0005`） | 直接从因果干预层面证明了慢保持亚群与快重写亚群的功能双重分离 |
 | 等参规模曲线（`exp3a`, `140/280/560p`）与 0 重训扩脑（`exp3b`, `N=32..128`） | `280p` 表现最优（`560p` 在同代演化预算下退化到 `36.67` 步）；`N=64` 基因组零重训扩到 `N=128` 时旧规则保持涨到 `76.67%` 并在盲窗反超 `collapsed_homo`（`92.58 vs 95.75`） | 证明连续发育编码支持零样本跨体量扩展，同时暴露高维基因组（`>=560p`）演化效率瓶颈 |
 
+### 3.4 `genomic-agent-v3`（阶段 1）拆拐杖改造与真实实测（3 组 `n=20` 盲测）
+
+源码实现见 [v3_genome.py](../experiments/genomic_agent/v3_genome.py)、[v3_organism.py](../experiments/genomic_agent/v3_organism.py) 与 [v3_run_experiments.py](../experiments/genomic_agent/v3_run_experiments.py)，全细节数据见 [v3 证据报告](evidence/genomic-agent-v3/README.md)。核心机制把 `C1 + C2 + C3` 一次拆净，同时把全部对比模型卡进精确 **`280 == 280 == 280`** 基因参数与 **`81` 节点（`P=12, N=64, A=5`）统一有向图 `6,332` 突触槽位**：
+
+1. **无坐标 GRN 自组织与成年结构更新（拆 `C1`）**：取消 `soma_pos`，每个内部细胞仅靠 `12` 步局部反应-扩散网（Turing / Notch-Delta 环）从独立高斯微扰自主分化；`S/M` 接口采用固定正交隐向量，边解码采用分源块扇入（`block_fan`）缩放；成年期每 `40` 拍在 `torch.no_grad()` 下按全局修剪阈值（唯一 SNES 专属基因 `struct_turnover_logit`）完成恒边数 `topk` 剪除与萌发（`exp1` 每生 `19` 次、`exp2` `20` 次）。
+2. **三相皮层 $\gamma$ 分流周期（拆 `C2`）**：拔掉外部 `outcome_clear_gate`，改由无符号显著性（`|rpe_in|, |prev_reward|`）唤醒越过基流阈值的快抑细胞，通过 `W_rec_ii` 内生 GABA 能分流抑制清扫旧试次残留后，在同一拍干净写入当前刺激（正向/负向奖赏通道对称工作）。
+3. **单图统一可塑性与感官回投误差（拆 `C3`）**：感官 `S`、内部 `I`、动作 `M` 同居一张 `(81, 81)` 有向图，取消分立矩阵公式，全图共用统一单迹局域边更新规则与单一双线性边解码器，预测误差由 `I -> S` 回投内生差值给出。
+
+**三组 `n=20`（`5201..5220`，全程 `torch.no_grad()`）真实实测边界**：
+- **因果与功能收益**：`v3_grn_hetero` 稳定分化（`exp1`: `35E / 29I`, `τ ∈ [0.0969, 0.8743]`, `cross_birth_tau_corr = 0.1225`；`exp2`: `48E / 16I`, `τ ∈ [0.0793, 0.9109]`），全模型保持 `dual_perm <= 7.63e-6` 且全部因果对照（`shuffled_feedback`、`static_freeze`、`zero_h_delay`、`handcrafted`）按 $p_{\text{holm}}=1.3\times 10^{-5}$ 崩盘。在 `exp1` 混合流中，`v3_grn_hetero` 相对 `v3_collapsed_homo` 取得 **`zero_delay +10.61 pp`**（`0.4206 vs 0.3145`, `p_exact=2.1e-5`）与 **`novel_steps` 加速**（`123.56 vs 135.51`, `p_exact=0.00122`），并在 `exp3` 中确认 **25% 慢骨架敲除 `drop_scaffold`** 重创回报与准确度（`-0.0382`, `p_holm=0.000664`）。
+- **必须如实正视的负结果与瓶颈**：`exp1` 与 `exp2` 中同参数非线性规则对照 **`v3_homo_rich_rule`（`0E / 64I` + 170 维规则 MLP）在主指标 `post_switch_return` 上显著击败 `v3_grn_hetero`**（`exp1`: `+0.0173 vs -0.0077`, `p_holm=6.3e-5`；`exp2`: `+0.0238 vs -0.0199`, `p_holm=1.3e-5`；`N=32..128` 仍保持领先）；解剖诊断显示 `v3` 全局统一线性边界编码把输出衰减谱 `im_decay_span` 从 `v2` 的 `0.2787` 压窄到 `0.0060 / 0.0023`（导致 `revisit_first4` 不及 `collapsed_homo`，且 `drop_fast_plast` 无显著伤害 `p_holm=0.220`）；同时 `v3_grn_hetero` 把过高图容量花在感官预测收敛（`pred_mse_drop = +0.8039` vs `0.0729`），且 **成年结构周转（`no_turnover`, `p_holm=0.277 / 0.217`）与 25% 抑群敲除（`drop_inhibitory`, `p_holm=0.308`）在 `N=64` 上未显现净增益**。
+
 ---
 
 <a id="实现选择仍然开放"></a>
 
-## 四、现存“人工拐杖”与技术债台账（`C1–C4`）
+## 四、“人工拐杖”与技术债演化台账（`C1–C4`）
 
-以下四处是目前 `v2` 代码里**明确还是临时妥协的拐杖**——以后每拆掉一根，就在这一节划掉并附上对照验证，绝不允许忘掉或默认成最终架构：
-
-| 编号 | 代码现状与位置 | 为什么算拐杖 / 带来了什么歪楼 | 目标拆除方式 |
+| 编号 | 状态 | 代码现状与演化记录 | 留下的核心问题 / 后续要求 |
 |---|---|---|---|
-| **`C1`** | **出生坐标查表解码 + 成年拓扑写死**<br>`MorphogenHeteroGenome` 里按人工预设 4D 正余弦坐标 $\phi(s_i)$ 过两层线性映射决定细胞参数（[iso_genome.py](../experiments/genomic_agent/iso_genome.py#L73-L84)），且出生抽好掩码 `mask` 后成年不再增删边 | 1）出生发育本质上是“查位置表”，神经元没有通过局部交互自主破缺分化；2）成年遇到容量瓶颈无法局部生长新边或修剪无用边 | 改为**无全局坐标的基因调控网 + 邻居化学信号扩散自组织**（`t=0` 全节点对称，跑 $L$ 步局部互作自行分化），并接入成年期慢速基因状态与局部生/退边 |
-| **`C2`** | **外部奖赏幅值触发的“全脑擦黑板”门控**<br>`ev_salience = sigmoid((\|prev_reward\| - 0.12) * 20)` 乘上 `outcome_clear_gate` 直接重置上一 trial 的 `h`（[v2_organism.py](../experiments/genomic_agent/v2_organism.py#L236-L237)） | 这是昨晚同质 `collapsed_homo` 靠全脑 `τ=0.912` 反超异构体的直接帮凶：它不用自己长出“快抑制神经元”清扫上回合残留记忆，外部强奖惩自动替它擦了黑板 | **彻底拔掉外部清零门控**，在快慢混排时间流（0 延迟与长黑窗穿插）中逼着异构图靠自身的快抑制局部环路完成自然重置 |
-| **`C3`** | **四套彼此割裂的接口与手写更新公式**<br>感觉边 `W_in` 用 Oja、循环边 `W_rec` 用三因子、预测边 `W_pred` 用 Delta、动作边 `W_act` 用带奖励标准化 RW（[v2_organism.py](../experiments/genomic_agent/v2_organism.py#L295-L396)） | 谁管输入、谁管内部记忆、谁管预测、谁管动作各自遵从人写的四套矩阵和公式，而不是“一张统一有向图里节点按角色分化” | 把所有节点放进同一张稀疏有向图：感官预测变成内部节点向感官节点回投抑制（**实测 − 回投预期 = 内生预测误差**），所有有向边共用同一套受两端基因状态调制的局部改写规律 |
-| **`C4`** | **每拍强迫外部出手 + 12 维玩具开关盒**<br>目前每拍必须选 1 个外部动作，且世界本质仍是 `2×2` 符号配 `4` 个按钮 | 1）无法在没把握时先靠内部循环推演几步再动作；2）12 维符号盒逼不出连续空间结构常识与物体属性迁移 | 先加动作门限让内部环路可多拍“内部空转思考”，成熟后切出 `12` 维符号盒，转向**局部视野二维物理因果觅食/机关微世界** |
+| ~~**`C1`**~~ | **阶段 1 已拆** | `v3_genome.py / v3_organism.py` 已全面移除 4D `soma_pos` 查表与出生静态拓扑，替换为 **12 步无坐标 GRN 自组织分化 + 每 40 拍恒边数成年结构周转**（[v3_genome.py](../experiments/genomic_agent/v3_genome.py)） | **新暴露缺口**：全局单一线性边界缩放导致读出遗忘谱 `im_decay_span` 坍缩（`0.006`），且 `no_turnover` 对照证实当前 `topk` 成年剪枝尚未转化为回报增益（`p_holm=0.277`） |
+| ~~**`C2`**~~ | **阶段 1 已拆** | 已彻底拔除外部 `outcome_clear_gate`，在 `v3_organism.py` 实装 **三相皮层 $\gamma$ 内生 GABA 能分流抑制重置**（[v3_organism.py](../experiments/genomic_agent/v3_organism.py)），负/正奖赏均可正常触发试次隔离 | 当前 `N=64` 上 `drop_inhibitory` 尚无统计伤害（`p_holm=0.308`），说明内生抑制复位虽可通畅运行，但抑细胞分工冗余度仍需验证 |
+| ~~**`C3`**~~ | **阶段 1 已拆** | 已合并感官/内部/动作节点进入 **单一 `(81, 81)` 稀疏有向图（`6,332` 槽位）** 与 **单套通用局部可塑性公式 + 感官回投预测误差**，全员保持 `280` 基因参数对齐 | 感官回投预测在 `v3_grn_hetero` 上取得全场最高 `+0.8039` 收敛却与控制读写抢占同一稀疏图容量，同时 `v3_homo_rich_rule` 的非线性边/调制 MLP 规则胜过当前线性双线性边解码 |
+| **`C4`** | **未拆（下一大阶段）** | **每拍强迫外部出手 + 12 维玩具开关盒**：每拍仍必须执行 1 次外部动作，世界仍是 `2×2` 符号配 `4` 按钮 | 先在**阶段 1.5** 修好 `v3` 无拐杖异构体并稳定跑赢等参数同质规则后，再进 **阶段 2–3** 引入内部推演延迟出手与局部视野二维物理因果世界 |
 
 ---
 
-## 五、下一步演进路线与硬验收判据（`genomic-agent-v3` 三步走）
+## 五、下一步演进路线与硬验收判据（`genomic-agent-v3` 推进记录）
 
-围绕拆掉上面四根拐杖，后续推进严格按“一次只改清楚一件事、每一步对照同参数基线”推进：
+严格按“一次只改清楚一件事、不赢过等参数基线绝不硬往下走”推进：
 
-1. **阶段 1（`genomic-agent-v3` 核心底座）：拆 `C1 + C2 + C3`**  
-   - 在 `<= 280` 基因参数下实现：**对称初态局域基因调控扩散分化（零坐标、零矩阵投影） + 拔掉 `outcome_clear_gate` + 全图统一单套边塑性公式与顶层回投感官预测**。  
-   - **硬验收判据**：在“无外部清零门 + 0 延迟/长黑窗混合连续流 + 多次突发回访”下，与严格同参数去分化对照相比，异构分化组必须同时守住“低前干扰快速切换”与“跨多轮高回访”（如果还是被全同质打平，说明基因分化机制仍未真正奏效，停下来排查再往下走）。
-2. **阶段 2（自主计时与内部推演）：拆 `C4` 前半步**  
-   - 引入自然动作阈值：当感官回投预测误差升高或情境不明时，运动端暂不急于出手，让内部稀疏环路滚几拍推演（或先低代价探查）再执行。  
-   - **硬验收判据**：在突发切换期相比强制每拍盲猜显著降低高代价失误率，且在规则熟练后自主收敛回少步直答。
-3. **阶段 3（跳出 12 维开关盒）：拆 `C4` 后半步**  
-   - 在保留高 GPU 吞吐的前提下，构建**局部视野二维因果觅食与机关世界**（稳定运动物理映射 + 周期翻转的物体/气味因果规则），检验系统能否自然分化出“管空间导航/物理推演的慢稳定环路”与“管当前物性奖惩的快适应环路”。
+1. **阶段 1（`C1 + C2 + C3` 无拐杖底座 — 已落地并暴露短板）**：  
+   - 已实现无坐标 GRN（`L=12`）、三相 $\gamma$ 分流重置与 `(81, 81)` 统一有向图及 `n=20` 三组盲测。  
+   - **对照验收结果**：物理机制与双置换/因果控制全部达标，但 **未通过阶段 1 硬验收**——`v3_grn_hetero` 虽在 `zero_delay`（`+10.61 pp`）和学新步数胜过 `collapsed_homo`，却在 `post_switch_return` 负于等参数 `v3_homo_rich_rule`（`p_holm=6.3e-5 / 1.3e-5`）并在多时代回访落后于自身 `v2`（`0.4156` vs `v2 77.92%`）。按硬验收原则，**暂停推进 `C4`、优先诊断与修复阶段 1.5**。
+2. **阶段 1.5（下一轮聚焦：非线性边解码恢复多尺度 + 抑制/结构更新提效）**：  
+   - 借鉴 `v3_homo_rich_rule` 优胜点与 `v2` 解剖经验，保持 `280p`、`0` 拐杖与 `(81, 81)` 统一图不变，排查：1）用低参数非线性边调制恢复 `I->M / I->I` 读出衰减多尺度光谱（重现 `im_decay_span` 分化）；2）避免感官自预测在共享图上挤占动作读出信噪比；3）核查更高难度容量压力或稀疏约束下 `struct_turnover` 与抑神经元的真实不可替代性。  
+   - **硬验收判据**：在无拐杖混合流上于主指标 `post_switch_return` 与 `revisit_first4_acc` **同时击败** `v3_collapsed_homo` 与等参数 `v3_homo_rich_rule`。
+3. **阶段 2 & 3（自主计时内部推演 + 局部视野二维物理因果微世界，拆 `C4`）**：  
+   - 仅当阶段 1.5 通过硬验收后开启：先引入高惊奇下的内部空转推演阈值（阶段 2），再迁移至高吞吐 GPU 局部视野二维物理觅食/机关世界（阶段 3）。
 
 ---
 
 ## 六、仓库精简结构与活文档实时同步规矩
 
-2026-12-01 在将全部 10–11 月历史代码、单轮旧报告与历史数据包封存至 `archive/pre-v3-2026-12-01` 后，`main` 分支已收口为**零冗余的现行活跃主线工作区**：
+2026-12-01 全仓深度精简后封存历史包于 `archive/pre-v3-2026-12-01`，`main` 分支现行活跃工作区分工如下：
 
 | 顶层目录 | 现行职责与保留内容 | 进入入口 |
 |---|---|---|
-| `experiments/` | **唯二现行实验包**：主线基因发育异构体 `genomic_agent/`（含已冻结的 `v1` 原型与严格同参数 `v2` 套件）与跨版本外部公开持续学习基准 `continual_benchmark/`（已彻底解耦任何历史依赖） | [实验包总览](../experiments/README.md) · [genomic_agent](../experiments/genomic_agent/README.md) · [continual_benchmark](../experiments/continual_benchmark/README.md) |
+| `experiments/` | **唯二现行实验包**：主线基因发育异构体 `genomic_agent/`（含新进化的 **`v3` 无拐杖阶段 1**、`v2` 等参数冻结基准与 `v1` 原型）与跨版本外部公开持续学习基准 `continual_benchmark/`（共 `32` 项活跃单测全线下/无网通过） | [实验包总览](../experiments/README.md) · [genomic_agent](../experiments/genomic_agent/README.md) · [continual_benchmark](../experiments/continual_benchmark/README.md) |
 | `scripts/` | **唯二基础设施**：全仓 Markdown 编码/全链接门禁 `check_docs.py`（自动遍历全仓 `.md`），以及本机/双机 LPT 动态工作窃取调度器 `dual_gpu.py` + `scheduler/` + 调度器单测 `tests/` | [工具说明](../scripts/README.md) |
-| `docs/` | **精简核心文档 + 四组有效正式证据**：6 篇核心文档（`design.md`, `experiments.md`, `benchmark-standard-v1.md`, `graph-parameter-terms.md`, `reference.md`, `README.md`）与 `evidence/` 下的 `genomic-agent-v2`、`genomic-agent-v1`、`continual-standard-v1`、`self-evolving-v6` | [文档目录](README.md) · [证据地图](evidence/README.md) |
-| `data/` | **精简运行数据缓存**：仅保留 `genomic-agent-v2/checkpoints/`（21 个 `.pt` 演化基因检查点）、`standard-cl/`（MNIST/Fashion-MNIST IDX 缓存与对照套件）、`ssh/desk-t3c3gmf-known-hosts` 与本说明索引 | [本机数据索引](../data/README.md) |
+| `docs/` | **精简核心文档 + 五套有效正式证据**：6 篇核心文档（`design.md`, `experiments.md`, `benchmark-standard-v1.md`, `graph-parameter-terms.md`, `reference.md`, `README.md`）与 `evidence/` 下的 **`genomic-agent-v3`**、`genomic-agent-v2`、`genomic-agent-v1`、`continual-standard-v1`、`self-evolving-v6` | [文档目录](README.md) · [证据地图](evidence/README.md) |
+| `data/` | **精简运行数据缓存**：`genomic-agent-v3/checkpoints/`（6 个阶段 1 `.pt`）、`genomic-agent-v2/checkpoints/`（21 个 `.pt`）、`standard-cl/`（11 个公开数据缓存）、`ssh/desk-t3c3gmf-known-hosts` 与本说明索引 | [本机数据索引](../data/README.md) |
 
 > [!IMPORTANT]
 > **活文档同步硬规矩（防再次写散）**：今后只要改动主线模型的神经元/突触更新方程、发育基因组编码、拆除或新增 `C1–C4` 中的任一根拐杖、或新增/重构 `experiments/` 与 `scripts/` 模块，**必须在同一笔提交内同步更新本页 `docs/design.md`**（以及对应模块说明和 `CHANGELOG.md`），绝不允许再把核心设计散落在单次脚本或临时报告里。

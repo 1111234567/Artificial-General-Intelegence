@@ -23,6 +23,7 @@ REQUIRED = (
     "docs/graph-parameter-terms.md",
     "docs/reference.md",
     "docs/evidence/README.md",
+    "docs/evidence/genomic-agent-v3/README.md",
     "docs/evidence/genomic-agent-v2/README.md",
     "docs/evidence/genomic-agent-v1/README.md",
     "docs/evidence/continual-standard-v1/README.md",

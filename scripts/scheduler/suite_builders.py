@@ -18,6 +18,7 @@ from .worker_runtime import _open_selected_workers
 DEFAULT_PYTEST_TARGETS = (
     "experiments/genomic_agent/tests/test_genomic_agent.py",
     "experiments/genomic_agent/tests/test_genomic_agent_v2.py",
+    "experiments/genomic_agent/tests/test_genomic_agent_v3.py",
     "experiments/continual_benchmark/tests/test_continual_benchmark.py",
     "scripts/tests/test_scheduler.py",
 )
