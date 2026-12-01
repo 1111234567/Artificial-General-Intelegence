@@ -5,7 +5,8 @@
 | 文件 | 保存范围 |
 |---|---|
 | [design-memory-learning-2026-10-22.md](design-memory-learning-2026-10-22.md) | 最初完整草案及当时的推演；保持原样 |
-| [design-2026-10-25.md](design-2026-10-25.md) | 本轮重写前的设计卷 |
+| [design-2026-10-25.md](design-2026-10-25.md) | 10 月 26 日重写前的设计卷 |
+| [design-2026-11-30.md](design-2026-11-30.md) | 2026-12-01 将 [现行设计](../design.md) 收拢为“架构公式＋拐杖台账＋演进路线”主文档前的旧版全文，保留 10 月–11 月逐项机制假设与失败复核表 |
 | [experiments-2026-10-25.md](experiments-2026-10-25.md) | 本轮重写前的实验卷，含旧 §16 历史记录 |
 | [reference-2026-10-25.md](reference-2026-10-25.md) | 本轮重写前的参考卷与检索线索 |
 | [research-progress-through-2026-11-11.md](research-progress-through-2026-11-11.md) | 原研究主页的阶段进展、问题与后续研究提纲 |

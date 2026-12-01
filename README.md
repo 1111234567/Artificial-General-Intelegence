@@ -23,7 +23,7 @@
 
 | 你想看什么 | 入口（区分活跃主线与已封存资料） |
 |---|---|
-| **活跃主线**：同参数基因发育 `genomic-agent-v2`、外标与 `v6` 报告 | [genomic-agent-v2 报告](docs/evidence/genomic-agent-v2/README.md) · [genomic-agent-v1 报告](docs/evidence/genomic-agent-v1/README.md) · [现行设计与路线转向](docs/design.md) · [外部统一基准代码](experiments/continual_benchmark/README.md) · [v6 证据报告](docs/evidence/self-evolving-v6/README.md) · [外标基准标准 v1](docs/benchmark-standard-v1.md) |
+| **活跃主线**：同参数基因发育 `genomic-agent-v2`、核心主文档与 `v6` 报告 | [核心设计文档（架构·死规矩·拐杖·路线）](docs/design.md) · [genomic-agent-v2 报告](docs/evidence/genomic-agent-v2/README.md) · [genomic-agent-v1 归档](docs/evidence/genomic-agent-v1/README.md) · [外部统一基准代码](experiments/continual_benchmark/README.md) · [v6 证据报告](docs/evidence/self-evolving-v6/README.md) |
 | **全局导航**：研究背景、问题清单与历轮证据地图 | [研究目标与当前判断](agi.md) · [实验总索引](docs/experiments.md) · [证据与数据地图](docs/evidence/README.md) · [文档目录](docs/README.md) · [变更记录](CHANGELOG.md) |
 | **代码与运行**：各实验入口、神经元框架与单机调度 | [全部实验代码](experiments/README.md) · [Pulse game 导航](experiments/pulse_game/INDEX.md) · [神经元模块](src/neurons/README.md) · [维护与调度工具](scripts/README.md) |
 | **已封存历史与数据包**：10–11 月分主题报告与打包档案 | [分主题报告](docs/reports/README.md) · [两地点数据包](docs/evidence/two-site-v1/two-site-v1.zip) · [11 月 19 日 CPU 运行包](data/pulse-game/morning-20261119/README.md) · [11 月 20 日复算包](docs/evidence/reproduce-2026-11-20.md) · [本机数据索引](data/README.md) |
