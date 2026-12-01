@@ -92,18 +92,18 @@ class V3TrainConfig:
     """Strict equal-budget hybrid Meta-TBPTT + Antithetic SNES training schedule."""
 
     num_neurons: int = 64
-    meta_steps_p1: int = 10
-    meta_steps_p2: int = 5
+    meta_steps_p1: int = 8
+    meta_steps_p2: int = 4
     meta_batch_reps: int = 3
     meta_trunc_len: int = 50
-    meta_lr_p1: float = 0.008
-    meta_lr_p2: float = 0.005
-    evo_gens_p1: int = 28
-    evo_gens_p2: int = 14
-    evo_pop_pairs: int = 24
+    meta_lr_p1: float = 0.004
+    meta_lr_p2: float = 0.003
+    evo_gens_p1: int = 24
+    evo_gens_p2: int = 12
+    evo_pop_pairs: int = 20
     evo_birth_reps: int = 2
-    evo_chunk_cands_default: int = 49
-    evo_chunk_cands_rich: int = 17
+    evo_chunk_cands_default: int = 41
+    evo_chunk_cands_rich: int = 21
     evo_sigma_start: float = 0.18
     evo_sigma_mid: float = 0.07
     evo_sigma_end: float = 0.025
@@ -140,7 +140,7 @@ def compute_v3_dev_fitness(
     use_world_pred: bool = True,
 ) -> float:
     """Scalar dev-world objective aligned with rapid novel rule adaptation, revisit, and long-delay retention."""
-    pred_bonus = 0.40 * float(metrics.get("pred_mse_drop", 0.0)) if use_world_pred else 0.0
+    pred_bonus = 0.35 * float(metrics.get("pred_mse_drop", 0.0)) if use_world_pred else 0.0
     if world_kind == "mixed_revisit":
         return float(
             1.6 * float(metrics["post_switch_return"])
@@ -1016,6 +1016,7 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
     k_kill = 16
     p_dim = 12
     i_sl = slice(p_dim, p_dim + 64)
+    m_sl = slice(p_dim + 64, p_dim + 64 + 5)
     w_les = make_v3_world("mixed_revisit", seeds * n_lesion_births, split="eval", device=device)
     g_les = sample_gumbel_stream(w_les.total_ticks, n_seeds, w_les.action_dim, seed=991_001, device=device).repeat(1, n_lesion_births, 1)
 
@@ -1033,7 +1034,8 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
                     idx = torch.topk(org.tau[i_sl], k=k_kill, largest=True).indices
                     m[idx] = 0.0
                 elif lt == "drop_fast_plast":
-                    idx = torch.topk(org.node_lr_scale[i_sl], k=k_kill, largest=True).indices
+                    im_speed = (org.edge_lr[m_sl, i_sl] * (1.0 - org.edge_decay[m_sl, i_sl])).mean(dim=0) * org.node_lr_scale[i_sl]
+                    idx = torch.topk(im_speed, k=k_kill, largest=True).indices
                     m[idx] = 0.0
                 elif lt == "drop_random":
                     rng = torch.Generator(device="cpu").manual_seed(80_000 + b_idx * 37 + d_idx * 11)

@@ -23,9 +23,9 @@ import torch.nn.functional as F
 
 from .world import ACTION_DIM, PORT_DIM
 
-N_V3_NODE_CHANNELS: int = 23
+N_V3_NODE_CHANNELS: int = 20
 N_V3_EDGE_CHANNELS: int = 11
-N_V3_GLOBALS: int = 24
+N_V3_GLOBALS: int = 25
 V3_PARAM_TOTAL: int = 280
 GRN_STEPS: int = 12
 
@@ -107,11 +107,11 @@ def build_v3_graph_geometry(
 
 
 def _v3_node_priors() -> torch.Tensor:
-    """Healthy initial priors for the 23 node channels before embryonic adaptation."""
+    """Healthy initial priors for the 20 node channels before embryonic adaptation."""
     return torch.tensor(
         [
-            0.1,    # 0: tau_logit (balanced timescale prior; GRN spreads fast..slow)
-            0.20,   # 1: ei_logit (~58% E / ~42% I broken by GRN dim 1)
+            0.0,    # 0: tau_logit (balanced timescale prior; GRN spreads fast-I..slow-E)
+            1.10,   # 1: ei_logit (~75-80% E / ~20-25% I broken by GRN dim 1; collapsed stays 100% E)
             0.0,    # 2: homeo_target
             -3.5,   # 3: homeo_rate_logit
             0.0,    # 4: intrinsic_bias
@@ -119,14 +119,13 @@ def _v3_node_priors() -> torch.Tensor:
             2.0,    # 6: shunt_gain_raw (~8.8 max shunting under GABAergic inhibition)
             -2.5,   # 7: surprise_drive_gate_raw
             -0.8,   # 8: init_mag_logit (balanced Dale magnitude)
-            0.55,   # 9: node_lr_scale_raw (~1.0)
-            0.0, 0.0, 0.0,      # 10..12: mod_emit_proj
-            0.0, 0.0, 1.3,      # 13..15: mod_mem_gain (arousal ch2 drives inhibitory cells)
-            1.0, 0.0, 0.0,      # 16..18: post_mod_scale
-            -4.5,   # 19: post_ev_gate_logit (low for I/S; M pushed high via z_M)
-            -4.5,   # 20: post_std_pre_logit (standardized pre used by M)
-            -3.5,   # 21: post_norm_pre_logit (normalized pre used by S/M)
-            3.5,    # 22: post_elig_mode_logit ((1-lam) + squashed mod for I; linear/1.0 for S/M)
+            0.65,   # 9: node_lr_scale_raw (~1.05 across I and boundaries)
+            0.0, 0.0, 0.0,      # 10..12: mod_emit_proj (bounded via 2*tanh(0.5*x))
+            0.0, 0.0, 1.05,     # 13..15: mod_mem_gain (arousal ch2 selectively drives I cells)
+            -3.5,   # 16: post_ev_gate_logit (low for I/S; M pushed high via z_M)
+            -3.5,   # 17: post_std_pre_logit (standardized pre used by M)
+            -0.8,   # 18: post_norm_pre_logit (normalized pre used by S/M; ~0 on I)
+            0.8,    # 19: post_elig_mode_logit ((1-lam) + squashed mod for I; linear/1.0 for S/M)
         ],
         dtype=torch.float32,
     )
@@ -139,19 +138,19 @@ def _v3_edge_priors() -> torch.Tensor:
             -0.8,   # 0: conn_prob_logit (~0.33 density on I->I)
             -3.2,   # 1: init_std_logit (~0.035 W_rec std on I->I, boosted on S->I)
             0.5,    # 2: elig_lambda_logit
-            2.2,    # 3: edge_decay_logit (~0.955)
-            -2.4,   # 4: edge_lr_raw
+            2.2,    # 3: edge_decay_logit (~0.954 via standard sigmoid)
+            -2.2,   # 4: edge_lr_raw
             -2.8,   # 5: oja_decay_raw
             -6.5,   # 6: const_teach_gain_logit (~0.002 on I->I/I->M, high on S targets & S->I)
             -1.1,   # 7: burst_gate_mix_logit (~0.25 for I->I, ~0.99 for I->M, ~0.01 for S)
-            0.90, 0.0, 0.0,     # 8..10: edge_mod_gain (3D neuromodulator sensitivity)
+            0.90, 0.0, 0.0,     # 8..10: edge_mod_gain (bounded 3D neuromodulator sensitivity)
         ],
         dtype=torch.float32,
     )
 
 
 def _decode_v3_node_channels(raw: torch.Tensor) -> dict[str, torch.Tensor]:
-    """Decode `(..., V, 23)` node logits into bounded biophysical & plasticity channels."""
+    """Decode `(..., V, 20)` node logits into bounded biophysical & plasticity channels."""
     return {
         "tau": 0.03 + 0.91 * torch.sigmoid(raw[..., 0]),
         "ei_sign": torch.tanh(2.5 * raw[..., 1]),
@@ -163,13 +162,13 @@ def _decode_v3_node_channels(raw: torch.Tensor) -> dict[str, torch.Tensor]:
         "surprise_drive_gate": 0.45 * torch.tanh(raw[..., 7]),
         "init_mag": 0.35 * torch.sigmoid(raw[..., 8]),
         "node_lr_scale": F.softplus(raw[..., 9]),
-        "mod_emit_proj": raw[..., 10:13].clone(),
-        "mod_mem_gain": raw[..., 13:16].clone(),
-        "post_mod_scale": raw[..., 16:19].clone(),
-        "post_ev_gate": torch.sigmoid(raw[..., 19]),
-        "post_std_pre": torch.sigmoid(raw[..., 20]),
-        "post_norm_pre": torch.sigmoid(raw[..., 21]),
-        "post_elig_mode": torch.sigmoid(raw[..., 22]),
+        "mod_emit_proj": 2.0 * torch.tanh(0.5 * raw[..., 10:13]),
+        "mod_mem_gain": 2.5 * torch.tanh(0.4 * raw[..., 13:16]),
+        "post_mod_scale": torch.ones_like(raw[..., 10:13]),
+        "post_ev_gate": torch.sigmoid(raw[..., 16]),
+        "post_std_pre": torch.sigmoid(raw[..., 17]),
+        "post_norm_pre": torch.sigmoid(raw[..., 18]),
+        "post_elig_mode": torch.sigmoid(raw[..., 19]),
     }
 
 
@@ -180,17 +179,17 @@ def _decode_v3_edge_channels(raw: torch.Tensor) -> dict[str, torch.Tensor]:
         "init_std": 0.02 + 2.80 * torch.sigmoid(raw[..., 1]),
         "elig_lambda": 0.95 * torch.sigmoid(raw[..., 2]),
         "edge_decay_logit": raw[..., 3].clone(),
-        "edge_decay": 0.55 + 0.4495 * torch.sigmoid(raw[..., 3]),
+        "edge_decay": 0.55 + 0.449 * torch.sigmoid(raw[..., 3]),
         "edge_lr": 1.10 * F.softplus(raw[..., 4]),
         "oja_decay": 0.12 * F.softplus(raw[..., 5]),
         "const_teach_gain": 1.25 * torch.sigmoid(raw[..., 6]),
         "burst_gate_mix": torch.sigmoid(raw[..., 7]),
-        "edge_mod_gain": raw[..., 8:11].clone(),
+        "edge_mod_gain": 2.5 * torch.tanh(0.5 * raw[..., 8:11]),
     }
 
 
 class _V3GlobalParams(nn.Module):
-    """Exact 24 symmetric global neuromodulator & structural turnover parameters."""
+    """Exact 25 symmetric global neuromodulator, shunting rheobase, & turnover parameters."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -207,6 +206,7 @@ class _V3GlobalParams(nn.Module):
         self.lat_inh_gain_raw = nn.Parameter(torch.tensor([1.4], dtype=torch.float32))
         self.lat_std_gain_raw = nn.Parameter(torch.tensor([1.1], dtype=torch.float32))
         self.hebb_thresh = nn.Parameter(torch.tensor([0.0], dtype=torch.float32))
+        self.shunt_rheobase_raw = nn.Parameter(torch.tensor([-0.5], dtype=torch.float32))
         self.struct_turnover_logit = nn.Parameter(torch.tensor([-0.5], dtype=torch.float32))
 
     def decode(self) -> dict[str, torch.Tensor]:
@@ -224,6 +224,7 @@ class _V3GlobalParams(nn.Module):
             "lat_inh_gain": 1.4 * torch.sigmoid(self.lat_inh_gain_raw),
             "lat_std_gain": 1.6 * torch.sigmoid(self.lat_std_gain_raw),
             "hebb_thresh": 0.4 * torch.tanh(self.hebb_thresh),
+            "shunt_rheobase": 0.15 + 0.85 * torch.sigmoid(self.shunt_rheobase_raw),
             "struct_turnover_rate": 0.04 * torch.sigmoid(self.struct_turnover_logit),
         }
 
@@ -248,9 +249,12 @@ def run_local_grn_reaction_diffusion(
     around `g_init` with tiny `birth_seed`-sampled noise `xi_noise` and self-organize into
     excitatory/inhibitory and fast/slow clusters via translation-invariant local diffusion.
     """
-    alpha = 0.08 + 0.82 * torch.sigmoid(alpha_dev_logit)  # (3,)
+    alpha = 0.08 + 0.82 * torch.sigmoid(alpha_dev_logit)  # (1,) or (3,)
     sigma = torch.exp(log_sigma_seed.clamp(-5.0, 0.5))
     g = g_init.unsqueeze(0).expand(int(n_cells), -1) + xi_noise * sigma.unsqueeze(0)
+
+    def _apply_term(x: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
+        return x * w.unsqueeze(0) if w.ndim == 1 else F.linear(x, w)
 
     for _ in range(int(steps)):
         nbr1 = 0.5 * (torch.roll(g, 1, dims=0) + torch.roll(g, -1, dims=0))
@@ -263,13 +267,13 @@ def run_local_grn_reaction_diffusion(
         g_mean = g.mean(dim=0, keepdim=True).expand_as(g)
         u = (
             F.linear(g, w_self)
-            + F.linear(nbr1, w_lat1)
-            + F.linear(nbr2, w_lat2)
-            + F.linear(g_mean, w_mean)
+            + _apply_term(nbr1, w_lat1)
+            + _apply_term(nbr2, w_lat2)
+            + _apply_term(g_mean, w_mean)
             + b_grn.unsqueeze(0)
         )
         g = (1.0 - alpha.unsqueeze(0)) * g + alpha.unsqueeze(0) * torch.tanh(u)
-    return torch.tanh(g)  # (N, 3)
+    return g  # (N, 3), naturally bounded inside (-1, 1) without redundant corner squashing
 
 
 class GRNHeteroGenome(nn.Module):
@@ -284,16 +288,16 @@ class GRNHeteroGenome(nn.Module):
         d_z = 3
         gen = torch.Generator(device="cpu").manual_seed(int(init_seed) * 1009 + 53)
 
-        # 1. Reaction-diffusion GRN + sensory/motor identity vectors (54 params)
-        self.g_init = nn.Parameter(torch.tensor([0.0, 0.10, 0.0], dtype=torch.float32))
+        # 1. Reaction-diffusion GRN + sensory/motor identity vectors (34 params)
+        self.g_init = nn.Parameter(torch.tensor([0.0, 0.12, 0.0], dtype=torch.float32))
         self.log_sigma_seed = nn.Parameter(torch.tensor([-1.8, -1.6, -1.8], dtype=torch.float32))
-        # Turing + Notch-Delta symmetry-breaking priors (non-zero across all entries via tiny noise)
-        w_self0 = torch.tensor([[1.8, 0.0, 0.0], [0.0, 1.5, 0.0], [0.0, 0.0, 1.6]], dtype=torch.float32)
-        w_lat10 = torch.tensor([[0.7, 0.0, 0.0], [0.0, -1.7, 0.0], [0.0, 0.0, -0.6]], dtype=torch.float32)
-        w_lat20 = torch.tensor([[-1.6, 0.0, 0.0], [0.0, 0.1, 0.0], [0.0, 0.0, 0.8]], dtype=torch.float32)
-        w_mean0 = torch.tensor([[-1.2, 0.0, 0.0], [0.0, -0.8, 0.0], [0.0, 0.0, -1.0]], dtype=torch.float32)
+        # Turing + Notch-Delta symmetry-breaking priors (continuous spread across [-0.9, +0.9]^3)
+        w_self0 = torch.tensor([[1.6, 0.0, 0.0], [0.0, 1.4, 0.0], [0.0, 0.0, 1.5]], dtype=torch.float32)
+        w_lat10 = torch.tensor([0.6, -1.45, -0.5], dtype=torch.float32)
+        w_lat20 = torch.tensor([-1.35, 0.15, 0.65], dtype=torch.float32)
+        w_mean0 = torch.tensor([-1.1, -0.7, -0.9], dtype=torch.float32)
 
-        def _jit(t: torch.Tensor, s: float = 0.06) -> torch.Tensor:
+        def _jit(t: torch.Tensor, s: float = 0.05) -> torch.Tensor:
             return t + torch.randn(t.shape, generator=gen, dtype=torch.float32) * s
 
         self.w_self = nn.Parameter(_jit(w_self0))
@@ -301,65 +305,89 @@ class GRNHeteroGenome(nn.Module):
         self.w_lat1 = nn.Parameter(_jit(w_lat10))
         self.w_lat2 = nn.Parameter(_jit(w_lat20))
         self.w_mean = nn.Parameter(_jit(w_mean0))
-        self.alpha_dev_logit = nn.Parameter(torch.tensor([0.2, 0.4, 0.2], dtype=torch.float32))
+        self.alpha_dev_logit = nn.Parameter(torch.tensor([0.3], dtype=torch.float32))
 
-        # Sensory S and Motor M orthogonal to E/I dim z_1 (`z_1 == 0.0`) so boundary roles decouple cleanly
-        self.z_sensory = nn.Parameter(torch.tensor([4.5, 0.0, 4.5], dtype=torch.float32))
-        self.z_motor = nn.Parameter(torch.tensor([-4.5, 0.0, 4.5], dtype=torch.float32))
+        # Bounded boundary S/M vectors orthogonal to E/I dim z_1 (`1.95 * tanh(z)`)
+        self.z_sensory = nn.Parameter(torch.tensor([1.8, 0.0, 1.8], dtype=torch.float32))
+        self.z_motor = nn.Parameter(torch.tensor([-1.8, 0.0, 1.8], dtype=torch.float32))
 
-        # 2. Unified node decoder (23 * 3 + 23 = 92 params)
-        node_w0 = torch.randn((N_V3_NODE_CHANNELS, d_z), generator=gen, dtype=torch.float32) * 0.02
+        # 2. Unified nonlinear boundary-augmented node decoder (1 + 1 + 20 * 4 + 20 = 102 params)
+        self.node_bnd_scale = nn.Parameter(torch.tensor([2.2], dtype=torch.float32))
+        self.node_bnd_bias = nn.Parameter(torch.tensor([-2.6], dtype=torch.float32))
+        node_w0 = torch.randn((N_V3_NODE_CHANNELS, d_z + 1), generator=gen, dtype=torch.float32) * 0.02
         with torch.no_grad():
-            node_w0[0, 0] = 1.6; node_w0[0, 1] = 1.2   # E cells slow-medium, I cells fast
-            node_w0[1, 1] = 2.2                         # E/I split along z_1
-            node_w0[6, 1] = 1.0                         # shunt_gain higher on E targets
-            node_w0[8, 1] = -1.0                        # stronger inhibitory Dale projection, gentle E
-            node_w0[9, 2] = -0.25                       # subtle fast/slow plasticity variation on I
-            node_w0[15, 1] = -1.5                       # arousal ch2 selectively drives inhibitory cells (z_1 < 0)
-            # Boundaries share z_2 = +4.5 while opposing on z_0 (+4.5 vs -4.5); internal I lives in [-1, 1]^3
-            node_w0[19, 0] = -1.0; node_w0[19, 2] = 1.0   # only M gets high post_ev_gate
-            node_w0[20, 0] = -1.0; node_w0[20, 2] = 1.0   # only M reads standardized pre
-            node_w0[21, 2] = 1.6                          # both S & M get high post_norm_pre
-            node_w0[22, 2] = -1.6                         # both S & M get post_elig_mode ~ 0; I stays ~ 1
+            node_w0[0, 0] = 0.9; node_w0[0, 1] = 2.4    # fast I (z_1 < 0), slow working-memory E (z_1 > 0)
+            node_w0[1, 1] = 2.2                          # crisp ~80% E / ~20% I split along z_1
+            node_w0[4, 1] = 0.9                          # keep I hyperpolarized at rest during CUE/WAIT
+            node_w0[6, 1] = 1.0                          # shunt_gain higher on E targets
+            node_w0[8, 1] = -1.6                         # strong inhibitory Dale GABA magnitude despite ~20% I
+            node_w0[9, 0] = -0.08; node_w0[9, 2] = -0.15; node_w0[9, 3] = 0.20  # balanced ~1.05 on M & I
+            node_w0[15, 1] = -2.0                        # arousal ch2 drives I cells (>0) while E stays <=0
+            # 4th column b_feat ~ +0.90 on S & M vs ~ [-0.99, -0.55] inside I cleanly separates boundary roles
+            node_w0[16, 0] = -2.5; node_w0[16, 3] = 3.6  # only M gets high post_ev_gate
+            node_w0[17, 0] = -2.5; node_w0[17, 3] = 3.6  # only M reads standardized pre
+            node_w0[18, 3] = 4.2                         # both S & M get high post_norm_pre
+            node_w0[19, 3] = -4.2                        # both S & M get post_elig_mode ~ 0; I stays ~ 1
 
         node_b0 = _v3_node_priors() + torch.randn((N_V3_NODE_CHANNELS,), generator=gen) * 0.02
         self.node_w = nn.Parameter(node_w0)
         self.node_b = nn.Parameter(node_b0)
 
-        # 3. Unified edge bilinear decoder (33 + 33 + 33 + 11 = 110 params)
-        ep_w0 = torch.randn((N_V3_EDGE_CHANNELS, d_z), generator=gen, dtype=torch.float32) * 0.02
-        eu_w0 = torch.randn((N_V3_EDGE_CHANNELS, d_z), generator=gen, dtype=torch.float32) * 0.02
-        eb_w0 = torch.randn((N_V3_EDGE_CHANNELS, d_z), generator=gen, dtype=torch.float32) * 0.02
-        edge_b0 = _v3_edge_priors() + torch.randn((N_V3_EDGE_CHANNELS,), generator=gen) * 0.02
+        # 3. Unified H_e=6 nonlinear edge MLP (6*3 + 6*3 + 6 + 11*6 + 11 = 119 params)
+        h_e = 6
+        edge_post_w0 = torch.randn((h_e, d_z), generator=gen, dtype=torch.float32) * 0.015
+        edge_pre_w0 = torch.randn((h_e, d_z), generator=gen, dtype=torch.float32) * 0.015
+        edge_h_b0 = torch.randn((h_e,), generator=gen, dtype=torch.float32) * 0.015
+        edge_out_w0 = torch.randn((N_V3_EDGE_CHANNELS, h_e), generator=gen, dtype=torch.float32) * 0.015
+        edge_out_b0 = torch.randn((N_V3_EDGE_CHANNELS,), generator=gen, dtype=torch.float32) * 0.015
         with torch.no_grad():
-            # init_std: S->I strong (~0.74 W_std), M->I moderate (~0.29), I->I small (~0.035), S/M post small
-            eu_w0[1, 0] = 0.40; eu_w0[1, 2] = 0.84
-            ep_w0[1, 2] = -0.50
-            # elig_lambda: S->I / M->I / I->S instant (~0.01), I->M ~0.16, I->I ~0.60
-            eu_w0[2, 2] = -1.0
-            ep_w0[2, 0] = -0.39; ep_w0[2, 2] = -0.85
-            # edge_decay: pre z_2 separates slow/fast forgetting on I->M [0.70, 0.985] and retains S/M pre
-            eu_w0[3, 2] = 2.2
-            ep_w0[3, 0] = 0.15; ep_w0[3, 2] = -0.05
-            # edge_lr: I->M (~0.95), I->S (~0.35), S->I/M->I conservative
-            ep_w0[4, 0] = -0.15; ep_w0[4, 2] = 0.62
-            eu_w0[4, 2] = -0.25
-            # Suppress Oja weight shrinkage on S & M postsynaptic readouts
-            ep_w0[5, 2] = -0.90
-            # const_teach_gain: ~1.0 on S post & S->I pre, ~0.002 on I->I & I->M
-            ep_w0[6, 0] = 0.95; ep_w0[6, 2] = 0.95
-            eu_w0[6, 0] = 0.85; eu_w0[6, 2] = 0.85
-            # burst_gate_mix: ~0.99 on M, ~0.01 on S, ~0.25 on I
-            ep_w0[7, 0] = -1.0; ep_w0[7, 2] = 0.25
-            # edge_mod_gain[:, 0]: ~1.35 on M, ~0.0 on S, ~0.90 on I
-            ep_w0[8, 0] = -0.15; ep_w0[8, 2] = -0.05
+            # h0: post == S, h1: post == M, h2: pre == S, h3: pre == M
+            edge_post_w0[0, 0] += 1.4; edge_post_w0[0, 2] += 1.4; edge_h_b0[0] += -3.4
+            edge_post_w0[1, 0] += -1.4; edge_post_w0[1, 2] += 1.4; edge_h_b0[1] += -3.4
+            edge_pre_w0[2, 0] += 1.4; edge_pre_w0[2, 2] += 1.4; edge_h_b0[2] += -3.4
+            edge_pre_w0[3, 0] += -1.4; edge_pre_w0[3, 2] += 1.4; edge_h_b0[3] += -3.4
+            # h4: smooth presynaptic z_2 consolidation axis across I (and boundaries)
+            edge_pre_w0[4, 2] += 1.6
+            # h5: presynaptic excitatory projection axis z_1 > 0
+            edge_pre_w0[5, 1] += 1.6; edge_h_b0[5] += -0.2
 
-        self.edge_post_w = nn.Parameter(ep_w0)
-        self.edge_pre_w = nn.Parameter(eu_w0)
-        self.edge_bilin_w = nn.Parameter(eb_w0)
-        self.edge_b = nn.Parameter(edge_b0)
+            # 0: conn_prob (~0.33 on I->I)
+            edge_out_b0[0] += -0.8
+            # 1: init_std (S->I strong ~2.5, M->I moderate ~0.67, I->I ~0.13, E->M stronger than I->M)
+            edge_out_w0[1, 0] += -1.65; edge_out_w0[1, 1] += -0.65; edge_out_w0[1, 2] += 2.75; edge_out_w0[1, 3] += 1.00
+            edge_out_w0[1, 5] += 0.35
+            edge_out_b0[1] += -1.75
+            # 2: elig_lambda (I->I ~0.59, I->M ~0.17, sensory/motor/S->I/M->I instant ~0.01)
+            edge_out_w0[2, 0] += -2.5; edge_out_w0[2, 1] += -1.0; edge_out_w0[2, 2] += -2.5; edge_out_w0[2, 3] += -2.5
+            edge_out_b0[2] += -8.0
+            # 3: edge_decay (wide fast-to-slow I->M spectrum [~0.68..0.99] via h4, stable S predictions)
+            edge_out_w0[3, 0] += 1.0; edge_out_w0[3, 1] += 0.15; edge_out_w0[3, 2] += 0.5; edge_out_w0[3, 3] += 0.3
+            edge_out_w0[3, 4] += 2.65
+            edge_out_b0[3] += 3.05
+            # 4: edge_lr (anti-correlated with h4 so fast cells adapt rapidly & slow scaffolds retain memory; boosted for E pre)
+            edge_out_w0[4, 0] += 1.25; edge_out_w0[4, 1] += 1.30; edge_out_w0[4, 2] += -0.75; edge_out_w0[4, 3] += -0.55
+            edge_out_w0[4, 4] += -0.95; edge_out_w0[4, 5] += 0.65
+            edge_out_b0[4] += -0.95
+            # 5: oja_decay (gentle normalization on I->I / S->I; suppressed on S & M targets)
+            edge_out_w0[5, 0] += -1.6; edge_out_w0[5, 1] += -1.6; edge_out_w0[5, 2] += 0.3
+            edge_out_b0[5] += -5.7
+            # 6: const_teach_gain (~1.18 strictly on post==S top-down predictors I->S / M->S; ~0.001 elsewhere)
+            edge_out_w0[6, 0] += 5.2
+            edge_out_b0[6] += -2.2
+            # 7: burst_gate_mix (~0.99 on I->M, ~0.25 on I->I & M->I, ~0.01 on S)
+            edge_out_w0[7, 0] += -1.7; edge_out_w0[7, 1] += 2.8; edge_out_w0[7, 2] += -1.7
+            edge_out_b0[7] += -1.7
+            # 8..10: edge_mod_gain (~0.00 on S targets so top-down MSE isn't skewed, ~1.47 on I->M, ~1.06 on I->I)
+            edge_out_w0[8, 0] += -0.45; edge_out_w0[8, 1] += 0.225
+            edge_out_b0[8] += 0.675
 
-        # 4. Global interface & turnover params (24 params)
+        self.edge_post_w = nn.Parameter(edge_post_w0)
+        self.edge_pre_w = nn.Parameter(edge_pre_w0)
+        self.edge_h_b = nn.Parameter(edge_h_b0)
+        self.edge_out_w = nn.Parameter(edge_out_w0)
+        self.edge_out_b = nn.Parameter(edge_out_b0)
+
+        # 4. Global interface, shunting rheobase, & turnover params (25 params)
         self.globals = _V3GlobalParams()
 
         assert self.param_count() == V3_PARAM_TOTAL, f"Expected {V3_PARAM_TOTAL}, got {self.param_count()}"
@@ -397,8 +425,8 @@ class GRNHeteroGenome(nn.Module):
         )
         if self.collapse_latent:
             z_i = z_i.mean(dim=0, keepdim=True).expand(n, -1)
-        z_s = self.z_sensory.unsqueeze(0).expand(p, -1)
-        z_m = self.z_motor.unsqueeze(0).expand(a, -1)
+        z_s = (1.95 * torch.tanh(self.z_sensory)).unsqueeze(0).expand(p, -1)
+        z_m = (1.95 * torch.tanh(self.z_motor)).unsqueeze(0).expand(a, -1)
         return torch.cat([z_s, z_i, z_m], dim=0)  # (V, 3)
 
     def decoded_network_params(
@@ -409,12 +437,16 @@ class GRNHeteroGenome(nn.Module):
         xi_noise: torch.Tensor | None = None,
     ) -> dict[str, Any]:
         z_all = self.compute_node_latents(num_neurons=num_neurons, birth_seed=birth_seed, xi_noise=xi_noise)
-        raw_node = F.linear(z_all, self.node_w, self.node_b)  # (V, 23)
-        post_t = F.linear(z_all, self.edge_post_w).unsqueeze(1)
-        pre_t = F.linear(z_all, self.edge_pre_w).unsqueeze(0)
-        z_bil = z_all.unsqueeze(1) * z_all.unsqueeze(0)
-        bil_t = F.linear(z_bil, self.edge_bilin_w)
-        raw_edge = post_t + pre_t + bil_t + self.edge_b.view(1, 1, N_V3_EDGE_CHANNELS)
+        b_feat = torch.tanh(self.node_bnd_scale * z_all[:, 2] + self.node_bnd_bias)
+        z_node_feat = torch.cat([z_all, b_feat.unsqueeze(-1)], dim=-1)  # (V, 4)
+        raw_node = F.linear(z_node_feat, self.node_w, self.node_b)     # (V, 20)
+
+        h_edge = torch.tanh(
+            F.linear(z_all, self.edge_post_w).unsqueeze(1)
+            + F.linear(z_all, self.edge_pre_w).unsqueeze(0)
+            + self.edge_h_b.view(1, 1, -1)
+        )  # (V, V, 6)
+        raw_edge = F.linear(h_edge, self.edge_out_w, self.edge_out_b)  # (V, V, 11)
 
         out: dict[str, Any] = {}
         out.update(_decode_v3_node_channels(raw_node))
@@ -443,32 +475,32 @@ class V3HomoRichRuleGenome(nn.Module):
         self.config = config or V3GenomicConfig()
         gen = torch.Generator(device="cpu").manual_seed(int(init_seed) * 1009 + 127)
 
-        # 1. Homogeneous internal node channels + 6 uniform projection-block edge table + globals = 113 params
+        # 1. Homogeneous internal node channels + 6 uniform projection-block edge table + globals = 106 params
         cell_v0 = _v3_node_priors() + torch.randn((N_V3_NODE_CHANNELS,), generator=gen) * 0.02
         self.homo_cell_vec = nn.Parameter(cell_v0)
 
         tbl0 = _v3_edge_priors().unsqueeze(0).repeat(6, 1) + torch.randn((6, N_V3_EDGE_CHANNELS), generator=gen) * 0.02
         with torch.no_grad():
             # Neutral healthy per-block priors aligned with v3 GRN physical scales without internal cell diversity
-            tbl0[BLK_S_TO_I, 1] = 2.3; tbl0[BLK_S_TO_I, 2] = -4.5; tbl0[BLK_S_TO_I, 3] = 4.0; tbl0[BLK_S_TO_I, 4] = -3.5; tbl0[BLK_S_TO_I, 5] = -2.2; tbl0[BLK_S_TO_I, 6] = 3.0; tbl0[BLK_S_TO_I, 7] = -3.0
-            tbl0[BLK_I_TO_S, 1] = -4.5; tbl0[BLK_I_TO_S, 2] = -4.5; tbl0[BLK_I_TO_S, 3] = 3.8; tbl0[BLK_I_TO_S, 4] = -0.5; tbl0[BLK_I_TO_S, 5] = -6.0; tbl0[BLK_I_TO_S, 6] = 3.0; tbl0[BLK_I_TO_S, 7] = -4.5; tbl0[BLK_I_TO_S, 8] = 0.0
-            tbl0[BLK_M_TO_S, 1] = -4.5; tbl0[BLK_M_TO_S, 2] = -4.5; tbl0[BLK_M_TO_S, 3] = 3.8; tbl0[BLK_M_TO_S, 4] = -0.5; tbl0[BLK_M_TO_S, 5] = -6.0; tbl0[BLK_M_TO_S, 6] = 3.0; tbl0[BLK_M_TO_S, 7] = -4.5; tbl0[BLK_M_TO_S, 8] = 0.0
-            tbl0[BLK_M_TO_I, 1] = -1.2; tbl0[BLK_M_TO_I, 2] = -4.5; tbl0[BLK_M_TO_I, 3] = 4.0; tbl0[BLK_M_TO_I, 4] = -3.5
-            tbl0[BLK_I_TO_M, 1] = -4.5; tbl0[BLK_I_TO_M, 2] = -1.5; tbl0[BLK_I_TO_M, 3] = 3.8; tbl0[BLK_I_TO_M, 4] = 0.4; tbl0[BLK_I_TO_M, 5] = -6.0; tbl0[BLK_I_TO_M, 6] = -6.5; tbl0[BLK_I_TO_M, 7] = 4.5; tbl0[BLK_I_TO_M, 8] = 1.35
+            tbl0[BLK_S_TO_I, 1] = 2.3; tbl0[BLK_S_TO_I, 2] = -4.5; tbl0[BLK_S_TO_I, 3] = 3.2; tbl0[BLK_S_TO_I, 4] = -3.5; tbl0[BLK_S_TO_I, 5] = -2.2; tbl0[BLK_S_TO_I, 6] = -6.5; tbl0[BLK_S_TO_I, 7] = -3.0
+            tbl0[BLK_I_TO_S, 1] = -4.5; tbl0[BLK_I_TO_S, 2] = -4.5; tbl0[BLK_I_TO_S, 3] = 3.0; tbl0[BLK_I_TO_S, 4] = -0.3; tbl0[BLK_I_TO_S, 5] = -6.0; tbl0[BLK_I_TO_S, 6] = 3.0; tbl0[BLK_I_TO_S, 7] = -4.5; tbl0[BLK_I_TO_S, 8] = 0.0
+            tbl0[BLK_M_TO_S, 1] = -4.5; tbl0[BLK_M_TO_S, 2] = -4.5; tbl0[BLK_M_TO_S, 3] = 3.0; tbl0[BLK_M_TO_S, 4] = -0.3; tbl0[BLK_M_TO_S, 5] = -6.0; tbl0[BLK_M_TO_S, 6] = 3.0; tbl0[BLK_M_TO_S, 7] = -4.5; tbl0[BLK_M_TO_S, 8] = 0.0
+            tbl0[BLK_M_TO_I, 1] = -1.2; tbl0[BLK_M_TO_I, 2] = -4.5; tbl0[BLK_M_TO_I, 3] = 3.2; tbl0[BLK_M_TO_I, 4] = -3.5
+            tbl0[BLK_I_TO_M, 1] = -4.5; tbl0[BLK_I_TO_M, 2] = -1.5; tbl0[BLK_I_TO_M, 3] = 2.6; tbl0[BLK_I_TO_M, 4] = 0.4; tbl0[BLK_I_TO_M, 5] = -6.0; tbl0[BLK_I_TO_M, 6] = -6.5; tbl0[BLK_I_TO_M, 7] = 4.5; tbl0[BLK_I_TO_M, 8] = 1.35
         self.homo_edge_table = nn.Parameter(tbl0[:, 1:].contiguous())  # (6, 10) = 60 active per-block edge params
         self.ii_conn_logit = nn.Parameter(tbl0[BLK_I_TO_I : BLK_I_TO_I + 1, 0].contiguous())  # 1
-        self.globals = _V3GlobalParams()           # 24
+        self.globals = _V3GlobalParams()           # 25
 
-        # 2. Universal nonlinear neuromodulator MLP: [mean(h), std(h), mean(|h|), rew, rpe] -> 5 -> 3 (48 params)
-        self.mod_w1 = nn.Parameter(torch.randn((5, 5), generator=gen, dtype=torch.float32) * 0.25)
-        self.mod_b1 = nn.Parameter(torch.randn((5,), generator=gen, dtype=torch.float32) * 0.10)
-        self.mod_w2 = nn.Parameter(torch.randn((3, 5), generator=gen, dtype=torch.float32) * 0.20)
+        # 2. Universal nonlinear neuromodulator MLP: [mean(h), std(h), mean(|h|), rew, rpe] -> 3 -> 3 (30 params)
+        self.mod_w1 = nn.Parameter(torch.randn((3, 5), generator=gen, dtype=torch.float32) * 0.25)
+        self.mod_b1 = nn.Parameter(torch.randn((3,), generator=gen, dtype=torch.float32) * 0.10)
+        self.mod_w2 = nn.Parameter(torch.randn((3, 3), generator=gen, dtype=torch.float32) * 0.20)
         self.mod_b2 = nn.Parameter(torch.randn((3,), generator=gen, dtype=torch.float32) * 0.05)
 
-        # 3. Universal nonlinear unified-graph edge update MLP: 7 -> 12 -> 2 (122 params)
-        self.edge_w1 = nn.Parameter(torch.randn((12, 7), generator=gen, dtype=torch.float32) * 0.22)
-        self.edge_b1 = nn.Parameter(torch.randn((12,), generator=gen, dtype=torch.float32) * 0.10)
-        self.edge_w2 = nn.Parameter(torch.randn((2, 12), generator=gen, dtype=torch.float32) * 0.16)
+        # 3. Universal nonlinear unified-graph edge update MLP: 7 -> 14 -> 2 (142 params)
+        self.edge_w1 = nn.Parameter(torch.randn((14, 7), generator=gen, dtype=torch.float32) * 0.22)
+        self.edge_b1 = nn.Parameter(torch.randn((14,), generator=gen, dtype=torch.float32) * 0.10)
+        self.edge_w2 = nn.Parameter(torch.randn((2, 14), generator=gen, dtype=torch.float32) * 0.16)
         self.edge_b2 = nn.Parameter(torch.randn((2,), generator=gen, dtype=torch.float32) * 0.05)
 
         self.homo_rule_gains = nn.Parameter(torch.tensor([0.0, 0.0], dtype=torch.float32))  # 2 params
@@ -494,8 +526,8 @@ class V3HomoRichRuleGenome(nn.Module):
         # Broadcast homogeneous node biophysics cleanly; structural interface masks keep boundary update semantics
         raw_node = self.homo_cell_vec.unsqueeze(0).expand(v, -1).clone()
         # Note: in unified graph, interface target S/M uses identical boundary protocol without internal cell diversity
-        raw_node[:p, 19] = -4.0; raw_node[:p, 20] = -4.0; raw_node[:p, 21] = 4.0; raw_node[:p, 22] = -4.0
-        raw_node[p + n :, 19] = 4.0; raw_node[p + n :, 20] = 4.0; raw_node[p + n :, 21] = 4.0; raw_node[p + n :, 22] = -4.0
+        raw_node[:p, 16] = -4.0; raw_node[:p, 17] = -4.0; raw_node[:p, 18] = 4.0; raw_node[:p, 19] = -4.0
+        raw_node[p + n :, 16] = 4.0; raw_node[p + n :, 17] = 4.0; raw_node[p + n :, 18] = 4.0; raw_node[p + n :, 19] = -4.0
 
         col0_full = torch.full((6, 1), 6.0, dtype=self.homo_edge_table.dtype, device=dev)
         col0 = torch.cat(
@@ -632,6 +664,7 @@ class V3DevelopedOrganism:
     lat_inh_gain: torch.Tensor
     lat_std_gain: torch.Tensor
     hebb_thresh: torch.Tensor
+    shunt_rheobase: torch.Tensor
     struct_turnover_rate: torch.Tensor
     # Optional rich homogeneous MLPs
     homo_mod_w1: torch.Tensor | None = None
@@ -694,13 +727,10 @@ def develop_v3_organism(
     fan_m = eff_prob[:, m_sl].sum(dim=1, keepdim=True).clamp(min=1.0).sqrt().expand(v, a)
     block_fan = torch.cat([fan_s, fan_i, fan_m], dim=1)
 
-    # Presynaptic Dale bias on internal neurons (0 outside I)
-    is_pre_i = torch.zeros((v,), dtype=torch.float32, device=dev)
-    is_pre_i[i_sl] = 1.0
-    signed_mag = (dec["init_mag"] * dec["ei_sign"] * is_pre_i).unsqueeze(0)
-    # Apply Dale bias only to I->I recurrent block so interface blocks remain zero-mean symmetric
-    signed_block = torch.where(is_ii, signed_mag.expand(v, v), torch.zeros((v, v), dtype=torch.float32, device=dev))
-    w_init = ((signed_block + draws.z_graph * dec["init_std"]) / block_fan) * active_mask
+    # Strictly enforce presynaptic Dale polarity on recurrent I->I at birth while keeping interfaces zero-mean symmetric
+    ii_raw = (dec["init_mag"].unsqueeze(0) + draws.z_graph.abs() * dec["init_std"]) * dec["ei_sign"].unsqueeze(0)
+    iface_raw = draws.z_graph * dec["init_std"]
+    w_init = (torch.where(is_ii, ii_raw, iface_raw) / block_fan) * active_mask
 
     hm = dec["homo_mlps"]
     homo_kwargs: dict[str, torch.Tensor | None] = {}
@@ -767,6 +797,7 @@ def develop_v3_organism(
         lat_inh_gain=dec["lat_inh_gain"],
         lat_std_gain=dec["lat_std_gain"],
         hebb_thresh=dec["hebb_thresh"],
+        shunt_rheobase=dec["shunt_rheobase"],
         struct_turnover_rate=dec["struct_turnover_rate"],
         **homo_kwargs,
     )

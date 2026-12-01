@@ -6,7 +6,7 @@
 
 | 本地路径（`.gitignore` 忽略、本机留存） | 内容与数量 | 对应代码与证据 |
 |---|---|---|
-| `data/genomic-agent-v3/checkpoints/` | `6` 个 `v3` 阶段 1 演化基因检查点 `.pt` 文件（覆盖 `exp1` 与 `exp2` 的 `v3_grn_hetero / v3_homo_rich_rule / v3_collapsed_homo`） | [experiments/genomic_agent/](../experiments/genomic_agent/README.md) · [genomic-agent-v3 证据报告](../docs/evidence/genomic-agent-v3/README.md) |
+| `data/genomic-agent-v3/checkpoints/` | `6` 个 `v3` 阶段 1.5 演化基因检查点 `.pt` 文件（覆盖 `exp1` 与 `exp2` 的 `v3_grn_hetero / v3_homo_rich_rule / v3_collapsed_homo`） | [experiments/genomic_agent/](../experiments/genomic_agent/README.md) · [genomic-agent-v3 证据报告](../docs/evidence/genomic-agent-v3/README.md) |
 | `data/genomic-agent-v2/checkpoints/` | `21` 个演化后的基因检查点 `.pt` 文件（覆盖 `exp1a / exp1b / exp2a / exp2c / exp3a` 各规模与对照臂） | [experiments/genomic_agent/](../experiments/genomic_agent/README.md) · [genomic-agent-v2 证据报告](../docs/evidence/genomic-agent-v2/README.md) |
 | `data/standard-cl/` | `11` 个外部公开基准缓存文件：MNIST 与 Fashion-MNIST 原始 `.gz` IDX 文件（8 个）及早期静默基线参考 JSON（3 个，共约 `40.69 MB`） | [experiments/continual_benchmark/](../experiments/continual_benchmark/README.md) · [continual-standard-v1 证据报告](../docs/evidence/continual-standard-v1/README.md) |
 | `data/ssh/desk-t3c3gmf-known-hosts` | 局域网双机调度 SSH `known_hosts` 指纹文件（从原历史目录平迁并经 SHA-256 校验，专供 `scripts/scheduler/remote_ssh.py` 默认读取） | [scripts/README.md](../scripts/README.md) |

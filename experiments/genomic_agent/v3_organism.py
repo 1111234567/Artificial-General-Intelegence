@@ -542,7 +542,7 @@ def _apply_adult_structural_turnover(
 
     sprout_score = torch.where(
         inact_flat,
-        (p_conn_ii * u_rand.unsqueeze(0)).reshape(b, n * n),
+        (p_conn_ii * (0.3 + u_struct) * (0.5 + 0.5 * u_rand)).reshape(b, n * n),
         torch.full((b, n * n), -1.0, device=dev),
     )
     _, top_sprout_idx = torch.topk(sprout_score, k=k_max, dim=-1, largest=True)
@@ -553,7 +553,7 @@ def _apply_adult_structural_turnover(
     mean_u = (u_struct * act_3d.to(torch.float32)).sum(dim=(1, 2), keepdim=True) / n_act.view(b, 1, 1).clamp(min=1).to(
         torch.float32
     )
-    sprout_w_all = (signed_mag * 0.25 + z_rand.unsqueeze(0) * init_std_ii * 0.35) / exp_fan_in
+    sprout_w_all = ((mag_ii.unsqueeze(1) + z_rand.abs().unsqueeze(0) * init_std_ii * 0.6) * ei_ii.unsqueeze(1)) / exp_fan_in
 
     new_mask = active_mask.clone()
     new_w_init = w_init.clone()
@@ -595,6 +595,7 @@ def step_v3_organism(
     pred_err_override: torch.Tensor | None = None,
     deterministic: bool = False,
     detach_pred_from_h: bool = True,
+    lesion_mask: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, V3OrganismState, dict[str, torch.Tensor]]:
     """Advance unified-graph `v3` organism 1 tick (zero `outcome_clear_gate`, single edge equation)."""
     b = int(x_t.shape[0])
@@ -610,8 +611,8 @@ def step_v3_organism(
     if use_world_pred and state.t_step > 0:
         pred_err = pred_err_override if pred_err_override is not None else (x_t - state.prev_x_pred)
         pe2 = pred_err * pred_err
-        pred_mse_t = torch.mean(pe2, dim=-1)
-        norm_surp = F.relu(pe2 / (state.err_var_ema + 0.02) - 1.0).mean(dim=-1, keepdim=True)
+        pred_mse_t = torch.mean(pe2.to(torch.float64), dim=-1).to(x_t.dtype)
+        norm_surp = F.relu(pe2 / (state.err_var_ema + 0.02) - 1.0).to(torch.float64).mean(dim=-1, keepdim=True).to(x_t.dtype)
         err_var_ema_new = 0.92 * state.err_var_ema + 0.08 * pe2
         err_norm = torch.sqrt(pred_mse_t.unsqueeze(-1) + 1e-8) * _v(org.pred_err_scale, bat)
         err_ema_new = 0.88 * state.err_ema + 0.12 * err_norm
@@ -631,7 +632,8 @@ def step_v3_organism(
     m_emit_i = _v(org.mod_emit_proj, bat)[:, i_sl, :]
     m_pop_prev = torch.bmm(state.h.unsqueeze(1), m_emit_i.expand(b, -1, -1)).squeeze(1) / math.sqrt(float(n))
     rew_vec_3 = torch.cat([rew_col, rew_col, rew_col.abs()], dim=-1)
-    rpe_vec_3 = torch.cat([rpe_in, rpe_in, rpe_in.abs()], dim=-1)
+    rpe_sal = rew_col.abs() * rpe_in.abs()
+    rpe_vec_3 = torch.cat([rpe_in, rpe_in, rpe_sal], dim=-1)
     m_soma_drive = (
         m_pop_prev
         + rew_vec_3 * _v(org.mod_from_reward, bat)
@@ -643,8 +645,8 @@ def step_v3_organism(
 
     # 2. Three-phase cortical gamma E/I cycle (no outcome_clear_gate crutch C2)
     w_eff_cur = state.W_init + state.W_delta
-    i_sens = torch.bmm(w_eff_cur[:, i_sl, s_sl], x_t.unsqueeze(-1)).squeeze(-1)
-    i_eff = torch.bmm(w_eff_cur[:, i_sl, m_sl], state.prev_action_onehot.unsqueeze(-1)).squeeze(-1)
+    i_sens = torch.bmm(w_eff_cur[:, i_sl, s_sl].to(torch.float64), x_t.to(torch.float64).unsqueeze(-1)).squeeze(-1).to(x_t.dtype)
+    i_eff = torch.bmm(w_eff_cur[:, i_sl, m_sl].to(torch.float64), state.prev_action_onehot.to(torch.float64).unsqueeze(-1)).squeeze(-1).to(x_t.dtype)
     i_surprise = surprise_signal * _v(org.surprise_drive_gate, bat)[:, i_sl]
     mod_mem_i = _v(org.mod_mem_gain, bat)[:, i_sl, :].expand(b, -1, -1).transpose(-1, -2)
     i_mod = torch.bmm(m_soma.unsqueeze(1), mod_mem_i).squeeze(1)
@@ -655,25 +657,35 @@ def step_v3_organism(
     shunt_i = _v(org.shunt_gain, bat)[:, i_sl]
     lat_inh = _v(org.lat_inh_gain, bat)
     lat_std = _v(org.lat_std_gain, bat)
-    w_rec_ii = w_eff_cur[:, i_sl, i_sl]
+    ei_i = _v(org.ei_sign, bat)[:, i_sl]
+    p_exc = 0.5 * (1.0 + ei_i).unsqueeze(1)
+    w_ii_raw = w_eff_cur[:, i_sl, i_sl]
+    w_rec_ii = p_exc * F.relu(w_ii_raw) - (1.0 - p_exc) * F.relu(-w_ii_raw)
 
-    # Phase 1: Phasic interneuron recruitment above rheobase (remains quiet during WAIT)
-    d_phasic = gain_i * (i_mod + i_surprise - 0.25)
-    h_phasic = (1.0 - 0.5 * tau_i) * torch.tanh(F.relu(d_phasic))
+    # Phase 1: Single-soma fast-RC phasic interneuron recruitment above rheobase (slow cells cannot fire fast reset)
+    fast_rc = (1.0 - tau_i) * (1.0 - tau_i)
+    d_phasic = gain_i * (i_mod + i_surprise - _v(org.shunt_rheobase, bat))
+    h_phasic = fast_rc * torch.tanh(F.relu(d_phasic))
+    if lesion_mask is not None:
+        h_phasic = h_phasic * lesion_mask
 
-    # Phase 2: Recurrent synaptic GABAergic shunting clears stale residual BEFORE sensory write
-    i_gaba = torch.bmm(w_rec_ii, h_phasic.unsqueeze(-1)).squeeze(-1)
-    shunt = shunt_i * F.relu(-i_gaba)
+    # Phase 2: Pure recurrent GABAergic shunting conductance + mild local refractory leak (zero excitatory cancellation)
+    g_gaba = torch.bmm(F.relu(-w_rec_ii), h_phasic.unsqueeze(-1)).squeeze(-1)
+    shunt = shunt_i * (g_gaba + 0.04 * h_phasic)
     h_carried = (tau_i / (1.0 + shunt)) * state.h
+    if lesion_mask is not None:
+        h_carried = h_carried * lesion_mask
 
-    # Phase 3: Clean bottom-up sensory + efference + recurrent somatic integration
+    # Phase 3: Clean bottom-up sensory + efference + arousal + recurrent somatic integration
     i_rec = torch.bmm(w_rec_ii, h_carried.unsqueeze(-1)).squeeze(-1)
-    drive = gain_i * (i_rec + i_sens + i_eff + bias_i)
+    drive = gain_i * (i_rec + i_sens + i_eff + 0.35 * (i_mod + i_surprise) + bias_i)
     d_mean = drive.mean(dim=-1, keepdim=True)
     d_std = torch.sqrt(torch.mean((drive - d_mean) ** 2, dim=-1, keepdim=True) + 1e-6)
-    z_thr = drive - lat_inh * d_mean - lat_std * d_std
+    z_thr = drive - lat_inh * F.relu(d_mean) - lat_std * d_std
     write_gain = 0.55 + 0.45 * (1.0 - tau_i)
     h_new = _smooth_saturate(h_carried + write_gain * torch.tanh(F.relu(z_thr)), core=1.2)
+    if lesion_mask is not None:
+        h_new = h_new * lesion_mask
 
     h_avg_new = 0.95 * state.h_avg + 0.05 * h_new
     b_homeo_new = _smooth_saturate(
@@ -685,7 +697,9 @@ def step_v3_organism(
     h_rew_avg_new = (1.0 - 0.08 * ev_any) * state.h_rew_avg + 0.08 * ev_any * state.prev_h
     h_rew_var_new = (1.0 - 0.08 * ev_any) * state.h_rew_var + 0.08 * ev_any * (dh_prev * dh_prev)
     dh_cur = h_new - h_rew_avg_new
-    z_cur = 0.70 * torch.tanh(dh_cur / torch.sqrt(float(n) * h_rew_var_new + 1e-3))
+    var_pop = h_rew_var_new.mean(dim=-1, keepdim=True)
+    denom = torch.sqrt(float(n) * (0.25 * h_rew_var_new + 0.75 * var_pop) + 1e-2)
+    z_cur = 0.70 * torch.tanh(dh_cur / denom)
     read_feat_cur = z_cur + (0.30 / math.sqrt(float(n))) * h_new
 
     # 3. Complete 3D neuromodulator update (with TD V_next estimate from I->M and arousal ch2)
@@ -698,7 +712,7 @@ def step_v3_organism(
     m_drive = (
         m_pop
         + torch.cat([td_col, td_col, rew_col.abs()], dim=-1) * _v(org.mod_from_reward, bat)
-        + torch.cat([rpe, rpe, rpe_in.abs()], dim=-1) * _v(org.mod_from_rpe, bat)
+        + torch.cat([rpe, rpe, rpe_sal], dim=-1) * _v(org.mod_from_rpe, bat)
         + surprise_signal * _v(org.mod_from_surprise, bat)
         + _v(org.mod_bias, bat)
     )
@@ -707,7 +721,10 @@ def step_v3_organism(
     m_new = (1.0 - m_alpha) * state.m + m_alpha * torch.tanh(m_drive)
 
     # 4. Single unified (B, V, V) edge plasticity rule across all 6,332 graph slots
-    u_struct_new = 0.95 * state.U_struct + 0.05 * (w_rec_ii * state.h.unsqueeze(1)).abs()
+    act_ii = state.active_mask[:, i_sl, i_sl] > 0.5
+    u_active = (w_rec_ii * (state.h + h_phasic).unsqueeze(1)).abs() + 0.35 * state.W_delta[:, i_sl, i_sl].abs()
+    u_cand = (h_new.unsqueeze(2) * (h_phasic + state.prev_h).unsqueeze(1)).abs()
+    u_struct_new = 0.98 * state.U_struct + 0.02 * torch.where(act_ii, u_active, u_cand)
     active_mask_new = state.active_mask
     w_init_new = state.W_init
     turnover_delta = 0
@@ -744,7 +761,7 @@ def step_v3_organism(
         else:
             mod_dot = torch.einsum("bvk,bvuk->bvu", m_weighted, emg)
 
-        prev_v_chosen = (state.prev_logits * state.prev_action_onehot).sum(dim=-1, keepdim=True)
+        prev_v_chosen = (state.prev_logits * state.prev_action_onehot).to(torch.float64).sum(dim=-1, keepdim=True).to(x_t.dtype)
         peg = _v(org.post_ev_gate, bat).unsqueeze(-1)
         damp_term = peg * _v(org.act_val_damp, bat).unsqueeze(-1) * prev_v_chosen.unsqueeze(-1)
         mod_raw = mod_dot - damp_term
@@ -764,7 +781,7 @@ def step_v3_organism(
             rg_edge = _v(org.homo_edge_rule_gain, bat).reshape(-1, 1, 1).expand(b, 1, 1)
             eo_drive, eo_dec = _apply_v3_homo_edge_mlp(org, e_trace_new, outer, state.W_delta, pre_denom, m_new)
             drive_factor = drive_factor + ev_factor * rg_edge * eo_drive
-            ed_eff_base = 0.55 + 0.4495 * torch.sigmoid(ed_logit + rg_edge * eo_dec)
+            ed_eff_base = 0.55 + 0.449 * torch.sigmoid(ed_logit + rg_edge * eo_dec)
         else:
             ed_eff_base = ed_base
 
@@ -822,7 +839,7 @@ def step_v3_organism(
         h_pred_in = h_new.detach() if detach_pred_from_h else h_new
         x_hat_next = (
             torch.bmm(w_eff_new[:, s_sl, i_sl], h_pred_in.unsqueeze(-1)).squeeze(-1)
-            + torch.bmm(w_eff_new[:, s_sl, m_sl], action_onehot.unsqueeze(-1)).squeeze(-1)
+            + torch.bmm(w_eff_new[:, s_sl, m_sl].to(torch.float64), action_onehot.to(torch.float64).unsqueeze(-1)).squeeze(-1).to(x_t.dtype)
         )
     else:
         x_hat_next = torch.zeros_like(x_t)
@@ -985,7 +1002,7 @@ def run_v3_embryonic_rollout(
             adv = (ret_mat - baseline).detach()
             loss_pg = -(adv * torch.stack(chunk_log_pis, dim=0)).mean()
             loss_pred = torch.stack(chunk_pred_mses, dim=0).mean()
-            loss_ent = -0.015 * torch.stack(chunk_entropies, dim=0).mean()
+            loss_ent = -0.012 * torch.stack(chunk_entropies, dim=0).mean()
             chunk_loss = loss_pg + (0.02 * loss_pred if use_world_pred else 0.0) + loss_ent
             if on_chunk_loss is not None:
                 on_chunk_loss(chunk_loss)
@@ -1108,6 +1125,7 @@ def run_v3_adult_life(
             gumbel_noise=g_t,
             pred_err_override=err_override,
             deterministic=deterministic,
+            lesion_mask=keep_mask,
         )
         if keep_mask is not None:
             state.h = state.h * keep_mask
@@ -1283,5 +1301,6 @@ def build_v3_handcrafted_baseline(
         lat_inh_gain=torch.tensor([1.0], dtype=torch.float32, device=dev),
         lat_std_gain=torch.tensor([0.9], dtype=torch.float32, device=dev),
         hebb_thresh=torch.tensor([0.0], dtype=torch.float32, device=dev),
+        shunt_rheobase=torch.tensor([0.55], dtype=torch.float32, device=dev),
         struct_turnover_rate=torch.tensor([0.0], dtype=torch.float32, device=dev),
     )

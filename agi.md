@@ -34,7 +34,7 @@
 
 | 阶段与状态 | 实测站得住脚的结论 | 已经暴露的天花板与局限 | 证据与代码入口 |
 |---|---|---|---|
-| **1. 同参数基因发育异构体（当前推进主线）**<br>`genomic-agent-v3`（阶段 1：`C1+C2+C3` 已拆）& `v2` / `v1` | **`v3` 阶段 1 拆净三拐杖**：用 `12` 步无坐标 GRN、三相 $\gamma$ 内生分流与 `(81, 81)` 统一有向图（`6,332` 槽位）在 `280 == 280 == 280` 精确同参数下跑完 `exp1/exp2/exp3`（`n=20`）：稳定分化 `E/I` 与 $\tau$ 谱、`dual_perm <= 7.63e-6`、全阴性对照 $p_{\text{holm}}=1.3\times 10^{-5}$ 崩盘，`exp1` 中 `zero_delay` 领先 `v3_collapsed_homo` **`+10.61 pp`**（`p_exact=2.1e-5`）、新学更少步（`123.56 vs 135.51`），`drop_scaffold` 证实慢骨架关键因果（`p_holm=0.00066`）。<br>**`v2` 冻结对照基准（`2,420` 次）**：保留了 `v2` 异构胜 `homo_rich_rule`（`77.92% vs 27.08%`）与 `collapsed_homo`（`77.92% vs 55.00%`）的证明基线（详见 [v2](docs/evidence/genomic-agent-v2/README.md) · [v1](docs/evidence/genomic-agent-v1/README.md)） | **阶段 1 实测边界同样清晰（未通过阶段 1 硬验收）**：1）`v3_homo_rich_rule`（`0E/64I` + 170 维规则 MLP）在 `exp1`（`+0.0173 vs -0.0077`, `p_holm=6.3e-5`）、`exp2`（`+0.0238 vs -0.0199`, `p_holm=1.3e-5`）与 `N=32..128` 主回报上显著击败 `v3_grn_hetero`；2）线性边界编码压窄输出衰减谱 `im_decay_span` 至 `0.0060 / 0.0023`，且高感官预测分（`+0.8039`）挤占同图容量；3）`no_turnover`（`p_holm=0.277 / 0.217`）与 `drop_inhibitory`（`p_holm=0.308`）尚无统计收益；4）`C4`（每拍出手与 12 维开关盒）待阶段 1.5 修复后再拆 | [v3 阶段 1 报告](docs/evidence/genomic-agent-v3/README.md) · [v2 证据报告](docs/evidence/genomic-agent-v2/README.md) · [设计演进](docs/design.md) · [主线代码](experiments/genomic_agent/README.md) |
+| **1. 同参数基因发育异构体（当前推进主线）**<br>`genomic-agent-v3`（阶段 1.5 已过硬验收）& `v2` / `v1` | **`v3` 阶段 1.5 拆净 `C1+C2+C3` 全面过关**：保留 `12` 步无坐标 GRN、`280 == 280 == 280` 参数与 `(81, 81)` 单图（`6,332` 槽位），实装单胞体 `fast_rc` 严格 Dale 纯 GABA 分流、`rpe_sal` 觉醒与 `H_e=6` 非线性边解码，在 `exp1/exp2/exp3`（`n=20`, `dual_perm_max_diff = 0.0`）**全线碾压两项同参同质对照（三组 `competitor_beats_or_ties_focal = []`）**：`exp1` 拿下 `+0.1407 ± 0.0106`、回访 `64.79%`、掌握 `72.08` 步（胜 `v3_collapsed_homo` `-0.0185` 与 `v3_homo_rich_rule` `-0.0489`，均 **`p_holm=1.3e-5`**, $d_z=+6.50 / +6.88$）；纯黑窗 `exp2`（`im_decay_span=0.1578`）以 `+0.0769` / 盲窗 `70.98%` 同时反超两组对照（`p_holm=1.3e-5`）；`exp3` 在 `N=32..128` 全部 5 尺度稳居第一（`p_holm=4e-6`，`N=128` 回访升至 `72.71%`）并证实快塑（`-0.1140`）与慢骨架（`-0.0587`）因果分离。<br>**`v2` 冻结对照基准（`2,420` 次）**：保留了 `v2` 异构演化对比基线（详见 [v2](docs/evidence/genomic-agent-v2/README.md) · [v1](docs/evidence/genomic-agent-v1/README.md)） | **如实记录尚未显现独立增益的边界**：1）`no_turnover` 在 `N=64` 上仍与完整周转统计打平（`exp1 p_holm=0.837`、`exp2 p_holm=0.293`）；2）`drop_inhibitory`（静默 `16/29` 抑细胞、余 `13` 颗维持分布式冗余）主回报未显显著掉分（`p_holm=0.398`）；3）`exp1` 异构体 `pred_mse_drop`（`+0.0481`）低于同质臂、`exp2` `old_return_first3_acc` 与 `collapsed` 打平；4）`C4`（每拍出手与 12 维开关盒）待下一步阶段 2–3 拆解 | [v3 阶段 1.5 报告](docs/evidence/genomic-agent-v3/README.md) · [v2 证据报告](docs/evidence/genomic-agent-v2/README.md) · [设计演进](docs/design.md) · [主线代码](experiments/genomic_agent/README.md) |
 | **2. 外部公开基准与 PoU 选择性解锁（活跃基准）**<br>`continual-standard-v1` & `self-evolving-v6` | **做到了什么**：`v6` 用互补门控与负惊奇招募清除了 `v5` 的 `A=8` 掌握期负迁移死锁（达标所需接触大幅下降，且旧独有规则保持升至九成以上）；在外部三轨 `540` 次同台评测中，`local_pou_dendrite` 全部超越 `v5` 基线，并在高干扰延迟置换轨（`seq_pmnist_delay`）跑赢同架构全反传 BPTT 组 | **哪里没做成**：在 `A=8` 上相对冷启动与无关前史的恢复掌握速度只做到持平；二分类延迟轨与去掉树突/固定随机反馈统计打平；零延迟连续旋转轨（`seq_rotmnist`）虽将差距减半，仍显著落后于全反传正交天际线 | [v6 证据报告](docs/evidence/self-evolving-v6/README.md) · [外标 8 臂基线报告](docs/evidence/continual-standard-v1/README.md) · [标准规范 v1](docs/benchmark-standard-v1.md) · [外标包代码](experiments/continual_benchmark/README.md) |
 | **3. 早期手写演化 `v1–v5`、SNN/GRU 与两地点诊断**<br>10 月 22 日 – 11 月 30 日（已封存） | 依次证实：局部写入地址决定新旧规则干涉、无辅助损失演化 + 双端全等变 + 零溢出 NVRTC 核加速可执行、顶树突隔室保住长延时、前向权重镜像在静态 MLP 外标接近 OWM；同时查明手写规则每堵一个洞都带“此消彼长”天花板，促使项目转向基因发育 | 原代码、旧单轮报告与数据包已全部打包封存在 Git Tag `archive/pre-v3-2026-12-01` | [实验总索引](docs/experiments.md#研究脉络) · Git Tag `archive/pre-v3-2026-12-01` |
 
@@ -42,14 +42,14 @@
 
 ## 开放问题
 
-结合最新 `genomic-agent-v3`（阶段 1 `n=20`）、`v2`（`n=20`）与 `continual-standard-v1` 的实测结果，当前最需要正面回答的科学问题收束为三条（完整拐杖台账 `C1–C4` 与阶段 1.5 / 2 硬验收判据见 [docs/design.md](docs/design.md)）：
+结合最新 `genomic-agent-v3`（阶段 1.5 `n=20`）、`v2`（`n=20`）与 `continual-standard-v1` 的实测结果，当前最需要正面回答的科学问题收束为三条（完整拐杖台账 `C1–C4` 与阶段 2–3 验收判据见 [docs/design.md](docs/design.md)）：
 
 1. **为什么之前靠人工拼装规则走到头了？**  
    手写正则/睡眠/解锁补丁始终带着“此消彼长”的硬伤：调软正则保了零延迟塑料性就伤老任务保持，加上无回放睡眠又会冲刷早先记忆。与其继续手工拧旋钮，不如让压缩基因组自主分化出异构细胞群落与局域更新律。
 2. **没有全局反向传播时，局部时间信用与主动试探怎么闭合？**  
    局部对角资格迹在零延迟连续流形上的差距来自缺失局部时间耦合；同时面对带歧义的新机关，盲猜受重罚，智能体必须让感官回投预测、调质广播与局部边改写在同一稀疏循环图里闭环耦合。
-3. **拆净 `C1 + C2 + C3` 拐杖后，`v3` 异构发育暴露出哪道真门槛？**  
-   `v3` 阶段 1 已经成功去掉坐标表、外部 `outcome_clear_gate` 与分立矩阵并保留 0 延迟切换及慢骨架因果优势，但在相同 `280p` 单图里因线性边界编码压缩了输出衰减谱（`im_decay_span=0.006`）且感官预测占用图容量，主回报反而负于非线性规则对照 `v3_homo_rich_rule`（`p_holm=6.3e-5`）。下一步在**阶段 1.5** 重点恢复跨尺度输出读出分化并激活抑细胞/结构周转的真实收益，通过硬验收后再推进 `C4`（自主推演与二维物理微世界）。
+3. **阶段 1.5 全线拆净 `C1 + C2 + C3` 过关后，下一步瓶颈在哪里？**  
+   `v3` 阶段 1.5 已经证明：在全统一稀疏图、无坐标 GRN 与无外部清零门控下，基因发育异构体在混合回访、纯黑窗和 `N=32..128` 零重训迁移上高置信度全面击败等参数同质规则。当前最后未拆的拐杖是 **`C4`**——强迫每拍出手且世界容量有限（`N=64` 下结构周转尚未显出必需性）。下一步进入**阶段 2–3**：引入高惊奇自主等待推演与高维局部视野二维物理因果世界，真正检验内部思考时机分化、抑群紧缺分工与成年结构重连。
 
 ## 阅读与运行
 

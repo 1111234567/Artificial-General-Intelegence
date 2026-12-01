@@ -107,7 +107,7 @@ def test_v3_coordinate_free_grn_differentiation_and_zeroshot_scaling() -> None:
     assert anat_h["tau_span"] > 0.20
     assert anat_h["excitatory_count"] > 0 and anat_h["inhibitory_count"] > 0
     assert abs(anat_h["cross_birth_tau_corr"]) < 0.50
-    assert anat_h["im_decay_span"] > 0.05
+    assert anat_h["im_decay_span"] > 0.15
 
     assert anat_c["tau_span"] == 0.0
     assert anat_c["tau_std"] == 0.0
@@ -180,6 +180,29 @@ def test_v3_endogenous_shunting_reset_without_outcome_clear_gate() -> None:
             assert shunt_reset > shunt_silent
             assert shunt_reset > 0.5
             assert reset_h < 0.30 and reset_h < silent_h * 0.65
+
+        # Verify single-soma fast-RC prevents a slow 0E/NI collapsed brain from firing phasic reset
+        gc_slow = CollapsedGRNHomoGenome(V3GenomicConfig(num_neurons=32), init_seed=0)
+        gc_slow.node_b.data[0] = 2.5   # slow working-memory tau >= 0.85
+        gc_slow.node_b.data[1] = -3.0  # all-inhibitory 0E/32I
+        gc_slow.node_b.data[15] = 3.0  # max ch2 arousal drive
+        oc_slow = develop_v3_organism(gc_slow, birth_seed=13, num_neurons=32, device="cpu", straight_through=False)
+        st_cs = init_v3_state(oc_slow, 1)
+        st_cs.h[0] = 0.85
+        st_cs.t_step = 5
+        _, _, _, _, st_cs_out, aux_cs = step_v3_organism(
+            oc_slow,
+            st_cs,
+            torch.zeros((1, p), dtype=torch.float32),
+            torch.tensor([1.5], dtype=torch.float32),
+            plastic=False,
+            use_world_pred=True,
+            enable_turnover=False,
+            pred_err_override=torch.zeros((1, p), dtype=torch.float32),
+            deterministic=True,
+        )
+        assert float(aux_cs["shunt_mean"].mean().item()) < 0.15
+        assert st_cs_out.h[0].abs().mean().item() > 0.55
 
 
 def test_v3_adult_no_grad_isolation_zero_aliasing_and_invariant_edge_count(monkeypatch: pytest.MonkeyPatch) -> None:
