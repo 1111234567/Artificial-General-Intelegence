@@ -1,11 +1,11 @@
-"""检查现行文档的 UTF-8 编码、本地链接和必要入口。
+"""检查全仓现行文档的 UTF-8 编码、本地链接和必要入口。
 
 用法：python scripts/check_docs.py [--verbose] [文件 ...]
-相对参数以仓库根目录为基准；默认检查分主题报告和现行索引，归档原件可单独指定。
-只检查文档结构，不把历史数字、原句或研究假设设为通过条件。
+相对参数以仓库根目录为基准；默认自动扫描全仓除运行环境/缓存外的全部 Markdown 文件。
 """
 
 import argparse
+import os
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
@@ -13,16 +13,29 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
-    "README.md", "agi.md", "CHANGELOG.md", "src/README.md", "src/neurons/README.md",
-    "docs/README.md", "docs/design.md", "docs/experiments.md", "docs/reference.md",
-    "docs/reports/README.md", "docs/evidence/README.md",
-    "docs/review-2026-10-26.md", "docs/archived/README.md", "scripts/run.py", "scripts/align_layers.py",
-    "scripts/README.md", "scripts/historical/README.md", "test/run.py", "test/README.md",
-    "data/README.md", "data/pulse-game/README.md", "experiments/pulse_game/INDEX.md",
-    "experiments/README.md", "experiments/legacy/README.md",
-    "experiments/prototypes/README.md", "experiments/diagnostics/README.md",
-    "experiments/baselines/README.md", "experiments/retired/README.md",
+    "README.md",
+    "agi.md",
+    "CHANGELOG.md",
+    "docs/README.md",
+    "docs/design.md",
+    "docs/experiments.md",
+    "docs/benchmark-standard-v1.md",
+    "docs/graph-parameter-terms.md",
+    "docs/reference.md",
+    "docs/evidence/README.md",
+    "docs/evidence/genomic-agent-v2/README.md",
+    "docs/evidence/genomic-agent-v1/README.md",
+    "docs/evidence/continual-standard-v1/README.md",
+    "docs/evidence/self-evolving-v6/README.md",
+    "experiments/README.md",
+    "experiments/genomic_agent/README.md",
+    "experiments/continual_benchmark/README.md",
+    "scripts/README.md",
+    "scripts/dual_gpu.py",
+    "scripts/check_docs.py",
+    "data/README.md",
 )
+SKIP_DIRS = {".git", ".venv", ".tools", ".pytest_cache", "__pycache__"}
 
 
 def without_code(text, inline=True):
@@ -94,23 +107,12 @@ def anchors(text):
 
 
 def default_targets():
-    paths = list(ROOT.glob("*.md")) + list((ROOT / "docs").glob("*.md"))
-    paths += list((ROOT / "docs/reports").rglob("*.md"))
-    paths += [ROOT / "src/README.md", ROOT / "src/neurons/README.md", ROOT / "test/README.md",
-              ROOT / "docs/archived/README.md", ROOT / "docs/evidence/README.md",
-              ROOT / "data/README.md", ROOT / "data/pulse-game/README.md",
-              ROOT / "experiments/pulse_game/INDEX.md"]
-    paths += list((ROOT / "experiments").rglob("*README.md"))
-    paths += list((ROOT / "experiments").rglob("*-plan.md"))
-    paths += list((ROOT / "scripts").rglob("README.md"))
-    for pat in (
-        "genomic-agent-*/README.md",
-        "continual-standard-*/README.md",
-        "self-evolving-*/README.md",
-        "unified-plastic-*/README.md",
-        "standard-cl-audit/README.md",
-    ):
-        paths += list((ROOT / "docs/evidence").glob(pat))
+    paths = []
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+        for fn in sorted(filenames):
+            if fn.lower().endswith(".md"):
+                paths.append(Path(dirpath) / fn)
     return sorted(set(paths))
 
 

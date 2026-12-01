@@ -19,7 +19,7 @@
 <a id="机制设计与无反传边界"></a>
 ## 1. 机制设计与无反传边界
 
-1. **Part I：PoU 顶树突双支路门控 + 负惊奇隔离招募（[self_evolving_v6_selective_unlock.py](../../../experiments/pulse_game/self_evolving_v6_selective_unlock.py)）**：
+1. **Part I：PoU 顶树突双支路门控 + 负惊奇隔离招募（`experiments/pulse_game/self_evolving_v6_selective_unlock.py`）**：
    - **拓扑与 PoU 互补读出**：沿用 `TransferA8World`（`P=24, A=8`，4D 共有非线性流形 `u_shared` + 10D 高方差干扰子空间 + 4D 无关前史子空间；无 `era_id` 输入，无端口硬切片）。在 `4×16=64` 模块化泄漏胞体（`W_loc, W_cross, U_h, b_h, τ_h`）之上增加 `64` 维顶树突门控路径 `g_ctx = σ(2.5 · (U_d x + b_d))`，构造 Partition-of-Unity 互补读出特征 `z_dec = [h_dec ⊙ (1 - g_ctx); h_dec ⊙ g_ctx] ∈ ℝ^{128}`（默认 `b_d = -1.15` 使先验期主要占用前 64 维共享支路，遇冲突高惊奇时定向激活后 64 维保留支路），总计 `6,792` 项可训练与本地镜像参数（`W_loc, W_cross, U_h, b_h, U_d, b_d, W_out, b_a, B_eff`）。
    - **无 `era_id` 负惊奇招募与定向解锁**：仅利用慢读出 `slow_p` 对当前选中动作的预期收益与外部真实奖赏 `r_ext` 的单边负向落差 `neg_surp = max(0, r_slow_exp - r_ext)` 在线追踪 `surprise_ema`。当 `has_consolidated_prior` 为真且 `use_surprise=True` 时：
      1）按 `surp_level = min(1, surprise_ema / 0.24)` 提升探索率 `eps_explore = 0.05 + 0.22 · surp_level`、降低 `gain_eff` 并抑制快矩阵目标 `r_fast = r_ext - 0.90 · neg_surp`，防止快路径掩盖慢系统冲突；
@@ -36,7 +36,7 @@
 <a id="第一部分transfera8world-选择性分支解锁n20320-次运行"></a>
 ## 2. 第一部分：`TransferA8World` 选择性分支解锁（`n=20`，`320` 次运行）
 
-- **代码与测试**：[self_evolving_v6_selective_unlock.py](../../../experiments/pulse_game/self_evolving_v6_selective_unlock.py) · [test_self_evolving_v6_selective_unlock.py](../../../experiments/pulse_game/tests/test_self_evolving_v6_selective_unlock.py)（5 项单测） · [v5 基线实现](../../../experiments/pulse_game/self_evolving_v5_transfer_scale.py)
+- **代码与测试**：`experiments/pulse_game/self_evolving_v6_selective_unlock.py` · `experiments/pulse_game/tests/test_self_evolving_v6_selective_unlock.py`（5 项单测） · v5 基线实现（`experiments/pulse_game/self_evolving_v5_transfer_scale.py`）
 - **数据文件**：[a8_selective_unlock_20seed.json](a8_selective_unlock_20seed.json)（`SHA-256: 25ad127eff258314cd2d3c28b93ab621c3f1c4b731c0b443a9d9fa0636bd6b7c`，`2 variants × 8 arms × 20 eval_seeds [4601..4620] = 320` 次运行，`0` 非有限值）
 - **`audit_flags` 原样披露**：
   - **`standard`**：`ablation_beats_primary = []` · `plasticity_stability_tradeoff = False` · `positive_transfer_vs_cold_holm = False` · `positive_transfer_vs_unrelated_holm = False` · `beats_v5_mirror_related_holm = True`
@@ -107,7 +107,7 @@
 
 ### 2.3 第一部分实测结论与边界
 
-1. **彻底破除 V5 `A=8` 掌握期负迁移死锁并大幅拉高双时代并存上限**：在 [self-evolving-v5](../self-evolving-v5/README.md#支柱-v5-2ap24-a8-等经验正向迁移与独有规则保持) 中，`v5_a8_mirror_related` 受旧正交锁定拖累，在 `n=20` 上 `era1_ep_to_70` 拖慢至 `978.0 / 1173.0` 且终局停滞在 `0.7160 / 0.7000`。V6 `pou_related` 将 `era1_ep_to_70` 压低 **`-581.0 / -774.0`** 访至 **`397.0 / 399.0`**（$d_z = +1.6692 / +2.2312$，`p_holm_primary = 0.000046 / 0.000013`），终局 `era1_final_acc` 跃升至 **`0.9854 / 0.9508`**（纯慢 `zF_era1_acc` **`0.9766 / 0.9420`**），同时将旧 Era 0 独有规则保持 `ret_era0_unique_acc` 由 `0.5643 / 0.6229` 提高 **`+36.78 / +32.07 pp`** 至 **`0.9320 / 0.9436`**（纯慢 `zF_era0_unique_acc` 达 **`0.8381 / 0.8521`**，`beats_v5_mirror_related_holm = True`）。
+1. **彻底破除 V5 `A=8` 掌握期负迁移死锁并大幅拉高双时代并存上限**：在 self-evolving-v5（`docs/evidence/self-evolving-v5/README.md`） 中，`v5_a8_mirror_related` 受旧正交锁定拖累，在 `n=20` 上 `era1_ep_to_70` 拖慢至 `978.0 / 1173.0` 且终局停滞在 `0.7160 / 0.7000`。V6 `pou_related` 将 `era1_ep_to_70` 压低 **`-581.0 / -774.0`** 访至 **`397.0 / 399.0`**（$d_z = +1.6692 / +2.2312$，`p_holm_primary = 0.000046 / 0.000013`），终局 `era1_final_acc` 跃升至 **`0.9854 / 0.9508`**（纯慢 `zF_era1_acc` **`0.9766 / 0.9420`**），同时将旧 Era 0 独有规则保持 `ret_era0_unique_acc` 由 `0.5643 / 0.6229` 提高 **`+36.78 / +32.07 pp`** 至 **`0.9320 / 0.9436`**（纯慢 `zF_era0_unique_acc` 达 **`0.8381 / 0.8521`**，`beats_v5_mirror_related_holm = True`）。
 2. **PoU 惊奇解锁与正交子空间的各自因果分工**：撤除负惊奇触发器（`pou_no_surprise`）虽在 `ret_era0_unique_acc`（`0.9563 / 0.9635`）与 `era1_early_acc`（`0.4988 / 0.4835`）保持高位，但 `era1_ep_to_70` 退化至 `600.0 / 738.0`（`p_holm_primary = 0.045227 / 0.000183`）且终局跌至 `0.7641 / 0.7633`（`p_exact = 2e-6`），证明惊奇度驱动的局部招募与二阶矩衰减是打破旧先验锁定的必要条件；撤除正交投影（`pou_no_orth`）同样在 `era1_ep_to_70` 慢至 `695.0 / 745.0`（`p_holm_primary = 0.003033 / 0.000114`）且旧独有规则大幅遗忘至 `0.2149 / 0.1990`（`zF_u = 0.2023 / 0.1762`），证实正交隔离仍是保住旧规则的前提（`ablation_beats_primary = []`、`plasticity_stability_tradeoff = False`）。
 3. **对冷启动与无关前史的严格口径**：按 [agi.md](../../../agi.md#目标假说与实现选择) 掌握速度判据，在 `n=20` 留出种子上，`pou_related`（`397.0 / 399.0`）相对冷启动 `pou_cold`（`399.0 / 466.0`, `p_exact = 0.977013 / 0.113602`, `p_holm_primary = 1.000000 / 0.340805`）与等经历无关前史 `pou_unrelated`（`374.0 / 391.0`, `p_exact = 0.592796 / 0.832359`, `p_holm_primary = 1.000000 / 1.000000`）**表现为恢复掌握速度统计持平**（`positive_transfer_vs_cold_holm = False`、`positive_transfer_vs_unrelated_holm = False`），且在 `holdout` 终局 `era1_final_acc` 上 `pou_unrelated`（`0.9961`）与 `pou_cold`（`0.9828`）仍略高于 `pou_related`（`0.9508`, `p_exact = 0.000050 / 0.018005`）。`pou_related` 相对无相关前史两组的真正显著优势，体现为**前 12 块热启动准确率（`47.77% / 45.85%` vs `pou_cold 31.08% / 29.58%` 与 `pou_unrelated 33.33% / 30.90%`, `p_exact = 2e-6..8e-6`）与 `93.20% / 94.36%` 旧独有规则保持的稳定并存**。
 4. **构造校验与阴性对照**：`pou_dual_perm` 与 `pou_related` 在 `holdout` 全部指标差值为 `0.0`（`standard` 上仅读出评估随机抽样微小尾差 `p_exact >= 0.375`），并由单元测试独立验证 `< 1e-5` 双置换等变性；随机洗牌奖赏阴性对照 `pou_shuffled_reward` 未达 70%（`1600.0 / 1600.0`）、终局近随机（`0.1465 / 0.1371`）且协方差严格归零（`post_life_cov_h = 0.0000`）。
@@ -233,13 +233,10 @@
 - **Part II 正式数据**：[continual_standard_v1_9arms_20seed.json](continual_standard_v1_9arms_20seed.json)（与 `data/self-evolving-v6/continual_standard_v1_9arms_20seed.json` SHA-256 `72f7e511be4978daaed216c785429d32aaba332955b61c2ddc394fe528838e0d` 一致，540 次运行）
 
 ```powershell
-# 1. 离线单测（Part I 选择性解锁 5 项 + continual_benchmark 6 项）
-.\.venv\Scripts\python.exe -B -m pytest -q experiments/pulse_game/tests/test_self_evolving_v6_selective_unlock.py experiments/continual_benchmark/tests/test_continual_benchmark.py
+# 1. 现行仓库离线单测（continual_benchmark 6 项；Part I 源码与单测已封存于 Tag archive/pre-v3-2026-12-01）
+.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q experiments/continual_benchmark/tests/test_continual_benchmark.py
 
-# 2. Part I：TransferA8World n=20 留出评测（320 次）
-.\.venv\Scripts\python.exe -B -m experiments.pulse_game.self_evolving_v6_selective_unlock --variants standard,holdout --workers 8 --device cpu --output data/self-evolving-v6/a8_selective_unlock_20seed.json
-
-# 3. Part II：单独标定与评测 local_pou_dendrite（60 次评测 + m=5 开发标定）或完整 9 臂套组
+# 2. Part II：单独标定与评测 local_pou_dendrite（60 次评测 + m=5 开发标定）或完整 9 臂套组
 .\.venv\Scripts\python.exe -B -m experiments.continual_benchmark.runner --tracks seq_fashion_delay,seq_pmnist_delay,seq_rotmnist --arms local_pou_dendrite --calibrate-dev --device cuda --output data/self-evolving-v6/local_pou_dendrite_raw_20seed.json
 .\.venv\Scripts\python.exe -B -m experiments.continual_benchmark.runner --tracks seq_fashion_delay,seq_pmnist_delay,seq_rotmnist --device cuda --output data/self-evolving-v6/continual_standard_v1_9arms_eval20.json
 ```

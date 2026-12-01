@@ -19,7 +19,7 @@ DEFAULT_HOST = os.environ.get("AGI_REMOTE_HOST", "Jerry@192.168.0.120")
 DEFAULT_KEY = os.environ.get("AGI_REMOTE_KEY", str(Path.home() / ".ssh" / "agi_lan_20261114"))
 DEFAULT_KNOWN_HOSTS = os.environ.get(
     "AGI_REMOTE_KNOWN_HOSTS",
-    str(ROOT / "data" / "seed-evolution" / "transfer" / "desk-t3c3gmf-known-hosts"),
+    str(ROOT / "data" / "ssh" / "desk-t3c3gmf-known-hosts"),
 )
 DEFAULT_REMOTE_ROOT = os.environ.get("AGI_REMOTE_ROOT", r"C:\agi")
 DEFAULT_REMOTE_PYTHON = os.environ.get("AGI_REMOTE_PYTHON", r"C:\agi\.venv\Scripts\python.exe")
@@ -78,19 +78,18 @@ def collect_sync_whitelist(
 ) -> dict[str, Path]:
     """Collect active compute source/test files (never historical docs or data/)."""
     files: dict[str, Path] = {}
-    candidates: list[Path] = [root / "scripts" / "dual_gpu.py"]
-    sched_dir = root / "scripts" / "scheduler"
-    if sched_dir.is_dir():
-        candidates.extend(sorted(sched_dir.glob("*.py")))
-    pg_dir = root / "experiments" / "pulse_game"
-    if pg_dir.is_dir():
-        candidates.extend(sorted(pg_dir.glob("*.py")))
-        kernels_dir = pg_dir / "cuda_kernels"
-        if kernels_dir.is_dir():
-            candidates.extend(sorted(kernels_dir.glob("*.py")))
-        tests_dir = pg_dir / "tests"
-        if tests_dir.is_dir():
-            candidates.extend(sorted(tests_dir.glob("*.py")))
+    candidates: list[Path] = [
+        root / "scripts" / "dual_gpu.py",
+        root / "scripts" / "check_docs.py",
+    ]
+    for sub in ("scheduler", "tests"):
+        sub_dir = root / "scripts" / sub
+        if sub_dir.is_dir():
+            candidates.extend(sorted(sub_dir.glob("*.py")))
+    for pkg in ("genomic_agent", "continual_benchmark"):
+        pkg_dir = root / "experiments" / pkg
+        if pkg_dir.is_dir():
+            candidates.extend(sorted(pkg_dir.rglob("*.py")))
     for ev_name in include_evidence:
         ev_clean = ev_name.strip().strip("/\\")
         if not ev_clean:

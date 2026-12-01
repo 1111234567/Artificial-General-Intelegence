@@ -1,12 +1,18 @@
 # Changelog
 
-> 本文件保留当时的判断与旧路径。历史条目中的结论、阶段状态和“必须”约束，以[当前主文档](agi.md)、[现行实验文档](docs/experiments.md)及[2026-10-26 评审](docs/review-2026-10-26.md)为准。
+> 本文件保留当时的判断与旧路径。历史条目中的结论、阶段状态和“必须”约束，以[核心设计主文档](docs/design.md)、[当前主文档](agi.md)及[现行实验文档](docs/experiments.md)为准（2026-12-01 之前的十月–十一月旧版档案均封存于 Git Tag `archive/pre-v3-2026-12-01`）。
 
 > 倒序，只追加。历史变更记录在这里；设计推演过程不进本文件。
 
+## 2026-12-01 — 全仓六大目录深度精简与归档 Tag 封存
+
+- **永久封存历史后大瘦身（Tag `archive/pre-v3-2026-12-01` -> `main` 收口至 102 文件）**：先在 `788a288` 创建并推送远端附注标签 `archive/pre-v3-2026-12-01` 完整保留 10 月–11 月全套实验与数据，随后从 `main` 分支安全删除全部淘汰目录（总计清理 `6,629` 个文件、`4,046.54 MB`），覆盖旧 `src/`、`test/`、Legacy `scripts/`、`experiments/pulse_game/` 及 37 个旧实验子目录、`docs/reports/`、`docs/archived/`、55+ 旧单轮报告、~68 个历史证据包与 ~934 MB 旧 `data/`。
+- **跨包彻底解耦与零漂移验证（[continual_benchmark](experiments/continual_benchmark/README.md) · [scripts/dual_gpu.py](scripts/dual_gpu.py)）**：将 [models.py](experiments/continual_benchmark/models.py) 与 [tasks.py](experiments/continual_benchmark/tasks.py) 对旧 `pulse_game` 模块的 2 处跨包依赖无损内联（确定性张量 SHA-256 校验 100% 零漂移，`test_continual_benchmark.py` 6 项全通）；重构精简 [scripts/scheduler/](scripts/scheduler/__init__.py) 与 [check_docs.py](scripts/check_docs.py)（全仓 `.md` 自动遍历零死链），迁移 `data/ssh/desk-t3c3gmf-known-hosts`（SHA-256 一致），并新增 [test_scheduler.py](scripts/tests/test_scheduler.py) 6 项单测；保留 `data/genomic-agent-v2/checkpoints/`（21 `.pt`）与 `data/standard-cl/`（11 IDX 缓存文件）。
+- **核心活文档与全局导航同步（[docs/design.md](docs/design.md)）**：补充精简后全仓目录职责表与“改代码必须同步更新 `docs/design.md`”硬规矩，全面更新 [README.md](README.md)、[agi.md](agi.md)、[docs/README.md](docs/README.md)、[docs/experiments.md](docs/experiments.md)、[docs/evidence/README.md](docs/evidence/README.md)、[experiments/README.md](experiments/README.md)、[scripts/README.md](scripts/README.md) 与 [data/README.md](data/README.md)。
+
 ## 2026-12-01 — 严格同参数量基因发育研究 `genomic-agent-v2`（7 组 `n=20` 盲测 `2,420` 次）
 
-- **项目核心主文档重整（[docs/design.md](docs/design.md) · [docs/archived/design-2026-11-30.md](docs/archived/design-2026-11-30.md)）**：将 10 月–11 月历史机制假设复核表完整归档至 `docs/archived/design-2026-11-30.md`，并把 [docs/design.md](docs/design.md) 重写为项目唯一现行核心主文档（汇总“六条死规矩”、`genomic-agent-v2` 出生到逐拍演化完整原理、代码现存四根人工拐杖 `C1–C4` 台账及 `genomic-agent-v3` 三步验收路线），同步置顶于 [README.md](README.md)、[agi.md](agi.md) 与 [docs/README.md](docs/README.md)。
+- **项目核心主文档重整（[docs/design.md](docs/design.md) · `docs/archived/design-2026-11-30.md`）**：将 10 月–11 月历史机制假设复核表完整归档至 `docs/archived/design-2026-11-30.md`，并把 [docs/design.md](docs/design.md) 重写为项目唯一现行核心主文档（汇总“六条死规矩”、`genomic-agent-v2` 出生到逐拍演化完整原理、代码现存四根人工拐杖 `C1–C4` 台账及 `genomic-agent-v3` 三步验收路线），同步置顶于 [README.md](README.md)、[agi.md](agi.md) 与 [docs/README.md](docs/README.md)。
 - **代码与等参数基座落地（[experiments/genomic_agent/](experiments/genomic_agent/README.md)）**：新增 [iso_genome.py](experiments/genomic_agent/iso_genome.py)、[v2_organism.py](experiments/genomic_agent/v2_organism.py)、[multi_scale_world.py](experiments/genomic_agent/multi_scale_world.py)、[v2_evolve.py](experiments/genomic_agent/v2_evolve.py)、[v2_evaluate.py](experiments/genomic_agent/v2_evaluate.py)、[v2_ablate_and_scale.py](experiments/genomic_agent/v2_ablate_and_scale.py) 与单测 [test_genomic_agent_v2.py](experiments/genomic_agent/tests/test_genomic_agent_v2.py)（纳入 `DEFAULT_PYTEST_TARGETS`，全仓测试目标增至 21 个），保持 `v1` 原文件与证据只读不变。所有可训臂在 `small / base / large` 均精确对齐 `140 / 280 / 560` 整数基因参数（全部非零梯度）并统一编译为 `64` 节点稀疏循环神经图（`6,332` 单迹新生突触，非前馈 MLP），消除 `v1` `674` vs `69` 规模偏差、隐藏快慢双迹及固定误差矩阵直连扰动。
 - **7 组隔离留出盲测（`5201..5220`，全无反传，0 非有限值）归档至 [docs/evidence/genomic-agent-v2/README.md](docs/evidence/genomic-agent-v2/README.md)**：
   - **`exp1a` & `exp1b`（`280p` 基准）**：`morphogen_hetero` 在 0 延迟与变长黑窗上均显著超越把同等基因参数花在复杂局部突触改写公式上的同质循环图对照 `homo_rich_rule`（`exp1a` `29.20 vs 38.23` 步、`p_holm=0.00729`；`exp1b` 延迟准确率 `70.85% vs 59.94%`、`p=0.00003`），`zero_h_on_delay` 跌至 `26.93%`（`p<1e-6`）；但因外部 `outcome_clear_gate` 清零捷径，去分化对照 `collapsed_homo` 靠全脑慢整合（`τ=0.912`）在 `exp1b` 步数显著反超（`88.75 vs 114.08`, `p_holm=0.00747`），同时 `no_world_pred` 获最高多时代回访（`55.00%`）。
@@ -16,47 +22,47 @@
 
 ## 2026-11-30 — 全仓文档整理与基因发育异构体原型 `genomic-agent-v1`（`n=20` 五臂盲测 `140` 次）
 
-- **全仓大白话主线重组与结构同步**：用通俗中文重写 [README.md](README.md)、[agi.md](agi.md) 与 [docs/design.md](docs/design.md)，明确区分当前主线 `genomic-agent-v1` 与已封存规则补丁实验；同步 [data/README.md](data/README.md)、[docs/evidence/README.md](docs/evidence/README.md)、[scripts/README.md](scripts/README.md) 与 [experiments/pulse_game/INDEX.md](experiments/pulse_game/INDEX.md) 以反映双 GPU 调度器默认本地模式、5 个 V4/V5 CUDA 模块合流至 `cuda_kernels/` 以及过期中间目录清理。
+- **全仓大白话主线重组与结构同步**：用通俗中文重写 [README.md](README.md)、[agi.md](agi.md) 与 [docs/design.md](docs/design.md)，明确区分当前主线 `genomic-agent-v1` 与已封存规则补丁实验；同步 [data/README.md](data/README.md)、[docs/evidence/README.md](docs/evidence/README.md)、[scripts/README.md](scripts/README.md) 与 `experiments/pulse_game/INDEX.md` 以反映双 GPU 调度器默认本地模式、5 个 V4/V5 CUDA 模块合流至 `cuda_kernels/` 以及过期中间目录清理。
 - **基因发育原型 `genomic-agent-v1` 首轮盲测落地**：在连续 4 段 `CompositionalCausalWorld` 上完成 `n=20` 五臂 + 双对称/阴性对照（`140` 次，全 `torch.no_grad()`，0 非有限值），详见 [docs/evidence/genomic-agent-v1/README.md](docs/evidence/genomic-agent-v1/README.md)。
   - `genomic_hetero_full`（`K=6`，`674` 基因参数，分化出全部 `6` 类细胞、`tau_span=0.7374`）主指标 `novel_steps_to_mastery = 57.25 ± 7.9368` 步，大幅优于冻结可塑性（`100.0` 步，`p_holm=1.5e-05`）与固定三因子手工基线（`96.925` 步，`p_holm=1.5e-05`），通过 `dual_perm` 精确等变（`0.0`）并在 `shuffled_feedback`（`98.0` 步）下崩盘。
   - **公开记录两项未赢消融**：同等开发预算下 `69` 维同质 `K=1` 显著反超全配（`44.8` 步，`p_holm=0.008404`），砍掉感官预测注入（`51.075` 步，`p_holm=0.228357`）在探查与总收益上更高。
 
 ## 2026-11-30 — 自主演化 `self-evolving-v6`：PoU 顶树突选择性解锁（`A=8` `320` 次）与外部三轨 9 臂扩展（`540` 次）
 
-- **Part I：PoU 顶树突选择性解锁消除 V5 掌握期负迁移死锁（[self_evolving_v6_selective_unlock.py](experiments/pulse_game/self_evolving_v6_selective_unlock.py)）**：在无 `era_id` 与全 `torch.no_grad()`（Akrout et al. 2019 权重镜像）下，以 Partition-of-Unity 互补门控与外奖赏负惊奇局部招募 + 二阶矩定向衰减在 `TransferA8World` 完成 `n=20`（`4601..4620`）`320` 次留出评测（[a8_selective_unlock_20seed.json](docs/evidence/self-evolving-v6/a8_selective_unlock_20seed.json)）。`pou_related` 将 `era1_ep_to_70` 由 `978.0 / 1173.0` 压低至 `397.0 / 399.0`（`p_holm=4.6e-5 / 1.3e-5`）、`ret_era0_unique_acc` 由 `56.43% / 62.29%` 升至 `93.20% / 94.36%`（纯慢 `zF_u` `83.81% / 85.21%`），去惊奇与去正交消融均显著劣化；同时如实披露其 `era1_ep_to_70` 相对冷启动（`399.0 / 466.0`）与无关前史（`374.0 / 391.0`）持平（`positive_transfer_vs_cold_holm=False`），优势体现为前 12 块热启动（`47.77% / 45.85%` vs `31.08% / 29.58%`）与高保持并存。新增 5 项单测 [test_self_evolving_v6_selective_unlock.py](experiments/pulse_game/tests/test_self_evolving_v6_selective_unlock.py) 并纳入 `DEFAULT_PYTEST_TARGETS`（增至 19 个测试文件）。
+- **Part I：PoU 顶树突选择性解锁消除 V5 掌握期负迁移死锁（`experiments/pulse_game/self_evolving_v6_selective_unlock.py`）**：在无 `era_id` 与全 `torch.no_grad()`（Akrout et al. 2019 权重镜像）下，以 Partition-of-Unity 互补门控与外奖赏负惊奇局部招募 + 二阶矩定向衰减在 `TransferA8World` 完成 `n=20`（`4601..4620`）`320` 次留出评测（[a8_selective_unlock_20seed.json](docs/evidence/self-evolving-v6/a8_selective_unlock_20seed.json)）。`pou_related` 将 `era1_ep_to_70` 由 `978.0 / 1173.0` 压低至 `397.0 / 399.0`（`p_holm=4.6e-5 / 1.3e-5`）、`ret_era0_unique_acc` 由 `56.43% / 62.29%` 升至 `93.20% / 94.36%`（纯慢 `zF_u` `83.81% / 85.21%`），去惊奇与去正交消融均显著劣化；同时如实披露其 `era1_ep_to_70` 相对冷启动（`399.0 / 466.0`）与无关前史（`374.0 / 391.0`）持平（`positive_transfer_vs_cold_holm=False`），优势体现为前 12 块热启动（`47.77% / 45.85%` vs `31.08% / 29.58%`）与高保持并存。新增 5 项单测 `experiments/pulse_game/tests/test_self_evolving_v6_selective_unlock.py` 并纳入 `DEFAULT_PYTEST_TARGETS`（增至 19 个测试文件）。
 - **Part II：`continual-standard-v1` 9 臂同台扩展 `local_pou_dendrite`（[models.py](experiments/continual_benchmark/models.py) · [runner.py](experiments/continual_benchmark/runner.py)）**：新增零额外参数联结读出 `pou_conj_rollout_train`、零空间混合反馈与层级正交投影 `build_hier_orth_projectors`（FP64 `_cap_eigs_f64`），经 `DEV_SEEDS_V1`（`1901..1905`）标定并回填锁定 `LOCKED_HPARAMS_V1`（`β_orth = 75.0 / 6.0 / 24.0`），与只读锁定 8 臂基线（`480` 次）合并为 `540` 次同台存档 [continual_standard_v1_9arms_20seed.json](docs/evidence/self-evolving-v6/continual_standard_v1_9arms_20seed.json)。`local_pou_dendrite` 在全部 3 轨显著优于 `local_wm_dendrite`（`0.8942 / 0.4510 / 0.5774` vs `0.8607 / 0.4266 / 0.5552`）且三轨 `ablation_beats_primary=[]`，`seq_pmnist_delay` 居全场第一并超越 `bptt_owm / bptt_agi_orth`，`seq_fashion_delay` 胜全 BPTT 并与 `soma_only / dfa` 持平，`seq_rotmnist` 缩半差距至 `-2.15 pp` 仍落后于 `bptt_agi_orth`（`0.5989`, `p_holm=0.0061`）。
 - **全库报告与索引同步**：发布 [v6 证据报告](docs/evidence/self-evolving-v6/README.md) 并同步更新 `experiments/pulse_game/{INDEX,tests/README}.md`、`experiments/continual_benchmark/README.md`、`docs/evidence/README.md`、`data/README.md`、`docs/README.md`、`docs/experiments.md`、`README.md` 与 `agi.md`。
 
 ## 2026-11-30 — 跨版本外部持续学习基准 `continual-standard-v1` 上线、480 次 `n=20` 评测与 CUDA 大文件模块化拆分
 
 - **跨版本外部持续学习套件与统计规范（`continual-standard-v1`）**：新建 [experiments/continual_benchmark/](experiments/continual_benchmark/README.md) 独立代码包（`tasks.py / models.py / stats.py / runner.py`）并发布 [docs/benchmark-standard-v1.md](docs/benchmark-standard-v1.md) 与 [证据报告](docs/evidence/continual-standard-v1/README.md)。在三条外部公开 Domain-IL 序列轨道（`seq_fashion_delay / seq_pmnist_delay / seq_rotmnist`）× 同架构 `8` 臂（`26,498 / 27,530` 参数）上先经 `m=5` 开发集（`1901..1905`）等宽度校准后回填锁定 `LOCKED_HPARAMS_V1`，再于 `n=20` 隔离留出种子（`2001..2020`）完成 `480` 次正式运行（共 `780` 次运行，0 NaN/Inf，输出存档 `continual_standard_v1_20seed.json`），严格应用单主指标 `ACC` + $2^{20}$ 精确配对置换 + Holm-Bonferroni + BH-FDR + `audit_flags` 审计。实测如实分离出：`seq_pmnist_delay` 上顶树突与正交均为必需因果且无反传局部规则追平 `bptt_owm / bptt_agi_orth`（`0.4266` vs `0.4189 / 0.4095`），而 `seq_fashion_delay` 上触发 `ablation_beats_primary`（`soma_only 0.8958 / dfa 0.8981` 胜 `0.8607`）、`seq_rotmnist` 上全反传天际线领先（`bptt_agi_orth 0.5989` vs `0.5552`, `p_holm=1.3e-5`）并触发 `plasticity_stability_tradeoff = True`，且三轨中权重镜像均未胜过固定随机 DFA（0 胜 1 负 2 平）。
-- **巨型 CUDA 模块拆分与 V4/V5 boilerplate 零漂移去重**：将 `9,932` 行的 [self_evolving_cuda.py](experiments/pulse_game/self_evolving_cuda.py) 拆分为 `48` 行兼容重导出门面与 `experiments/pulse_game/cuda_kernels/{__init__,nvrtc_runtime,v1_v2_runners,v3_modular_runners,v3_pillars_runners}.py`；抽提共享基类 `V4FusedRunnerBase`、共享归约块与 NVRTC 缓存加载器，消除 `self_evolving_v4*.py` / `v5_cuda.py` 重复样板代码，16 个 NVRTC 核源码与拆分前基准保持 100% SHA-256 字节一致；同步将 `test_continual_benchmark.py` 纳入 `DEFAULT_PYTEST_TARGETS`（增至 18 个测试文件）。
+- **巨型 CUDA 模块拆分与 V4/V5 boilerplate 零漂移去重**：将 `9,932` 行的 `experiments/pulse_game/self_evolving_cuda.py` 拆分为 `48` 行兼容重导出门面与 `experiments/pulse_game/cuda_kernels/{__init__,nvrtc_runtime,v1_v2_runners,v3_modular_runners,v3_pillars_runners}.py`；抽提共享基类 `V4FusedRunnerBase`、共享归约块与 NVRTC 缓存加载器，消除 `self_evolving_v4*.py` / `v5_cuda.py` 重复样板代码，16 个 NVRTC 核源码与拆分前基准保持 100% SHA-256 字节一致；同步将 `test_continual_benchmark.py` 纳入 `DEFAULT_PYTEST_TARGETS`（增至 18 个测试文件）。
 
 ## 2026-11-30 — v5 外部评审复核：外标 CL 全方法同口径重测（含单头 Domain-IL）、权重镜像归属纠偏与证据口径收紧
 
-- **外标 CL 同口径重测与非饱和单头基准**：在 [standard_cl_benchmark.py](experiments/pulse_game/standard_cl_benchmark.py) 拉平全部 `agi_orth_*` 调参网格并新增单头共享输出基准 `split_fashion_domain` / `synthetic_domain`，于主机 RTX 4060 Ti 上对全部 `7` 方法统一执行 `seed=100` `--dev-tune` 并完成 `10` 种子（`101..110`、共 `210` 次运行）评测，同步写回 `FROZEN_HYPERPARAMS` 与 [standard_cl_v5_10seed.json](docs/evidence/self-evolving-v5/standard_cl_v5_10seed.json)：`Permuted-MNIST` 呈精确序列 `OWM 96.12% / agi_orth_subspace 96.00% > agi_orth_local_wm 95.66% > DFA 93.84%`；单头 `Split-Fashion Domain-IL` 上正交岭投影族（`95.41%–96.11%`）大幅领先 `Adam/EWC（~77%）` 与 `GPM（94.03%）`；多头 `Task-IL` 饱和于 `~99%`。
-- **文献归属与 Holm-Bonferroni 校正**：在 [self_evolving_online.py](experiments/pulse_game/self_evolving_online.py) 新增 `holm_bonferroni_adjust` 并向全部 7 份 `v5` 证据 JSON 的 `paired_vs_baseline` 无损补充 `p_holm_vs_arms`；将 [self_evolving_v5_transfer_scale.py](experiments/pulse_game/self_evolving_v5_transfer_scale.py)、[standard_cl_benchmark.py](experiments/pulse_game/standard_cl_benchmark.py) 与相关单测/文档中前向微扰权重镜像方法的误标文献统一更正为 **Akrout et al. (2019) Weight Mirroring**。
-- **文档口径收紧与测试扩展**：重写 [v5 证据报告](docs/evidence/self-evolving-v5/README.md)、[README.md](README.md)、[agi.md](agi.md) 与 [docs/experiments.md](docs/experiments.md)，明确区分顶树突正效益（`no_sleep 58.32%`）与无回放睡眠净负效应（`49.54%`）、`A=8` 共有 4D 流形早期热启动与掌握期正交锁定负迁移（`ep_to_70` `888 vs 434`），区分构造等变与固定初值外部重接 `dual_perm`，并于 [test_standard_cl_benchmark.py](experiments/pulse_game/tests/test_standard_cl_benchmark.py) 新增单头 Domain-IL 与 Holm 统计单测（主机全量 17 文件 `113` 项单测与全仓文档链接校验通过）。
+- **外标 CL 同口径重测与非饱和单头基准**：在 `experiments/pulse_game/standard_cl_benchmark.py` 拉平全部 `agi_orth_*` 调参网格并新增单头共享输出基准 `split_fashion_domain` / `synthetic_domain`，于主机 RTX 4060 Ti 上对全部 `7` 方法统一执行 `seed=100` `--dev-tune` 并完成 `10` 种子（`101..110`、共 `210` 次运行）评测，同步写回 `FROZEN_HYPERPARAMS` 与 `docs/evidence/self-evolving-v5/standard_cl_v5_10seed.json`：`Permuted-MNIST` 呈精确序列 `OWM 96.12% / agi_orth_subspace 96.00% > agi_orth_local_wm 95.66% > DFA 93.84%`；单头 `Split-Fashion Domain-IL` 上正交岭投影族（`95.41%–96.11%`）大幅领先 `Adam/EWC（~77%）` 与 `GPM（94.03%）`；多头 `Task-IL` 饱和于 `~99%`。
+- **文献归属与 Holm-Bonferroni 校正**：在 `experiments/pulse_game/self_evolving_online.py` 新增 `holm_bonferroni_adjust` 并向全部 7 份 `v5` 证据 JSON 的 `paired_vs_baseline` 无损补充 `p_holm_vs_arms`；将 `experiments/pulse_game/self_evolving_v5_transfer_scale.py`、`experiments/pulse_game/standard_cl_benchmark.py` 与相关单测/文档中前向微扰权重镜像方法的误标文献统一更正为 **Akrout et al. (2019) Weight Mirroring**。
+- **文档口径收紧与测试扩展**：重写 v5 证据报告（`docs/evidence/self-evolving-v5/README.md`）、[README.md](README.md)、[agi.md](agi.md) 与 [docs/experiments.md](docs/experiments.md)，明确区分顶树突正效益（`no_sleep 58.32%`）与无回放睡眠净负效应（`49.54%`）、`A=8` 共有 4D 流形早期热启动与掌握期正交锁定负迁移（`ep_to_70` `888 vs 434`），区分构造等变与固定初值外部重接 `dual_perm`，并于 `experiments/pulse_game/tests/test_standard_cl_benchmark.py` 新增单头 Domain-IL 与 Holm 统计单测（主机全量 17 文件 `113` 项单测与全仓文档链接校验通过）。
 
 ## 2026-11-30 — 自主演化 v5：双隔室睡眠巩固、A=8 与 2D 局部反馈镜像及外部 CL 无反传闭环
 
-- 完成 `self-evolving-v5` 三大支柱端到端设计、严格超参冻结、未见 `holdout` 盲测（共 `580` 次 `n=10` 运行，`0` NaN/Inf）与 NVRTC/PyTorch 测试落盘：[P1 双隔室+自发睡眠去噪](experiments/pulse_game/self_evolving_v5_sleep_dendrite.py)、[P1 CUDA 核](experiments/pulse_game/self_evolving_v5_cuda.py)、[P2 `A=8` 与连续 `2D` 控制](experiments/pulse_game/self_evolving_v5_transfer_scale.py)、[外部标准 CL `agi_orth_local_wm`](experiments/pulse_game/standard_cl_benchmark.py) 与 [v5 证据报告](docs/evidence/self-evolving-v5/README.md)。
-- **核心进展与诚实边界**：1）P1 双隔室+睡眠相对无树突将跨时代延时保持提至 `54.45% / 48.91%`（Delay A）与 `57.15% / 47.15%`（Delay B, `p=0.00195`）并恢复自由容量（`free_cap_h_mean=0.8615 / 0.8632`），但折损 `Era 0` 慢保持（`28.54% vs 68.93%`）；2）P2 `A=8`（`4,168` 参数）在相同预算下相对“等经历无关前史”实现 `+20.38 pp / +23.67 pp` 早期正迁移（`p=0.00195`）且保住旧独有规则（`56.13% / 61.29%` vs `23.20% / 21.68%`），但终局渐近低于冷启动；连续 `2D`（`3,138` 参数，`O(2)` 等变）在零泄漏冻结评测均分 `0.3761 / 0.3739`（vs 无镜像 `0.2393 / 0.2290`），但长静默 `Era 3` 仍接近零；3）P3 无反传 `agi_orth_local_wm` 在 `Permuted-MNIST` 取得 `95.66% ± 0.06%`、`Split-FashionMNIST` 取得 `99.02% ± 0.04%`，在全无反向传播下超越 `agi_orth_local_dfa`（`90.74% / 97.65%`）并接近/追平 `OWM / GPM`。
+- 完成 `self-evolving-v5` 三大支柱端到端设计、严格超参冻结、未见 `holdout` 盲测（共 `580` 次 `n=10` 运行，`0` NaN/Inf）与 NVRTC/PyTorch 测试落盘：P1 双隔室+自发睡眠去噪（`experiments/pulse_game/self_evolving_v5_sleep_dendrite.py`）、P1 CUDA 核（`experiments/pulse_game/self_evolving_v5_cuda.py`）、P2 `A=8` 与连续 `2D` 控制（`experiments/pulse_game/self_evolving_v5_transfer_scale.py`）、外部标准 CL `agi_orth_local_wm`（`experiments/pulse_game/standard_cl_benchmark.py`）与 v5 证据报告（`docs/evidence/self-evolving-v5/README.md`）。
+- **核心进展与真实边界**：1）P1 双隔室+睡眠相对无树突将跨时代延时保持提至 `54.45% / 48.91%`（Delay A）与 `57.15% / 47.15%`（Delay B, `p=0.00195`）并恢复自由容量（`free_cap_h_mean=0.8615 / 0.8632`），但折损 `Era 0` 慢保持（`28.54% vs 68.93%`）；2）P2 `A=8`（`4,168` 参数）在相同预算下相对“等经历无关前史”实现 `+20.38 pp / +23.67 pp` 早期正迁移（`p=0.00195`）且保住旧独有规则（`56.13% / 61.29%` vs `23.20% / 21.68%`），但终局渐近低于冷启动；连续 `2D`（`3,138` 参数，`O(2)` 等变）在零泄漏冻结评测均分 `0.3761 / 0.3739`（vs 无镜像 `0.2393 / 0.2290`），但长静默 `Era 3` 仍接近零；3）P3 无反传 `agi_orth_local_wm` 在 `Permuted-MNIST` 取得 `95.66% ± 0.06%`、`Split-FashionMNIST` 取得 `99.02% ± 0.04%`，在全无反向传播下超越 `agi_orth_local_dfa`（`90.74% / 97.65%`）并接近/追平 `OWM / GPM`。
 - 主机测试门禁扩展至全部 `17` 个测试文件（新增 `v5` 两套共 `12` 项及 `standard_cl` 新增 `2` 项测试），并更新 `README.md`、`agi.md` 与各级索引。
 
 ## 2026-11-30 — 自主演化 v4：统一局部自演化有机体、10 种子留出盲测与容量瓶颈定位
 
-- **共享模块化局部基座（[v4_core.py](experiments/pulse_game/v4_core.py)）**：统一采用 `4×16=64` 神经元模块化架构（`P=20`, `A=4`, `3,204` 参数，`D_CROSS=8` 跨模块桥、感官+动作双置换原语与特征值封顶增广正交投影），严格剥离一切 `era_id` 边界输入。
+- **共享模块化局部基座（`experiments/pulse_game/v4_core.py`）**：统一采用 `4×16=64` 神经元模块化架构（`P=20`, `A=4`, `3,204` 参数，`D_CROSS=8` 跨模块桥、感官+动作双置换原语与特征值封顶增广正交投影），严格剥离一切 `era_id` 边界输入。
 - **B1–B4 冻结调优与 `n=10` 双盲实测（640 次运行 `0` NaN/Inf）**：每轮均先在 `standard` 开发种子（`4001..4004`）冻结超参再单次测试未见 `holdout`（Student-t 95% CI + `p_exact`），并全部配备 `local_spill_bytes == 0` 的 NVRTC 融合算子与 `23` 项单元测试（全套 `15` 个目标 `98 passed`）：
-  - **B1（[self_evolving_v4_continuous.py](experiments/pulse_game/self_evolving_v4_continuous.py) / [self_evolving_v4_cuda.py](experiments/pulse_game/self_evolving_v4_cuda.py)）**：`temporal_lp` 标准/盲测均分 `83.39% ± 3.80% / 81.94% ± 2.80%`，主动探针 `56.09% / 47.83%`，破除 `pred_gain` 枯燥电视陷阱（`lp_boring_end = 98.98% / 100.00%`, `probe = 0.09% / 0.03%`, `p=0.00391`）。
-  - **B2（[self_evolving_v4_compress.py](experiments/pulse_game/self_evolving_v4_compress.py) / [self_evolving_v4_compress_cuda.py](experiments/pulse_game/self_evolving_v4_compress_cuda.py)）**：20 时代连续序列上，硬截断谱压缩 `compress_orth` 在未见盲测被更简单的平滑全局衰减 `uniform_decay_orth` 显著超越（`67.58% vs 75.85%`, `p=0.02539`；最差时代 `24.03% vs 37.46%`, `p=0.01953`），明确证伪了硬谱截断设想并转用平滑衰减。
-  - **B3（[self_evolving_v4_seq.py](experiments/pulse_game/self_evolving_v4_seq.py) / [self_evolving_v4_seq_cuda.py](experiments/pulse_game/self_evolving_v4_seq_cuda.py)）**：跨步骤资格迹与快权重共同支撑双步未见 OOD 组合（`57.46% / 44.60%` vs `single_step_elig 22.64% / 28.57%`）与 $H=3$ 延迟反转（`48.93% / 40.01%` vs `no_fast 7.35% / 7.37%`, `p=0.00195`）。
-  - **B4（[self_evolving_v4_unified.py](experiments/pulse_game/self_evolving_v4_unified.py) / [self_evolving_v4_unified_cuda.py](experiments/pulse_game/self_evolving_v4_unified_cuda.py)）**：单一 `3,204` 参数有机体全 6 时代无标签运行盲测总分 `68.36% ± 4.79%`（探针 `79.79%`, TV `3.31%`, 冲突保持 `94.64%`, `H=3` `31.97% vs zF_opp 11.86%`, `shuffled_reward 26.36%`）；同时如实定位到单隔室长延时衰退及 `cov_h` 容量竞争（标准组 `no_curiosity` 因较少巩固 Era 0 而在总分取高 `71.06% vs 66.00%`, `p=0.04883`），直接引导下阶段 `v5` 研发。[v4 盲测证据报告](docs/evidence/self-evolving-v4/README.md)
+  - **B1（`experiments/pulse_game/self_evolving_v4_continuous.py` / `experiments/pulse_game/self_evolving_v4_cuda.py`）**：`temporal_lp` 标准/盲测均分 `83.39% ± 3.80% / 81.94% ± 2.80%`，主动探针 `56.09% / 47.83%`，破除 `pred_gain` 枯燥电视陷阱（`lp_boring_end = 98.98% / 100.00%`, `probe = 0.09% / 0.03%`, `p=0.00391`）。
+  - **B2（`experiments/pulse_game/self_evolving_v4_compress.py` / `experiments/pulse_game/self_evolving_v4_compress_cuda.py`）**：20 时代连续序列上，硬截断谱压缩 `compress_orth` 在未见盲测被更简单的平滑全局衰减 `uniform_decay_orth` 显著超越（`67.58% vs 75.85%`, `p=0.02539`；最差时代 `24.03% vs 37.46%`, `p=0.01953`），明确证伪了硬谱截断设想并转用平滑衰减。
+  - **B3（`experiments/pulse_game/self_evolving_v4_seq.py` / `experiments/pulse_game/self_evolving_v4_seq_cuda.py`）**：跨步骤资格迹与快权重共同支撑双步未见 OOD 组合（`57.46% / 44.60%` vs `single_step_elig 22.64% / 28.57%`）与 $H=3$ 延迟反转（`48.93% / 40.01%` vs `no_fast 7.35% / 7.37%`, `p=0.00195`）。
+  - **B4（`experiments/pulse_game/self_evolving_v4_unified.py` / `experiments/pulse_game/self_evolving_v4_unified_cuda.py`）**：单一 `3,204` 参数有机体全 6 时代无标签运行盲测总分 `68.36% ± 4.79%`（探针 `79.79%`, TV `3.31%`, 冲突保持 `94.64%`, `H=3` `31.97% vs zF_opp 11.86%`, `shuffled_reward 26.36%`）；同时如实定位到单隔室长延时衰退及 `cov_h` 容量竞争（标准组 `no_curiosity` 因较少巩固 Era 0 而在总分取高 `71.06% vs 66.00%`, `p=0.04883`），直接引导下阶段 `v5` 研发。v4 盲测证据报告（`docs/evidence/self-evolving-v4/README.md`）
 
 ## 2026-11-29 — 科学严谨性审计加固：V3 公平克隆对照（`n=10`）、标准外部 CL 基准（OWM/GPM/EWC）与文档口径纠偏
 
-- **公平多克隆复核（`v3_online_fair`、`n=10`、`9101–9110`）**：在 [self_evolving_online.py](experiments/pulse_game/self_evolving_online.py) 与 [dual_gpu.py](scripts/dual_gpu.py) 新增与 `K=1` 配平相同局部可塑性规则与正交巩固的 `Baldwinian K=8/16`、独立 `dev` 种子调参冻结的 `20` 代 `tuned_es_k16` 及精确 Student-t 95% CI / 全枚举符号置换检验 `compute_ci95_and_paired_stats`。`n=10` 等访（`25,600`）双 GPU 实测修正了原仅跑 5 代纯黑盒 `K=64` 带来的夸大差值：`Baldwinian K=8` 达 `zF_sem3 = 82.73% ± 2.24%`、`tuned_es_k16` 达 `69.64% ± 11.92%`，`K=1`（`95.09% ± 1.90%`）优势主要来自在延迟非线性 XOR 上保持较长单生命连续积累（`zF_e2_xor = 91.51%` vs `56.43%`, `+35.08 pp`, `p = 0.00195`；总体 `zF_sem3` 领先 `+12.36 ± 3.87 pp, p = 0.00195`）。[v3 证据与第 4.2 节复核](docs/evidence/self-evolving-v3/README.md#42-n10-公平多克隆对照与统计检验95-ci--精确符号置换-p-值)
-- **外部标准持续学习基准横向对比**：新增 [standard_cl_benchmark.py](experiments/pulse_game/standard_cl_benchmark.py) 与 [test_standard_cl_benchmark.py](experiments/pulse_game/tests/test_standard_cl_benchmark.py)，在 `Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）上用统一 `784->256->256` 骨干、统一 pre+post Adam 正交防护步及 `seed=100` 调优冻结对比 `adam_naive`、`ewc`、`owm`、`gpm`、`agi_orth_subspace` 与无反传 `agi_orth_local_dfa`。`agi_orth_subspace` 获 `96.03% ± 0.09% / 99.02% ± 0.10%`，与同源满血 `OWM`（`96.11% / 99.06%`）整体并驾齐驱且在 10 任务上将 `BWT` 压低至 `-0.54%`（最差历史任务 `95.07%` vs OWM `92.88%`、GPM `93.11%`、EWC `90.94%`），`agi_orth_local_dfa` 达 `93.82% / 98.21%`。[外部标准基准报告](docs/evidence/standard-cl-audit/README.md)
+- **公平多克隆复核（`v3_online_fair`、`n=10`、`9101–9110`）**：在 `experiments/pulse_game/self_evolving_online.py` 与 [dual_gpu.py](scripts/dual_gpu.py) 新增与 `K=1` 配平相同局部可塑性规则与正交巩固的 `Baldwinian K=8/16`、独立 `dev` 种子调参冻结的 `20` 代 `tuned_es_k16` 及精确 Student-t 95% CI / 全枚举符号置换检验 `compute_ci95_and_paired_stats`。`n=10` 等访（`25,600`）双 GPU 实测修正了原仅跑 5 代纯黑盒 `K=64` 带来的夸大差值：`Baldwinian K=8` 达 `zF_sem3 = 82.73% ± 2.24%`、`tuned_es_k16` 达 `69.64% ± 11.92%`，`K=1`（`95.09% ± 1.90%`）优势主要来自在延迟非线性 XOR 上保持较长单生命连续积累（`zF_e2_xor = 91.51%` vs `56.43%`, `+35.08 pp`, `p = 0.00195`；总体 `zF_sem3` 领先 `+12.36 ± 3.87 pp, p = 0.00195`）。v3 证据与第 4.2 节复核（`docs/evidence/self-evolving-v3/README.md`）
+- **外部标准持续学习基准横向对比**：新增 `experiments/pulse_game/standard_cl_benchmark.py` 与 `experiments/pulse_game/tests/test_standard_cl_benchmark.py`，在 `Permuted-MNIST`（10 任务）与 `Split-FashionMNIST`（5 任务）上用统一 `784->256->256` 骨干、统一 pre+post Adam 正交防护步及 `seed=100` 调优冻结对比 `adam_naive`、`ewc`、`owm`、`gpm`、`agi_orth_subspace` 与无反传 `agi_orth_local_dfa`。`agi_orth_subspace` 获 `96.03% ± 0.09% / 99.02% ± 0.10%`，与同源满血 `OWM`（`96.11% / 99.06%`）整体并驾齐驱且在 10 任务上将 `BWT` 压低至 `-0.54%`（最差历史任务 `95.07%` vs OWM `92.88%`、GPM `93.11%`、EWC `90.94%`），`agi_orth_local_dfa` 达 `93.82% / 98.21%`。外部标准基准报告（`docs/evidence/standard-cl-audit/README.md`）
 - **术语纠偏与首页瘦身**：明确区分 `v2/v3` 中 `zs_*` 的“同分布无复训保持率”含义，修正 `v3_noisy_tv` `lp_pos` 公式与外层 ES 适应度定位，将 [README.md](README.md) 重构为冷静可读的结论卡片并更新 [agi.md](agi.md) 与全仓索引。
 
 ## 2026-11-29 — 自主演化 v3：模块化扩容、抗噪声电视好奇心、多步序列组合与单生命周期在线巩固
@@ -64,130 +70,130 @@
 - **支柱一（`v3_modular` 块模块化稀疏扩容与 10 时代长链）**：新增 `self_evolving_modular.py` 与零溢出 `FusedModularMultiEraRunner`（`B=4/8` × `16` 节点模块、`D_cross=8` 桥、无标签惊喜招募与 `block_orth_subspace` 分块巩固）。`10` 时代长链实测（`5` 种子 `6101–6105`）中 `modular_n128_orth` 将 `dense_n24_orth` 的历史最差时代下界 `zs_min` 从 `49.93%`（最低 `34.01%`）稳固升至 `71.05%`（方差降 `3.4×`、`zs_all10 = 85.25%`、`Era 9b` 洗牌 `79.39%`），伪奖励对照实奖前统计为零。
 - **支柱二（`v3_noisy_tv` 动作条件学习进度好奇心）**：新增 `self_evolving_curiosity.py` 与 `FusedNoisyTVInquiryRunner`，基于外部物理输入动作流运行在线 NLMS 预测器并计算非负预测进展 `lp_pos`，彻底免疫内部混沌与高方差“噪声电视”干扰。`lp_curiosity` 与 `lp_curiosity_dual_perm` 均达到 `99.96%–99.97%` 探索探查与精调后 `93.79% / 93.21%` 相反门，显著区分陷于电视（`95.68%–97.59%`）的感官方差与预测误差基线（相反门 `49.67%–49.74%`）。
 - **支柱三（`v3_sequence` 多步延迟序列组合与有界矩阵资格迹）**：新增 `self_evolving_sequence.py` 与 `FusedSequenceTraceRunner`，在严格二次亏格终步奖赏的 $H=3$ 延迟序列世界上通过 `(E, C_k)` 矩阵资格迹在异构序列严格全对率 `het_exact_acc` 获 `73.07% / 71.46%`（全序列 `71.34% / 69.48%`、`step0_opp` 达 `82.86%–83.46%`、局间清 `h` 保 `57.65%–64.84%`），超出 `single_step_elig`（`27.68%`）`+45.39` 个百分点。
-- **支柱四（`v3_online` 单生命周期无外层克隆在线演进与巩固）**：新增 `self_evolving_online.py` 与 `FusedOnlineSingleLifeRunner`，在 `K=1` 单个不断裂个体上以稳态去均值键、零方差三因子传出+快到慢蒸馏、退火体细胞扰动和 `r_slow` 门控正交子空间巩固突破 5 冲突/延迟 XOR 时代（`zs_all5 = 87.36% / 83.93%`、纯慢 `zero_F` 保持 `95.94% / 89.47%`，同 `25,600` 访预算优于 `K=64` 外层克隆 `+43.33%`），全部 `10` 文件 `70` 项单元测试在双 GPU（RTX 4060 Ti `201.89 s` / RTX 5070 Ti `444.38 s`）同步通过。[自主演化 v3 证据](docs/evidence/self-evolving-v3/README.md)
+- **支柱四（`v3_online` 单生命周期无外层克隆在线演进与巩固）**：新增 `self_evolving_online.py` 与 `FusedOnlineSingleLifeRunner`，在 `K=1` 单个不断裂个体上以稳态去均值键、零方差三因子传出+快到慢蒸馏、退火体细胞扰动和 `r_slow` 门控正交子空间巩固突破 5 冲突/延迟 XOR 时代（`zs_all5 = 87.36% / 83.93%`、纯慢 `zero_F` 保持 `95.94% / 89.47%`，同 `25,600` 访预算优于 `K=64` 外层克隆 `+43.33%`），全部 `10` 文件 `70` 项单元测试在双 GPU（RTX 4060 Ti `201.89 s` / RTX 5070 Ti `444.38 s`）同步通过。自主演化 v3 证据（`docs/evidence/self-evolving-v3/README.md`）
 
 ## 2026-11-29 — 自主演化 v2：峰值算力 NVRTC 内核、通用动作、正交子空间巩固与主动探究
 
 - **阶段 4（寄存器常驻 NVRTC 与零同步演化）**：完成 `self_evolving_cuda.py` 五类寄存器常驻内核与全 GPU 零同步演化引擎（全部 `local_spill_bytes = 0`）：`two-site W=16` 单代 `fused_nes_step` 在 RTX 5070 Ti 降至 `1.266 ms/gen`（较 eager `1009.1×` / 较 CUDAGraph `37.7×`）、RTX 4060 Ti `L=128` 吞吐达 `6.24M lives/s`（等效 `3.79 TFLOP/s`，占实测 FP32 SGEMM 峰值 `31.6%`），5 种子 × 7 组 `run-multi-era` 从 `1169.82 s` 提速 `25.6×` 至 `45.73 s`。
 - **阶段 2（通用 `A` 动作与连续 `2D` 传出 + 双端等变）**：新增 `self_evolving_multi_action.py`，实现分散中心化单纯形传出 `simplex_centered` 与连续 `2D S^1` 执行传出 `continuous_executed`，并通过感官端口 + 动作通道双洗牌全等变验证：`two-site` 达 `99.77%`，`A=4` 达 `99.72% / 99.66%`（清零 `h` 保持 `89.91%–98.36%`），`A=8` 双洗牌 `3/3` 全越过 `12.5%` 随机线达 `60.77%`，连续 `2D` 反转达 `+0.8922 / +0.8943` 余弦收益（清零 `F` 跌至负值，清零 `h` 保 `+0.7568–+0.8489`）。
 - **阶段 1B（无回放正交子空间巩固）**：在 `SelfEvolvingLineage` 实现奖励门控、全周期输入协方差 `C_x (10,10)` 与全 `14` 拍仿射神经状态协方差 `C_h (N+1, N+1)`（将偏置 `b` 纳入常 `1` 维联合投影）、`_cap_sym_eigs` 特征值封顶与受保护巩固边（`self_evolving_consolidation.py`）。`orth_subspace` 10 种子（`5101–5110`）在零回放零任务 ID 下将 `Era 2 -> E1` 与 `Era 4 -> E1 / E2` 零样本保持分别提升至 `95.95%` 与 `83.24% / 78.17%`（`opp=76.48%`），`Era 3` `10/10` 平均 `8.2` 代达标、`Era 3b` 洗牌 `10/10` 达 `86.45%`，阴性随机回报对照协方差严格归零 `0.0`。
-- **阶段 3（物种分化与感官好奇心探究）**：新增 `self_evolving_inquiry.py`，在等 `256,000` rollouts/seed、零验证偷看约束下通过 4 岛物种分化 Rank-NES 将 `two-site-v1` 冷启动从 `6/10` 推至 `10/10`（`94.98% / 95.42%`）；构造含 `-0.12` 探究谷、延迟与语境翻转的统一 `A=3` 任务 `ActiveInquiryWorld`，以端口不变的感官信息增益方差好奇心跨越单槽/延迟陷阱（`delayed_xor` `99.92%`，`context_reversal` 常规 `86.92% / opp 89.26%`、双洗牌 `86.92% / opp 90.04%`，双 GPU 全套 `45` 项单元测试通过）。[自主演化 v2 证据](docs/evidence/self-evolving-v2/README.md)
+- **阶段 3（物种分化与感官好奇心探究）**：新增 `self_evolving_inquiry.py`，在等 `256,000` rollouts/seed、零验证偷看约束下通过 4 岛物种分化 Rank-NES 将 `two-site-v1` 冷启动从 `6/10` 推至 `10/10`（`94.98% / 95.42%`）；构造含 `-0.12` 探究谷、延迟与语境翻转的统一 `A=3` 任务 `ActiveInquiryWorld`，以端口不变的感官信息增益方差好奇心跨越单槽/延迟陷阱（`delayed_xor` `99.92%`，`context_reversal` 常规 `86.92% / opp 89.26%`、双洗牌 `86.92% / opp 90.04%`，双 GPU 全套 `45` 项单元测试通过）。自主演化 v2 证据（`docs/evidence/self-evolving-v2/README.md`）
 
 ## 2026-11-28 — 同质可塑图加速、去形式化自主演化与项目整理
 
-- 消除外挂 8 单元 GRU 与冻结身体的拼接，构建全同质三因子 Delta 可塑图 `UnifiedPlasticGraph`；通过分块 WY 三角求解、`CUDAGraph` 整步捕获（`B=256` 提速 `83.4×`）、副机 `192.168.0.120` GPU+CPU 异构流水线及对数壁垒读键损失，实现两地点验证双对 `14/14` 零塌缩收敛（`99.49%–99.50%`）。[v1 基线](docs/evidence/unified-plastic-v1/README.md) · [v2 速度基准](docs/evidence/unified-plastic-v2/README.md) · [v3 抗塌缩](docs/evidence/unified-plastic-v3/README.md)
-- 围绕自主演化初衷彻底去形式化，构建全端口盲、无 BPTT、无任务辅助损失的 `MinimalPlasticGraphPop` + `SelfEvolvingLineage`：在 `two-site-v1` 纯标量 `±1` 奖励冷启动下 `536` 参数达成 `4/5` 常规与 `2/5` 全端口洗牌收敛（`96.87%–99.06%` 验证双对），在连续 4 时代无中断演化流中 `5/5` 种子正向迁移提速 `3.17×` 且全 10 端口洗牌仍达 `85.77%`。新增 `24` 项单元测试（`test_unified_plastic_graph.py` 与 `test_self_evolving_graph.py` 各 `12` 项）。[自主演化证据](docs/evidence/self-evolving-v1/README.md)
-- 补齐 `docs/evidence/unified-plastic-v2/README.md`，将 11 月 27–28 日全部代码、测试与证据统一接入首页、研究主文档、实验索引、证据索引、分主题报告、脚本导航与数据说明，并清理副机 `docs/evidence/` 中残留的扫描日志目录至 `C:\agi\data\`。[首页](README.md) · [实验总索引](docs/experiments.md) · [脚本导航](experiments/pulse_game/INDEX.md)
+- 消除外挂 8 单元 GRU 与冻结身体的拼接，构建全同质三因子 Delta 可塑图 `UnifiedPlasticGraph`；通过分块 WY 三角求解、`CUDAGraph` 整步捕获（`B=256` 提速 `83.4×`）、副机 `192.168.0.120` GPU+CPU 异构流水线及对数壁垒读键损失，实现两地点验证双对 `14/14` 零塌缩收敛（`99.49%–99.50%`）。v1 基线（`docs/evidence/unified-plastic-v1/README.md`） · v2 速度基准（`docs/evidence/unified-plastic-v2/README.md`） · v3 抗塌缩（`docs/evidence/unified-plastic-v3/README.md`）
+- 围绕自主演化初衷彻底去形式化，构建全端口盲、无 BPTT、无任务辅助损失的 `MinimalPlasticGraphPop` + `SelfEvolvingLineage`：在 `two-site-v1` 纯标量 `±1` 奖励冷启动下 `536` 参数达成 `4/5` 常规与 `2/5` 全端口洗牌收敛（`96.87%–99.06%` 验证双对），在连续 4 时代无中断演化流中 `5/5` 种子正向迁移提速 `3.17×` 且全 10 端口洗牌仍达 `85.77%`。新增 `24` 项单元测试（`test_unified_plastic_graph.py` 与 `test_self_evolving_graph.py` 各 `12` 项）。自主演化证据（`docs/evidence/self-evolving-v1/README.md`）
+- 补齐 `docs/evidence/unified-plastic-v2/README.md`，将 11 月 27–28 日全部代码、测试与证据统一接入首页、研究主文档、实验索引、证据索引、分主题报告、脚本导航与数据说明，并清理副机 `docs/evidence/` 中残留的扫描日志目录至 `C:\agi\data\`。[首页](README.md) · [实验总索引](docs/experiments.md) · 脚本导航（`experiments/pulse_game/INDEX.md`）
 - 完成本机 `data/` 未追踪历史存档与冗余缓存瘦身（释放约 `666.1 GB`、F 盘余量升至 `900.2 GB`，完整保留全部 Git 追踪、文档引用及活跃线数据），同步更新 `data/README.md` 与证据存档边界说明，接入剩余 3 份孤立证据页实现全仓零孤立，并补齐 `docs/README.md`、`docs/design.md`、`docs/graph-parameter-terms.md` 与 `docs/experiments.md`。[数据说明](data/README.md) · [文档目录](docs/README.md) · [现行设计](docs/design.md)
 
 ## 2026-11-19 — 连续学习复验与项目整理
 
-- 完成持续游戏、原符号任务、情境回访和同预算拓扑对照，发布冻结的 NumPy 参考个体。[晨间报告与运行包](docs/pulse-game-morning-2026-11-19.md)
-- 将分轮报告、游戏实验脚本和本机数据分别整理为独立入口。原首页的逐轮观察和研究文档的阶段判断收存于[历史进展](docs/archived/research-progress-through-2026-11-11.md)。[报告目录](docs/reports/README.md) · [脚本导航](experiments/pulse_game/INDEX.md) · [数据目录](data/README.md)
+- 完成持续游戏、原符号任务、情境回访和同预算拓扑对照，发布冻结的 NumPy 参考个体。晨间报告与运行包（`docs/pulse-game-morning-2026-11-19.md`）
+- 将分轮报告、游戏实验脚本和本机数据分别整理为独立入口。原首页的逐轮观察和研究文档的阶段判断收存于历史进展（`docs/archived/research-progress-through-2026-11-11.md`）。报告目录（`docs/reports/README.md`） · 脚本导航（`experiments/pulse_game/INDEX.md`） · [数据目录](data/README.md)
 
 ## 2026-11-11 — 大规模初始化搜索启动
 
-- 按用户要求将4×4搜索保留为流程预试验，正式改为64候选×32代×3重复，与同预算随机搜索比较，共12,096个独立候选。新增可恢复队列、进程锁、完整流水线与审计后发布门禁；36项测试及2个子测试通过。正式搜索运行中，未宣称遗传有效。[状态与恢复](docs/reports/initialization/seed-evolution-experiment-2026-11-11.md)
-- 后续按用户要求优化执行：保留已提交候选，20进程CPU前缀完成后，按配对序号启用18 CPU＋2混合后端；加入逐位等价的冻结encoder缓存和按需数据加载，GPU仅承接冻结执行器。FP32与预算不变，CUDA舍入差异、恢复记录及后端审计单列。[性能调整](docs/reports/initialization/seed-evolution-performance-2026-11-11.md)
+- 按用户要求将4×4搜索保留为流程预试验，正式改为64候选×32代×3重复，与同预算随机搜索比较，共12,096个独立候选。新增可恢复队列、进程锁、完整流水线与审计后发布门禁；36项测试及2个子测试通过。正式搜索运行中，未宣称遗传有效。状态与恢复（`docs/reports/initialization/seed-evolution-experiment-2026-11-11.md`）
+- 后续按用户要求优化执行：保留已提交候选，20进程CPU前缀完成后，按配对序号启用18 CPU＋2混合后端；加入逐位等价的冻结encoder缓存和按需数据加载，GPU仅承接冻结执行器。FP32与预算不变，CUDA舍入差异、恢复记录及后端审计单列。性能调整（`docs/reports/initialization/seed-evolution-performance-2026-11-11.md`）
 
 ## 2026-11-10 — 固定特征的读写学习对照
 
-- 保留11/7两版失败结果，新增仅固定encoder参数的同状态/同更新预算对照，继续使用实际动作CE和自身回报；原z仍持续演化。另恢复项目Python3.14.5运行时、保留torch2.11并复核旧对照，系统拦截由用户处理。[报告](docs/reports/memory/frozen-trace-experiment-2026-11-10.md)
+- 保留11/7两版失败结果，新增仅固定encoder参数的同状态/同更新预算对照，继续使用实际动作CE和自身回报；原z仍持续演化。另恢复项目Python3.14.5运行时、保留torch2.11并复核旧对照，系统拦截由用户处理。报告（`docs/reports/memory/frozen-trace-experiment-2026-11-10.md`）
 - 三种子、64项测试与正式审计已完成。固定特征未取得可靠绑定：教师后严格19.75%、内容24.20%；手写soft参照严格84.37%。旧A尚未先可靠学会，不把低分解释成保持成功。
 
 ## 2026-11-07 — 学习绑定与自身行动回报
 
-- 新增不调用手写绑定器的读写模型，完整动作CE后比较自身PG与同起点冻结分支，保留手写hard/soft。第一版未学会可靠关联使用；用独立审计和事后诊断区分可读信息、梯度可达与实际能力，并单列读写顺序后续。[报告](docs/reports/memory/learned-binding-experiment-2026-11-07.md)
+- 新增不调用手写绑定器的读写模型，完整动作CE后比较自身PG与同起点冻结分支，保留手写hard/soft。第一版未学会可靠关联使用；用独立审计和事后诊断区分可读信息、梯度可达与实际能力，并单列读写顺序后续。报告（`docs/reports/memory/learned-binding-experiment-2026-11-07.md`）
 
 ## 2026-11-07 — 公开回执驱动的关联快状态
 
-- 新增固定执行器前的同状态容量记忆适配器，比较共激活累加、delta、递归状态及独立/共享地址。固定预算训练后用新随机映射、B 干扰、旧规则改写和读写消融测实际行动；手写绑定和在线参数范围明确披露。[研究报告](docs/associative-state-experiment-2026-11-07.md)
+- 新增固定执行器前的同状态容量记忆适配器，比较共激活累加、delta、递归状态及独立/共享地址。固定预算训练后用新随机映射、B 干扰、旧规则改写和读写消融测实际行动；手写绑定和在线参数范围明确披露。研究报告（`docs/associative-state-experiment-2026-11-07.md`）
 
 ## 2026-11-07 — 固定旧 A/B 复习与停止复习后的保持
 
-- 从同一完整撤出前状态比较 none/replay_A/replay_B，配平旧片段掩码、顺序与监督量，当前权重重建前史且不覆盖主 h。旧 A 复习减轻平均遗忘；预先固定的 64 次纯 B 后缀使多数平均优势减弱。主终点、后缀终点及两个评价背景全部保留，额外前向成本单列。[研究报告](docs/reports/memory/episodic-review-experiment-2026-11-07.md)
+- 从同一完整撤出前状态比较 none/replay_A/replay_B，配平旧片段掩码、顺序与监督量，当前权重重建前史且不覆盖主 h。旧 A 复习减轻平均遗忘；预先固定的 64 次纯 B 后缀使多数平均优势减弱。主终点、后缀终点及两个评价背景全部保留，额外前向成本单列。研究报告（`docs/reports/memory/episodic-review-experiment-2026-11-07.md`）
 
 ## 2026-11-07 — 完整状态接续的时长覆盖与规则保持
 
-- 从原模型、Adam256、h 与完整世界接续三组同预算训练。宽时长组学到部分较长任务但损害旧范围；B-only 改善 B、降低 A。原世界无重置返回也出现旧能力损失，事后只读检查记录了更常给出另一规则答案的现象。[研究报告](docs/coverage-retention-experiment-2026-11-07.md)
+- 从原模型、Adam256、h 与完整世界接续三组同预算训练。宽时长组学到部分较长任务但损害旧范围；B-only 改善 B、降低 A。原世界无重置返回也出现旧能力损失，事后只读检查记录了更常给出另一规则答案的现象。研究报告（`docs/coverage-retention-experiment-2026-11-07.md`）
 
 ## 2026-11-06 — 实际结束示范时机的同预算对照
 
-- 相同原策略和外部请求下，中点教师使动作组严格完成从首次合法教师的 50.8% 提高到 87.0%，三种子均改善；联合组为 87.5%。首次合法历史控制逐位复现，中点真实回执、负时间覆盖和边界截尾单列。更长等待仍弱，另有明确事后的同请求阶段读出。[研究报告](docs/teacher-timing-experiment-2026-11-06.md)
+- 相同原策略和外部请求下，中点教师使动作组严格完成从首次合法教师的 50.8% 提高到 87.0%，三种子均改善；联合组为 87.5%。首次合法历史控制逐位复现，中点真实回执、负时间覆盖和边界截尾单列。更长等待仍弱，另有明确事后的同请求阶段读出。研究报告（`docs/teacher-timing-experiment-2026-11-06.md`）
 
 ## 2026-11-06 — 保留原策略的剩余时间辅助学习
 
-- 完整复制原循环和动作头，加入仅用于监督的时间读出。比较只读、时间更新循环、动作监督和联合训练，验证只读组的原生轨迹逐位不变。时间误差可下降而真实完成下降，未取得可靠性或更长等待外推收益。[完整报告](docs/remaining-time-experiment-2026-11-06.md)
+- 完整复制原循环和动作头，加入仅用于监督的时间读出。比较只读、时间更新循环、动作监督和联合训练，验证只读组的原生轨迹逐位不变。时间误差可下降而真实完成下降，未取得可靠性或更长等待外推收益。完整报告（`docs/remaining-time-experiment-2026-11-06.md`）
 
 ## 2026-11-05 — 相同经历上分开学习时机与内容
 
-- 完成仅训新读出/同时更新循环部分的同预算对照、教师与自主历史的只读诊断，以及一个明确事后选择的三类模式等权归一化补测。原配方漏发，补测减少漏发却大量抢答，未取得可靠性提升。新头从零开始、原策略参照与实际分母均分别记录。[完整结果](docs/reports/actions/action-split-experiment-2026-11-05.md)
+- 完成仅训新读出/同时更新循环部分的同预算对照、教师与自主历史的只读诊断，以及一个明确事后选择的三类模式等权归一化补测。原配方漏发，补测减少漏发却大量抢答，未取得可靠性提升。新头从零开始、原策略参照与实际分母均分别记录。完整结果（`docs/reports/actions/action-split-experiment-2026-11-05.md`）
 
 ## 2026-11-04 — 冻结模型的时间边界与内容诊断
 
-- 在新的持续 A/B 流上冻结三种训练终点和随机 GRU，分开拟合时间、内容读出，保留当前输入及随机翻转标签对照。4,040 对新请求中，训练后状态的时间分数通常朝正确方向变化，相邻两步却仍难以同时判断准确。另在自身行动历史上诊断，真实完成率单列。[研究报告](docs/reports/actions/timing-boundary-experiment-2026-11-04.md)
+- 在新的持续 A/B 流上冻结三种训练终点和随机 GRU，分开拟合时间、内容读出，保留当前输入及随机翻转标签对照。4,040 对新请求中，训练后状态的时间分数通常朝正确方向变化，相邻两步却仍难以同时判断准确。另在自身行动历史上诊断，真实完成率单列。研究报告（`docs/reports/actions/timing-boundary-experiment-2026-11-04.md`）
 
 ## 2026-11-03 — 保留末步 WAIT 并移动 FINISH 监督
 
-- 以同一批旧请求、相同学习预算比较首次合法与原教师结束监督，再单独检查两者之间的一个位置。区分新 B 的漏发、旧 A 提前结束、两次都普通完成及两次都无错。[本轮报告](docs/finish-position-experiment-2026-11-03.md)
+- 以同一批旧请求、相同学习预算比较首次合法与原教师结束监督，再单独检查两者之间的一个位置。区分新 B 的漏发、旧 A 提前结束、两次都普通完成及两次都无错。本轮报告（`docs/finish-position-experiment-2026-11-03.md`）
 
 ## 2026-11-03 — 固定请求后移动 WAIT 监督位置
 
-- 在相同旧请求、模型、输入及训练预算上比较中点、随机、最大 FINISH 风险位置，另测固定末步。报告记录了抢答减少、新情境合法窗口漏发的代价及同槽两次无错完成。[研究报告](docs/reports/actions/wait-position-experiment-2026-11-03.md)
+- 在相同旧请求、模型、输入及训练预算上比较中点、随机、最大 FINISH 风险位置，另测固定末步。报告记录了抢答减少、新情境合法窗口漏发的代价及同槽两次无错完成。研究报告（`docs/reports/actions/wait-position-experiment-2026-11-03.md`）
 
 ## 2026-11-03 — 等预算复习选样与 A/B 冲突切换
 
-- 从相同 A 存档出发，在相同 B 示范和复习预算下训练三种旧请求选法。在独立 B、随机交错 A/B 及同槽同符号的连续请求对上测实际行为，从原始回执区分时间和内容错误。[研究报告](docs/reports/memory/review-selection-experiment-2026-11-03.md)
+- 从相同 A 存档出发，在相同 B 示范和复习预算下训练三种旧请求选法。在独立 B、随机交错 A/B 及同槽同符号的连续请求对上测实际行为，从原始回执区分时间和内容错误。研究报告（`docs/reports/memory/review-selection-experiment-2026-11-03.md`）
 
 ## 2026-11-03 — 未见规则的学习速度与工作状态的持续
 
-- 对两个不同前史学习新规则及交换相关性后的目标做等预算对照，分开零点、早期曲线和回测旧情境的真实自由行动。另在相同公开输入上演化两个实际状态，再放开行动。[结果和核验](docs/reports/memory/experience-transfer-experiment-2026-11-03.md)
+- 对两个不同前史学习新规则及交换相关性后的目标做等预算对照，分开零点、早期曲线和回测旧情境的真实自由行动。另在相同公开输入上演化两个实际状态，再放开行动。结果和核验（`docs/reports/memory/experience-transfer-experiment-2026-11-03.md`）
 
 ## 2026-11-03 — 整理研究目标、历轮实验与复现入口
 
 - 首页改为阅读入口，主文档集中解释研究目标、已有证据及待检验的问题。各轮的详细方法、计数和修订史仍从原报告查阅。[项目主文档](agi.md) · [实验总索引](docs/experiments.md)
 - 按用途梳理实验代码，并区分可随仓库阅读的图表、汇总与本机运行产物。设计推演、外部线索和已完成实验分别标注来源。[代码索引](experiments/README.md) · [证据索引](docs/evidence/README.md) · [设计与来源](docs/design.md)
-- 从六份本机结果文件摘录四项近期实验的 24 行逐种子计数，保留来源 SHA256。文档检查器的默认范围加入证据总索引。[计数摘录](docs/evidence/selected-counts-2026-11-03.json) · [日常检查方式](scripts/README.md)
+- 从六份本机结果文件摘录四项近期实验的 24 行逐种子计数，保留来源 SHA256。文档检查器的默认范围加入证据总索引。计数摘录（`docs/evidence/selected-counts-2026-11-03.json`） · [日常检查方式](scripts/README.md)
 
 ## 2026-11-03 — 长任务的实际习得、旧规则撤出与复习
 
-- 测试原无向图的自主经历校正，另训练普通及循环连接双向共享的单层 GRU。按实际成熟请求分别记录完成、全程无错和空闲行动，核对旧规则独有部分的保持，并用等待中途的状态替换验证命令是否影响后续动作。[研究报告](docs/reports/memory/learn-remember-experiment-2026-11-03.md)
+- 测试原无向图的自主经历校正，另训练普通及循环连接双向共享的单层 GRU。按实际成熟请求分别记录完成、全程无错和空闲行动，核对旧规则独有部分的保持，并用等待中途的状态替换验证命令是否影响后续动作。研究报告（`docs/reports/memory/learn-remember-experiment-2026-11-03.md`）
 
 ## 2026-11-03 — 等预算比较结束期与等待期的内容监督
 
-- 三个种子各继续训练两组原有无向连接和 FINISH 读出，按请求逐步配平内容标签及动作监督。用自由行动测长、短任务完成率与空闲误动作，另在相同历史上分开测八类内容排序和是否出手。[研究报告](docs/reports/actions/wait-content-experiment-2026-11-03.md)
+- 三个种子各继续训练两组原有无向连接和 FINISH 读出，按请求逐步配平内容标签及动作监督。用自由行动测长、短任务完成率与空闲误动作，另在相同历史上分开测八类内容排序和是否出手。研究报告（`docs/reports/actions/wait-content-experiment-2026-11-03.md`）
 
 ## 2026-11-03 — 跟踪真实请求从提示到合法结束的内容
 
-- 重放三个种子的 24 个自由行动分叉，核对原动作、请求与结果，逐请求记录提示、处理中点和首次合法时刻的结束排序。另从同一真实状态配对改变原始符号与处理时长，使用跨 actor 的状态读出测量可恢复的内容。[研究报告](docs/reports/actions/content-timing-experiment-2026-11-03.md)
+- 重放三个种子的 24 个自由行动分叉，核对原动作、请求与结果，逐请求记录提示、处理中点和首次合法时刻的结束排序。另从同一真实状态配对改变原始符号与处理时长，使用跨 actor 的状态读出测量可恢复的内容。研究报告（`docs/reports/actions/content-timing-experiment-2026-11-03.md`）
 
 ## 2026-11-03 — 无向图内部状态驱动行动，旧任务撤出与返回
 
-- 完成三个种子的自由行动测试，分开比较启动次序、结束动作和两种等预算的训练轨迹，记录实际执行及环境接受的动作。模型自己走过的训练轨迹改善长条件的启动和空闲控制，长任务的收尾仍然失败。[研究报告](docs/reports/actions/action-return-experiment-2026-11-03.md)
-- 从已有六个完整存档继续训练，撤出和返回同一个任务家族，保存各自真实的复习暴露、已取得的能力及配对变化。[连续训练记录](data/action-return/absence-v1/report.md)
+- 完成三个种子的自由行动测试，分开比较启动次序、结束动作和两种等预算的训练轨迹，记录实际执行及环境接受的动作。模型自己走过的训练轨迹改善长条件的启动和空闲控制，长任务的收尾仍然失败。研究报告（`docs/reports/actions/action-return-experiment-2026-11-03.md`）
+- 从已有六个完整存档继续训练，撤出和返回同一个任务家族，保存各自真实的复习暴露、已取得的能力及配对变化。连续训练记录（`data/action-return/absence-v1/report.md`）
 
 ## 2026-11-02 — 启动经历、实际退出与 FP64 加速
 
-- 完成 15 个继续训练分支、120 个新端点评估分叉和 24 个额外冻结消融分叉。保留实时启动帮助、独立版本读出、删边提交与候选排序各自的实验口径。[研究结果](docs/reports/structure/coverage-exit-experiment-2026-11-02.md)
-- 完整 RTRL 可选解析 Heun 块导数，历史窗口可复用每段固定参数的连接矩阵。真实存档已核对梯度、敏感度、Adam、动作和世界，记录了 GPU 显存成本和四核多作业吞吐。[代码与复测入口](experiments/coverage_exit/README.md)
+- 完成 15 个继续训练分支、120 个新端点评估分叉和 24 个额外冻结消融分叉。保留实时启动帮助、独立版本读出、删边提交与候选排序各自的实验口径。研究结果（`docs/reports/structure/coverage-exit-experiment-2026-11-02.md`）
+- 完整 RTRL 可选解析 Heun 块导数，历史窗口可复用每段固定参数的连接矩阵。真实存档已核对梯度、敏感度、Adam、动作和世界，记录了 GPU 显存成本和四核多作业吞吐。代码与复测入口（`experiments/coverage_exit/README.md`）
 
 ## 2026-11-02 — 无向图三种子实验完成
 
-- 全部 42 个训练分支到达终点，1,680 个冻结评估和 42 份独立历史校验完成，中文结果表和 17 幅图已导出。[正式结果](docs/undirected-results-2026-10-30.md)
-- 回滚探测固定图在种子 0 偏离了预定的逐位一致性，训练与冻结评估的实际动作相同。报告修订保留原检查的失败状态，分别给出来源、计数和跨组比较的核验结果。[逐块核验](docs/evidence/undirected-2026-10-30/fixed-probe-pair-audit-2026-11-02.json)
+- 全部 42 个训练分支到达终点，1,680 个冻结评估和 42 份独立历史校验完成，中文结果表和 17 幅图已导出。正式结果（`docs/undirected-results-2026-10-30.md`）
+- 回滚探测固定图在种子 0 偏离了预定的逐位一致性，训练与冻结评估的实际动作相同。报告修订保留原检查的失败状态，分别给出来源、计数和跨组比较的核验结果。逐块核验（`docs/evidence/undirected-2026-10-30/fixed-probe-pair-audit-2026-11-02.json`）
 
 ## 2026-11-01 — 无向图实验恢复与阶段诊断
 
 - 复核 11 个已完成训练分支，按原协议、原检查点恢复，训练、评估和独立审计并行运行。窗口组只重建数值轨迹，不替没有保存的敏感度计算多余 JVP；完整 RTRL/reset 的投影核对不变。
-- [四组接口的首个配对种子](docs/evidence/undirected-2026-10-30/interim-interfaces-seed0-2026-11-01.md)区分未启动与未在合法窗口结束。另对相同冻结存档补测单独延长处理时间或空档，结果不计入原定分叉数。
-- [同预算结构核验](docs/evidence/undirected-2026-10-30/interim-131072-seed0.md)表明：本前缀中的 127 批结构探测有减弱、有生长、无实际退出；资格池中存在阈值内边，但排序未选中。该结果不证明弱边无用或任何新规则胜出。
+- 四组接口的首个配对种子（`docs/evidence/undirected-2026-10-30/interim-interfaces-seed0-2026-11-01.md`）区分未启动与未在合法窗口结束。另对相同冻结存档补测单独延长处理时间或空档，结果不计入原定分叉数。
+- 同预算结构核验（`docs/evidence/undirected-2026-10-30/interim-131072-seed0.md`）表明：本前缀中的 127 批结构探测有减弱、有生长、无实际退出；资格池中存在阈值内边，但排序未选中。该结果不证明弱边无用或任何新规则胜出。
 
 ## 2026-10-30 — 无向图与完整时间信用对照启动
 
 - 新增 `experiments/undirected/`：每个无序 pair 共享一个边参数，比较保留可学习接口与全部端口节点参与同图反馈；加入同出生函数的方向解绑控制。
 - 实现记录参数轨迹上的完整 block-RTRL，与 128/512 tick 及敏感度清空对照；保留全状态、世界、历史、优化器和敏感度的连续恢复。
 - 统一候选构造和实际损失探测，分别允许生长、渐退、联合或都不接受。新旧边可共存，不要求等量替换。
-- 126 项运行时测试、跨窗口机械信用和实际规模恢复校验通过；冻结 42 分支协议并启动训练。正式行为结果、独立全历史审计和图表仍待完成，状态见[方法记录](docs/undirected-experiment-2026-10-30.md)。
+- 126 项运行时测试、跨窗口机械信用和实际规模恢复校验通过；冻结 42 分支协议并启动训练。正式行为结果、独立全历史审计和图表仍待完成，状态见方法记录（`docs/undirected-experiment-2026-10-30.md`）。
 
 ## 2026-10-30 — 非线性回路组织与功能性生长／退出
 
@@ -195,7 +201,7 @@
 - 实现两个对称状态部分上的 plain/parallel/coupled 场，不预分配记忆或计时职责；同出生函数、参数和主要矩阵 MAC，实际结果未显示复杂场整体优势。
 - 生长与渐退按同一近期/历史损失复核并独立接受，支持共存和逐边事件记录。task 有普通完成局部收益，严格完成未显示清楚优势，实际退出为零；保留多数全删有害、部分历史损失上升等阴性证据。
 - 完成原始研究核验、CPU/GPU独立吞吐重测、故障分支原状态恢复及全部训练评估；保留未执行机械计划、首轮测试夹具失败及恢复记录。
-- 112 项新模块联合测试通过，双严格审计 1,649,206／7,413,293 项无错误；保存[报告](docs/organization-experiment-2026-10-30.md)、全部种子表、三组科学图与[完成清单](docs/evidence/organization-2026-10-30/completion.json)，旧运行源码和证据不改写。
+- 112 项新模块联合测试通过，双严格审计 1,649,206／7,413,293 项无错误；保存报告（`docs/organization-experiment-2026-10-30.md`）、全部种子表、三组科学图与完成清单（`docs/evidence/organization-2026-10-30/completion.json`），旧运行源码和证据不改写。
 
 ## 2026-10-30 — 原生交错、历史复习与长间隔
 
@@ -203,7 +209,7 @@
 - 完成 30 组训练、390 个完整检查点、1,380 个主评估及 480 个同 horizon 补充分叉。补充仅改变测量，原协议与轨迹保留；三种子是独立重复单位。
 - 保留阴性结果：宽范围在撤出前即未可靠习得，不能称长期遗忘；窄范围普通完成较高但途中错误多，历史复习没有一致整体优势。新增分阶段错误与合法时刻读出诊断。
 - 分开初始图外独立出生、旧位置恢复、实际非零与允许集合；grow 很快接近全图，更多边未解决能力获得。下一步先验证最小原生习得对照，不继续在地板分数上堆叠机制。
-- 716 项联合测试与 15,338,593 项一致性检查通过；保留首轮两项测试夹具失败及修复证据。新增[报告](docs/lifelong-experiment-2026-10-29.md)、三组图、种子表与[完成清单](docs/evidence/lifelong-2026-10-29/completion.json)，更新现行索引；旧冻结 runtime、报告和原始证据不改写。
+- 716 项联合测试与 15,338,593 项一致性检查通过；保留首轮两项测试夹具失败及修复证据。新增报告（`docs/lifelong-experiment-2026-10-29.md`）、三组图、种子表与完成清单（`docs/evidence/lifelong-2026-10-29/completion.json`），更新现行索引；旧冻结 runtime、报告和原始证据不改写。
 
 ## 2026-10-29 — 结构因素与可调空闲目标
 
@@ -211,7 +217,7 @@
 - 完成 54 组继续学习和 285 个冻结分叉。固定集合＋收缩已复现永久退出的主要保持表现；固定集合单独和候选再生长均未达到同样表现。
 - 实现 `--idle-lambda`，只使用动作前真实空闲状态构造训练罚项。λ1 大幅降低空闲误动作，但普通完成下降，保留严格完成、普通完成与漏做的全部取舍。
 - 核验 AI 评议中的 Adam 交接和候选归一化条件推导；主实验未混入额外年龄修复、混合经历或深层结构。
-- 598 项联合测试通过，六进程完整审计 8,809,499 项无错误；三个 Rλ0 精确复现旧 A2。保存[报告](docs/factors-experiment-2026-10-29.md)、所有表格、图表及[完成清单](docs/evidence/factors-2026-10-29/completion.json)。
+- 598 项联合测试通过，六进程完整审计 8,809,499 项无错误；三个 Rλ0 精确复现旧 A2。保存报告（`docs/factors-experiment-2026-10-29.md`）、所有表格、图表及完成清单（`docs/evidence/factors-2026-10-29/completion.json`）。
 
 ## 2026-10-28 — 持续循环网络的渐进连接增删
 
@@ -219,15 +225,15 @@
 - 完成三种子、两个强度的 21 组 B→A 返回训练，42 个完整端点及 210 条 CPU 评估。定向生长没有超过同强度只退出对照，保留全部阴性结果。
 - 强收缩只退出返回 A 后，B 稀疏条件严格完成 52.56%，基线 21.31%；空闲误动作同时增多，不据单一指标宣称全面提升。
 - 完成 517 项联合测试和 5,302,688 项一致性检查；三个稠密 B 精确复现旧核心状态。记录双阶段评估队列适配、用户要求的 10/12 并发及完整断点恢复。
-- 保存[报告](docs/rewiring-experiment-2026-10-28.md)、全量表格、图表、协议和[完成清单](docs/evidence/rewiring-2026-10-28/completion.json)；旧 runtime 与原始存档继续保留。
+- 保存报告（`docs/rewiring-experiment-2026-10-28.md`）、全量表格、图表、协议和完成清单（`docs/evidence/rewiring-2026-10-28/completion.json`）；旧 runtime 与原始存档继续保留。
 
 ## 2026-10-28 — 既有回路与非线性连接
 
 - 新增 `experiments/loops/`，确认九个旧稠密存档已有长度 2–128 的简单环；540 个冻结分叉比较仅自连接、去多节点环、匹配随机删边及温和插值。大幅干预有地板效应，未把损害单独归因于回路数量。
 - 从三个完整 A 存档分别继续原模型、来源平方扩展、接收者/来源交互扩展，共九组 GPU 训练；新增项零初始化，保留 h、世界、时钟、旧 Adam 和随机历史，没有硬剪连接或增加隐藏状态。
 - 完成 75 条统一 CPU 评估及消融。交互组新条件 78.13%，同参数平方组 65.84%，原模型 76.49%；旧条件降到 48.05%，更远等待仍只有 2.92%。新增项被实际使用，但没有全面能力或参数效率提升。
-- 三个 baseline 的参数、Adam、h、动作/数据哈希精确复现旧 BP64；阶段名称元数据差异单列。两个汇总共 444,487 项一致性检查通过，完整测试与文件哈希见[完成清单](docs/evidence/loops-2026-10-28/completion.json)。
-- 新增[报告](docs/loops-experiment-2026-10-28.md)、冻结协议、原始存档、种子级表格与图；现行索引更新，旧模型、运行代码、研究快照及原始数据继续保留。
+- 三个 baseline 的参数、Adam、h、动作/数据哈希精确复现旧 BP64；阶段名称元数据差异单列。两个汇总共 444,487 项一致性检查通过，完整测试与文件哈希见完成清单（`docs/evidence/loops-2026-10-28/completion.json`）。
+- 新增报告（`docs/loops-experiment-2026-10-28.md`）、冻结协议、原始存档、种子级表格与图；现行索引更新，旧模型、运行代码、研究快照及原始数据继续保留。
 
 ## 2026-10-27 — 独立读出与前向时间信用
 
@@ -236,7 +242,7 @@
 - 对比 BPTT、只训读出、对称/随机反馈前向资格迹、清空和打乱对照。对称局部新条件 23.79%，BPTT 76.49%；持续对角迹未优于清空，保留全部阴性结果。
 - 旧经历参与两种学习规则；复访中旧能力保持有局部改善，新条件主要平台或波动。固定表征统计量与批量岭回归数值等价，未推广为动态语义融合。
 - 记录执行恢复和测量后端修订，统一重测 480 条 CPU 复访分叉，保留原 CUDA 数据；224 项联合测试、最终存档级审计通过。
-- 新增[完整报告](docs/credit-experiment-2026-10-27.md)、紧凑证据、图表与等参数结构后续方案；旧实验源码和协议保持冻结。
+- 新增完整报告（`docs/credit-experiment-2026-10-27.md`）、紧凑证据、图表与等参数结构后续方案；旧实验源码和协议保持冻结。
 
 ## 2026-10-27 — 连续状态诊断与新旧活动学习
 
@@ -244,7 +250,7 @@
 - 180 个自主评估和 72 个额外诊断分支拆开内容可读性、阶段/计时、完成与取消后的动作；36 个重复基线只作一致性核验。记录配对读出分母、同时错误模式与普通/严格完成差异。
 - 当前学习旧/新条件为 56.39/76.49%，监督重放为 89.39/65.82%；128 tick 梯度有局部收益，未解决更远等待。本次共激活混合新条件仅 1.45%，纯局部组始终 WAIT，保留全部阴性结果。
 - 核对用户提供的 Nature 可塑性论文及官方代码。另行冻结只读终点观察定义，检测到共激活组高饱和与共同活动集中；未实施单元替换，也未将终点指标称为长期可塑性证明。
-- 保存[完整报告](docs/integration-experiment-2026-10-27.md)、冻结协议、三种子数据与图表。119 项联合测试、12 项只读观察测试及 243,590 项汇总审计通过；完整检查点、原有源码与旧经历库保持。长等待密集控制精确复现旧 B_current，不增加独立统计样本。
+- 保存完整报告（`docs/integration-experiment-2026-10-27.md`）、冻结协议、三种子数据与图表。119 项联合测试、12 项只读观察测试及 243,590 项汇总审计通过；完整检查点、原有源码与旧经历库保持。长等待密集控制精确复现旧 B_current，不增加独立统计样本。
 
 ## 2026-10-27 — 完整连续状态、长等待与重放
 
@@ -252,7 +258,7 @@
 - 冻结协议后完成三种子、七个基础组共 21 次训练，以及从相同完整状态出发的四种适应方式共 12 次延续训练；315 次冻结分叉分开实际模型控制与教师内容读出。
 - c128 配对跨边界严格完成率从连续的 94.44% 降到清空后的 2.59%；容量增加改善 IID，但状态连续性未自动解决长等待外推。
 - B 当前学习旧/新条件为 60.09/82.09%，当前重复为 52.65/76.70%，旧经历重放为 91.97/63.82%。报告单列重放计算与 105 MiB 存储成本，以及稀疏条件的空闲误动作、普通完成与严格完成的差别。
-- 保存[完整报告](docs/continuity-experiment-2026-10-27.md)、协议、来源/配对审计、三种子原始计数和图表。55 项测试、真实训练检查点 CUDA 中断恢复、12 类汇总拒绝检查通过；所有最终检查点与冻结源码校验一致。旧实验和原始设计保持。
+- 保存完整报告（`docs/continuity-experiment-2026-10-27.md`）、协议、来源/配对审计、三种子原始计数和图表。55 项测试、真实训练检查点 CUDA 中断恢复、12 类汇总拒绝检查通过；所有最终检查点与冻结源码校验一致。旧实验和原始设计保持。
 
 ## 2026-10-26 — 持续动力学与时间控制
 
@@ -260,7 +266,7 @@
 - 新增 `experiments/dynamics/`：一次性命令的双任务时间环境、冻结/学习连续循环及时间感知 GRU，包含替换、取消和无输入期间自主完成。
 - 两次预实验后冻结中点示范协议；完成三个种子、三种模型共九组训练，测试 2,688 条独立流、135,123 个可完成请求。
 - IID 严格完成率冻结/学习循环/GRU 为 88.56/98.66/64.17%；学习循环的长等待结果降至 31.42%。配对状态干预、积分步长和时钟校准对照均单列，未声称持续知识积累或通用架构突破。
-- 保存[完整报告](docs/dynamics-experiment-2026-10-26.md)、协议、预实验、三种子证据和图表；52 项新测试通过，九个检查点的 IID 回放一致。事后内容诊断仅重读冻结模型，不训练或调参。
+- 保存完整报告（`docs/dynamics-experiment-2026-10-26.md`）、协议、预实验、三种子证据和图表；52 项新测试通过，九个检查点的 IID 回放一致。事后内容诊断仅重读冻结模型，不训练或调参。
 
 ## 2026-10-26 — 消耗式规划与共享内部计算
 
@@ -268,14 +274,14 @@
 - 废弃被简单策略 1,650 题全解的首版生成器；冻结随机分配任务，完成 620 题启发式与反事实审计。
 - 两次验证集试跑后冻结主协议，完成三种子、四种结构共 12 组 GPU 训练、4,224 道测试题及 660 道配对搜索题。
 - 配对子集浅层贪心 27.58%、共享四轮 21.82%、学习引导外部搜索 88.33%；无学习搜索的事后对照为 61.52%。共享模型额外迭代未形成稳定收益，报告区分参数、核心调用、模拟转移及耗时。
-- 保存[完整报告](docs/planning-experiment-2026-10-26.md)、机器可读证据、全部测试题与预测计划；293 项测试通过，打包后独立重放 58,872 条候选计划结果一致。原始设计草案及已有实验保持。
+- 保存完整报告（`docs/planning-experiment-2026-10-26.md`）、机器可读证据、全部测试题与预测计划；293 项测试通过，打包后独立重放 58,872 条候选计划结果一致。原始设计草案及已有实验保持。
 
 ## 2026-10-26 — 交错经历与记忆巩固
 
 - 新增 `experiments/consolidation/`：共享 MLP、有限真实经历库及重复/部分共享/上下文冲突/可观察规则修订环境。
 - 完成三个种子、两种输入日程、三种更新方式共 18 组 GPU 训练；当前复习与历史重放按外界经历、初始化、更新次数及存储容量配对。
 - 交替组历史 A0 从当前复习的 49.03% 提升到重放的 94.63%，当前三任务保持约 96%；记录早期新旧适应权衡及有限联合区域外推。
-- 保存[完整报告](docs/reports/memory/consolidation-experiment-2026-10-26.md)、源代码指纹、自包含证据、图表和检查点；三个新实验目录共 151 项测试通过。没有引入永久保护连接或声称学会自主重要性选择。
+- 保存完整报告（`docs/reports/memory/consolidation-experiment-2026-10-26.md`）、源代码指纹、自包含证据、图表和检查点；三个新实验目录共 151 项测试通过。没有引入永久保护连接或声称学会自主重要性选择。
 
 ## 2026-10-26 — 持续流、局部学习与渐进连接
 
@@ -283,7 +289,7 @@
 - 完成 43 万参数原型的三种子 GPU 训练。真实二值奖励训练写入后标准测试约 90.83%，8,384 个连续事件下约 89.89%，旧 A 回测仍仅约 40.85%。
 - 实测活动相关局部更新与 A→B→A 遗忘；单层 delta 与 BP 等价，频率稳态未学会本任务，奖励局部更新可学习但仍遗忘。
 - 结构实验扩大至 65,600 个潜在权重，允许新边出生而旧边逐步退出。预算硬剪有即时损害；自由组扩容至接近稠密，未显示优于相当容量静态组的长期保持。
-- 新增[总报告](docs/streaming-experiment-2026-10-26.md)、[局部学习补充](docs/streaming-local-notes-2026-10-26.md)、机器可读证据、结果图与复现入口。原 LIF 执行逻辑和原始草案保持原有内容。
+- 新增总报告（`docs/streaming-experiment-2026-10-26.md`）、局部学习补充（`docs/streaming-local-notes-2026-10-26.md`）、机器可读证据、结果图与复现入口。原 LIF 执行逻辑和原始草案保持原有内容。
 
 ## 2026-10-26 — 持续记忆与循环训练原型
 
@@ -291,13 +297,13 @@
 - 使用项目独立 CUDA 环境，在 RTX 4060 Ti 上完成三组种子的监督训练、读取预算对照与真实二值奖励适应，保存最后检查点、配置、代码指纹及独立测试结果。
 - 实测两条事实任务的 GRU 长间隔遗忘；显式存档保持性属于结构预设。补足读取预算后，简单循环达到同等成绩；联合循环和自评没有显示额外收益。
 - 新任务通过二值奖励从约 55.40% 提升至 100%，所测旧任务保持 100%；结果限于监督预训练后的短期适应。未使用 SkyPile，未验证大型语言模型或终身学习。
-- 新增[完整报告](docs/persistent-experiment-2026-10-26.md)、机器可读证据与结果图；45 项任务和模型测试通过。历史 LIF 执行逻辑未在此实验中改变。
+- 新增完整报告（`docs/persistent-experiment-2026-10-26.md`）、机器可读证据与结果图；45 项任务和模型测试通过。历史 LIF 执行逻辑未在此实验中改变。
 
 ## 2026-10-26 — 文档与脚本整理
 
 - 重写入口文档和现行三卷：明确经验持续改变同一个学习系统的目标，将架构假说、标定工作点与已验证能力分开；持续学习以外的子目标、迁移与泛化仍需独立验证。
 - 收窄历史结论：65.8% 对应持续输入四分类接口学习，100% 对应特定小任务 RNN；201 项逐位对齐只支持历史移植一致性。修正当前 `rnn2snn.py` 为 166 节点的实现说明。
-- 原三卷原文保存为 [design-2026-10-25.md](docs/archived/design-2026-10-25.md)、[experiments-2026-10-25.md](docs/archived/experiments-2026-10-25.md)、[reference-2026-10-25.md](docs/archived/reference-2026-10-25.md)，保留 2026-10-22 原草案与旧变更记录。
+- 原三卷原文保存为 `docs/archived/design-2026-10-25.md`、`docs/archived/experiments-2026-10-25.md`、`docs/archived/reference-2026-10-25.md`，保留 2026-10-22 原草案与旧变更记录。
 - 主入口统一为 `scripts/run.py`，`test/run.py` 保留兼容；脚本按历史实验、独立原型、诊断、基线和退役版本整理到 `experiments/`。
 - 现行文档校验入口为 `scripts/check_docs.py`，旧三卷校验工具移入 `scripts/historical/`；`scripts/align_layers.py` 继续用于历史移植对齐。
 - 框架说明补充 dataclass 默认值、配置指纹和结果辅助命令的限制，明确 `sig_episode`、`sig_scalar`、`ho_frozen` 的已知对照问题；本轮没有修复这些执行行为或新增机制有效性的实验结论。

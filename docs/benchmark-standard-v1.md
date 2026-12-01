@@ -14,7 +14,7 @@
 | `seq_fashion_delay` | Fashion-MNIST 5 组二分类对（0/1, 2/3, …, 8/9），`14×56` 行扫描 + `6` 拍白噪声延迟（`σ=0.12`, 共 `20` 拍） | 训练 `2,500`（`1,250/类`），测试 `1,000`（`500/类`） | `6 epochs × 5 batches/ep = 30` 步，`batch_size=500` | 低维跨类别二分类遗忘抑制 + 延迟保持 + 突发噪声抗扰 | [tasks.py](../experiments/continual_benchmark/tasks.py) |
 | `seq_pmnist_delay` | Permuted-MNIST 5 任务 10 分类（`T0` 恒等，`T1..T4` 独立像素置换），`14×56` + `6` 拍延迟噪声（共 `20` 拍） | 训练 `2,500`（`250/类`），测试 `1,000`（`100/类`） | `6 epochs × 5 batches/ep = 30` 步，`batch_size=500` | 高干扰 10 类随机置换下的顶树突长程记忆保持与子空间隔离 | [tasks.py](../experiments/continual_benchmark/tasks.py) |
 | `seq_rotmnist` | Rotated-MNIST 5 域 10 分类（`0°, 25°, 50°, 75°, 100°` 连续旋转），`14×56` 扫描，`delay=0` | 训练 `2,500`（`250/类`），测试 `1,000`（`100/类`） | `6 epochs × 5 batches/ep = 30` 步，`batch_size=500` | 几何流形渐进偏移下的可塑性-稳定性权衡与前向/后向迁移 | [tasks.py](../experiments/continual_benchmark/tasks.py) |
-| **既有静态对比与闭环历史基线** | `Permuted-MNIST 10T`、`Split-Fashion Domain-IL/Task-IL`（`784→256→256` MLP）；两地点闭环 `two-site-v1` | — | 按对应冻结协议独立运行 | 静态 MLP 大网络对比参照；既有闭环历史不变锚点 | [外标 CL 审计](evidence/standard-cl-audit/README.md) · [two-site-v1](two-site-v1.md) |
+| **既有静态对比与闭环历史基线** | `Permuted-MNIST 10T`、`Split-Fashion Domain-IL/Task-IL`（`784→256→256` MLP）；两地点闭环 `two-site-v1` | — | 按对应冻结协议独立运行 | 静态 MLP 大网络对比参照；早期闭环历史锚点（历史目录与原档已封存于 Git Tag `archive/pre-v3-2026-12-01`） | `archive/pre-v3-2026-12-01` |
 
 ---
 

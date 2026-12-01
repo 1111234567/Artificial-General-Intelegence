@@ -16,8 +16,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from experiments.pulse_game.v4_core import _cap_sym_eigs, _make_orth_proj
-
 CB_N_BLOCKS = 4
 CB_BLOCK_SIZE = 16
 CB_H_DIM = CB_N_BLOCKS * CB_BLOCK_SIZE  # 64
@@ -25,6 +23,27 @@ CB_D_CROSS = 8
 CB_M_FEAT = 192
 CB_TAU_D = 0.03
 CB_KAPPA_D = 0.90
+
+
+def _cap_sym_eigs(cov: torch.Tensor, max_eig: float) -> torch.Tensor:
+    if cov.device.type == "cuda" and int(cov.shape[-1]) <= 65:
+        c_cpu = cov.detach().cpu()
+        sym = 0.5 * (c_cpu + c_cpu.transpose(-1, -2))
+        evals, evecs = torch.linalg.eigh(sym)
+        evals = evals.clamp(min=0.0, max=float(max_eig))
+        return ((evecs * evals.unsqueeze(-2)) @ evecs.transpose(-1, -2)).to(cov.device)
+    sym = 0.5 * (cov + cov.transpose(-1, -2))
+    evals, evecs = torch.linalg.eigh(sym)
+    evals = evals.clamp(min=0.0, max=float(max_eig))
+    return (evecs * evals.unsqueeze(-2)) @ evecs.transpose(-1, -2)
+
+
+def _make_orth_proj(cov: torch.Tensor, beta: float) -> torch.Tensor:
+    d = int(cov.shape[-1])
+    eye = torch.eye(d, device=cov.device, dtype=cov.dtype)
+    if cov.ndim == 3:
+        eye = eye.unsqueeze(0).expand(cov.shape[0], d, d)
+    return torch.linalg.solve(eye + float(beta) * cov, eye)
 
 
 def init_organism_weights(

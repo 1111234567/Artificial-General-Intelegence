@@ -12,14 +12,90 @@ inputs, zero replay) plus one lightweight CPU offline synthetic track:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import gzip
 import math
 from pathlib import Path
+import struct
+import urllib.request
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
-from experiments.pulse_game.standard_cl_benchmark import ensure_idx_dataset
+MNIST_MIRRORS = (
+    "https://ossci-datasets.s3.amazonaws.com/mnist/",
+    "https://storage.googleapis.com/cvdf-datasets/mnist/",
+)
+FASHION_MIRRORS = (
+    "http://fashion-mnist.s3-website.eu-central-1.amazonaws.com/",
+    "https://github.com/zalandoresearch/fashion-mnist/raw/master/data/fashion/",
+)
+IDX_FILES = (
+    "train-images-idx3-ubyte.gz",
+    "train-labels-idx1-ubyte.gz",
+    "t10k-images-idx3-ubyte.gz",
+    "t10k-labels-idx1-ubyte.gz",
+)
+
+_IDX_MEM_CACHE: dict[tuple[str, str], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
+def _parse_idx_images(gz_bytes: bytes) -> np.ndarray:
+    raw = gzip.decompress(gz_bytes)
+    magic, n, rows, cols = struct.unpack(">IIII", raw[:16])
+    if magic != 2051:
+        raise ValueError(f"Invalid IDX image magic {magic}")
+    arr = np.frombuffer(raw, dtype=np.uint8, offset=16).reshape(n, rows * cols)
+    return (arr.astype(np.float32) / 255.0).copy()
+
+
+def _parse_idx_labels(gz_bytes: bytes) -> np.ndarray:
+    raw = gzip.decompress(gz_bytes)
+    magic, n = struct.unpack(">II", raw[:8])
+    if magic != 2049:
+        raise ValueError(f"Invalid IDX label magic {magic}")
+    return np.frombuffer(raw, dtype=np.uint8, offset=8).astype(np.int64).copy()
+
+
+def ensure_idx_dataset(name: str, data_dir: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Download (with multi-mirror fallback) and load standard MNIST or Fashion-MNIST."""
+    if name not in ("mnist", "fashion"):
+        raise ValueError(f"Unknown dataset {name!r}")
+    mirrors = MNIST_MIRRORS if name == "mnist" else FASHION_MIRRORS
+    sub = data_dir / "raw" / name
+    cache_key = (name, str(sub.resolve()))
+    cached = _IDX_MEM_CACHE.get(cache_key)
+    if cached is not None:
+        return tuple(arr.copy() for arr in cached)  # type: ignore[return-value]
+    sub.mkdir(parents=True, exist_ok=True)
+
+    for fname in IDX_FILES:
+        fpath = sub / fname
+        if fpath.is_file() and fpath.stat().st_size > 1000:
+            continue
+        last_err: Exception | None = None
+        for base in mirrors:
+            url = base + fname
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "agi-benchmark/1.0"})
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    payload = resp.read()
+                if len(payload) < 100 or payload[:2] != b"\x1f\x8b":
+                    raise ValueError(f"Invalid gzip response from {url}")
+                fpath.write_bytes(payload)
+                last_err = None
+                break
+            except Exception as exc:
+                last_err = exc
+        if last_err is not None and not fpath.is_file():
+            raise RuntimeError(f"Failed to download {fname} for {name} from all mirrors: {last_err}")
+
+    x_tr = _parse_idx_images((sub / IDX_FILES[0]).read_bytes())
+    y_tr = _parse_idx_labels((sub / IDX_FILES[1]).read_bytes())
+    x_te = _parse_idx_images((sub / IDX_FILES[2]).read_bytes())
+    y_te = _parse_idx_labels((sub / IDX_FILES[3]).read_bytes())
+    _IDX_MEM_CACHE[cache_key] = (x_tr, y_tr, x_te, y_te)
+    return tuple(arr.copy() for arr in _IDX_MEM_CACHE[cache_key])  # type: ignore[return-value]
 
 
 @dataclass

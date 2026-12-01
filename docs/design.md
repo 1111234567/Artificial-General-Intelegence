@@ -1,9 +1,9 @@
 # 项目核心主文档：架构、死规矩、拐杖台账与演进路线
 
-> **本页是项目的唯一现行核心文档**（更新于 2026-12-01）。打开这一页就能看清：**我们在造什么、有哪些红线不能碰、当前主线模型每一步到底怎么算、代码里还留着哪几根“人工拐杖”、以及接下来一步步怎么往真自组织推进。**
+> **本页是项目的唯一现行核心文档**（更新于 2026-12-01）。打开这一页就能看清：**我们在造什么、有哪些红线不能碰、当前主线模型每一步到底怎么算、代码里还留着哪几根“人工拐杖”、接下来一步步怎么往真自组织推进，以及整个精简后仓库每个目录的现行分工。**
 >
 > - 全局研究结论与证据总表见 [agi.md](../agi.md) · 历轮实验数字索引见 [experiments.md](experiments.md) · 参考文献核验见 [reference.md](reference.md) · `genomic-agent-v2` 盲测数据见 [v2 证据报告](evidence/genomic-agent-v2/README.md)。
-> - 10 月–11 月逐项历史机制复核表已完整归档至 [design-2026-11-30.md](archived/design-2026-11-30.md)，旧三卷原件见 [文档归档目录](archived/README.md)。
+> - 2026-12-01 之前的十月–十一月历史机制复核表、早期草稿、单轮旧报告、`src/test` 旧脉冲框架与旧实验包已完整封存于远端 Git Tag `archive/pre-v3-2026-12-01`（需要核对时执行 `git checkout archive/pre-v3-2026-12-01` 即可完整检出）。
 
 ---
 
@@ -114,3 +114,19 @@
    - **硬验收判据**：在突发切换期相比强制每拍盲猜显著降低高代价失误率，且在规则熟练后自主收敛回少步直答。
 3. **阶段 3（跳出 12 维开关盒）：拆 `C4` 后半步**  
    - 在保留高 GPU 吞吐的前提下，构建**局部视野二维因果觅食与机关世界**（稳定运动物理映射 + 周期翻转的物体/气味因果规则），检验系统能否自然分化出“管空间导航/物理推演的慢稳定环路”与“管当前物性奖惩的快适应环路”。
+
+---
+
+## 六、仓库精简结构与活文档实时同步规矩
+
+2026-12-01 在将全部 10–11 月历史代码、单轮旧报告与历史数据包封存至 `archive/pre-v3-2026-12-01` 后，`main` 分支已收口为**零冗余的现行活跃主线工作区**：
+
+| 顶层目录 | 现行职责与保留内容 | 进入入口 |
+|---|---|---|
+| `experiments/` | **唯二现行实验包**：主线基因发育异构体 `genomic_agent/`（含已冻结的 `v1` 原型与严格同参数 `v2` 套件）与跨版本外部公开持续学习基准 `continual_benchmark/`（已彻底解耦任何历史依赖） | [实验包总览](../experiments/README.md) · [genomic_agent](../experiments/genomic_agent/README.md) · [continual_benchmark](../experiments/continual_benchmark/README.md) |
+| `scripts/` | **唯二基础设施**：全仓 Markdown 编码/全链接门禁 `check_docs.py`（自动遍历全仓 `.md`），以及本机/双机 LPT 动态工作窃取调度器 `dual_gpu.py` + `scheduler/` + 调度器单测 `tests/` | [工具说明](../scripts/README.md) |
+| `docs/` | **精简核心文档 + 四组有效正式证据**：6 篇核心文档（`design.md`, `experiments.md`, `benchmark-standard-v1.md`, `graph-parameter-terms.md`, `reference.md`, `README.md`）与 `evidence/` 下的 `genomic-agent-v2`、`genomic-agent-v1`、`continual-standard-v1`、`self-evolving-v6` | [文档目录](README.md) · [证据地图](evidence/README.md) |
+| `data/` | **精简运行数据缓存**：仅保留 `genomic-agent-v2/checkpoints/`（21 个 `.pt` 演化基因检查点）、`standard-cl/`（MNIST/Fashion-MNIST IDX 缓存与对照套件）、`ssh/desk-t3c3gmf-known-hosts` 与本说明索引 | [本机数据索引](../data/README.md) |
+
+> [!IMPORTANT]
+> **活文档同步硬规矩（防再次写散）**：今后只要改动主线模型的神经元/突触更新方程、发育基因组编码、拆除或新增 `C1–C4` 中的任一根拐杖、或新增/重构 `experiments/` 与 `scripts/` 模块，**必须在同一笔提交内同步更新本页 `docs/design.md`**（以及对应模块说明和 `CHANGELOG.md`），绝不允许再把核心设计散落在单次脚本或临时报告里。

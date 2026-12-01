@@ -74,47 +74,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     pd = sub.add_parser("dispatch", help="Run LPT dynamic work-stealing suite across local/remote GPUs")
     _add_remote_flags(pd)
-    pd.add_argument(
-        "--suite",
-        choices=(
-            "stage1", "v3_modular", "v3_noisy_tv", "v3_sequence", "v3_online", "v3_online_fair",
-            "v4_b1_continuous", "v4_b2_compress", "v4_b3_seq", "v4_b4_unified",
-            "v5_p1_sleep_dendrite", "v5_p2_a8", "v5_p2_cont2d",
-            "stage3_speciated", "stage3_inquiry", "stage2_discrete", "stage2_continuous", "manifest",
-        ),
-        required=True,
-    )
-    pd.add_argument("--variant", choices=("standard", "holdout"), default="standard")
+    pd.add_argument("--suite", choices=("continual_benchmark", "manifest"), required=True)
     pd.add_argument("--workers", choices=("both", "local", "remote"), default="local")
     pd.add_argument("--no-sync", action="store_true")
     pd.add_argument("--output", required=True)
     pd.add_argument("--resume", action="store_true")
     pd.add_argument("--manifest", default="")
+    pd.add_argument("--tracks", default="")
     pd.add_argument("--arms", default="")
     pd.add_argument("--seeds", default=None)
-    pd.add_argument("--modes", default="context_reversal")
-    pd.add_argument("--dataset", default=str(ROOT / "data" / "two-site-v1"))
-    pd.add_argument("--explore-gens", type=int, default=650)
-    pd.add_argument("--polish-gens", type=int, default=150)
-    pd.add_argument("--steps-per-era", type=int, default=None)
-    pd.add_argument("--era0-gens", type=int, default=80)
-    pd.add_argument("--era-gens", type=int, default=120)
-    pd.add_argument("--era1-gens", type=int, default=120)
-    pd.add_argument("--era2-gens", type=int, default=240)
-    pd.add_argument("--era3-gens", type=int, default=240)
-    pd.add_argument("--era4a-gens", type=int, default=60)
-    pd.add_argument("--era4b-gens", type=int, default=60)
-    pd.add_argument("--batch-lives", type=int, default=32)
-    pd.add_argument("--clone-count", type=int, default=64)
-    pd.add_argument("--action-dims", default="4,8")
-    pd.add_argument("--ports", type=int, default=None)
-    pd.add_argument("--visits", type=int, default=None)
-    pd.add_argument("--width", type=int, default=16)
-    pd.add_argument("--pop-size", type=int, default=192)
-    pd.add_argument("--generations", type=int, default=None)
-    pd.add_argument("--exploration", type=float, default=None)
+    pd.add_argument("--data-dir", default="data/standard-cl")
 
-    pt = sub.add_parser("pytest", help="Run local, verify-both, or work-stealing sharded pytest")
+    pt = sub.add_parser("pytest", help="Run local, verify-both, or sharded pytest")
     _add_remote_flags(pt)
     pt.add_argument("--mode", choices=("local", "verify-both", "shard"), default="local")
     pt.add_argument("--workers", choices=("both", "local", "remote"), default="local")

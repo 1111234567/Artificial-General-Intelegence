@@ -1,7 +1,0 @@
-# No prior teaching in the sensory controller
-
-Six additional continuations start from the earlier sealed `sense` checkpoint at each birth, where the eight-unit sensory controller was fitted by sampled returns. The matched independent-mixed arm in the main batch starts from `sense_guided`, which received auxiliary cue, chosen-door and gate targets. Both parental groups inherited the same frozen body and write rule. The comparison concerns training history of the sensory controller.
-
-The new continuations exactly reuse the return-only independent-mixed course and optimizer from the main batch. They receive 360 updates of 48 six-visit lives, identical world/order/uniform/inversion draws and identical E/R clocks at each birth and update. The body and inherited write rule remain frozen. Every run uses a fresh optimizer and logs the same sampled outcomes. The main-arm sources and protocol stay fixed.
-
-Assessment uses the two unseen near event orders from the paired behavioral panel and the frozen primary scoring rule. For each birth, compare the old return-only controller before and after the new course, and compare the two continuations with and without past sensory-controller guidance after the same new course. The primary slice uses misleading local displays in opposite-real-door switch-backs with a previous local receipt. Aggregate equally across births and report fixed-seed paired birth bootstrap intervals along with all six effects. This extension adds no new criterion to the original factorial comparison.
