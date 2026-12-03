@@ -19,6 +19,7 @@ DEFAULT_PYTEST_TARGETS = (
     "experiments/genomic_agent/tests/test_genomic_agent.py",
     "experiments/genomic_agent/tests/test_genomic_agent_v2.py",
     "experiments/genomic_agent/tests/test_genomic_agent_v3.py",
+    "experiments/genomic_agent/tests/test_minimal_graph.py",
     "experiments/continual_benchmark/tests/test_continual_benchmark.py",
     "scripts/tests/test_scheduler.py",
 )

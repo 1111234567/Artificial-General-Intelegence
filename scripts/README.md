@@ -15,7 +15,7 @@
 # 全仓文档与本地链接自动检查（覆盖全仓所有 .md）
 .\.venv\Scripts\python.exe -B scripts/check_docs.py --verbose
 
-# 本地运行全仓五套活跃单测（genomic_agent v1/v2/v3 + continual_benchmark + scheduler）
+# 本地运行全仓六套活跃单测（genomic_agent v1/v2/v3/minimal_graph + continual_benchmark + scheduler）
 .\.venv\Scripts\python.exe -B scripts/dual_gpu.py pytest --mode local
 
 # 查看双机算力与待同步状态（仅在需连副机协同运行时使用）

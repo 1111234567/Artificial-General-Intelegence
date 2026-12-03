@@ -1,13 +1,13 @@
-"""Training, blind n=20 evaluation, lesion, and zero-shot body-scaling runner for `genomic-agent-v3`."""
+"""Pure-return CRN Antithetic Adam-SNES trainer, blind `n=20` evaluator, lesion, & scaling runner (`genomic-agent-v3`)."""
 
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict, dataclass
 import json
 import math
-import time
-from dataclasses import asdict, dataclass
 from pathlib import Path
+import time
 from typing import Any
 
 import numpy as np
@@ -40,7 +40,6 @@ from experiments.genomic_agent.v3_organism import (
     MixedHorizonRevisitWorld,
     build_v3_handcrafted_baseline,
     run_v3_adult_life,
-    run_v3_embryonic_rollout,
 )
 from experiments.genomic_agent.world import DEV_WORLD_SEEDS, EVAL_WORLD_SEEDS
 
@@ -89,27 +88,20 @@ HIGHER_IS_BETTER: dict[str, bool] = {
 
 @dataclass(frozen=True)
 class V3TrainConfig:
-    """Strict equal-budget hybrid Meta-TBPTT + Antithetic SNES training schedule."""
+    """Equal-budget CRN Antithetic Rank-Shaped Adam-SNES optimizing pure `overall_return`."""
 
     num_neurons: int = 64
-    meta_steps_p1: int = 8
-    meta_steps_p2: int = 4
-    meta_batch_reps: int = 3
-    meta_trunc_len: int = 50
-    meta_lr_p1: float = 0.004
-    meta_lr_p2: float = 0.003
-    evo_gens_p1: int = 24
-    evo_gens_p2: int = 12
-    evo_pop_pairs: int = 20
+    init_pop: int = 128
+    evo_gens: int = 160
+    evo_pop_pairs: int = 32
     evo_birth_reps: int = 2
-    evo_chunk_cands_default: int = 41
-    evo_chunk_cands_rich: int = 21
-    evo_sigma_start: float = 0.18
-    evo_sigma_mid: float = 0.07
-    evo_sigma_end: float = 0.025
-    evo_lr: float = 0.06
+    evo_chunk_cands_default: int = 65
+    evo_chunk_cands_rich: int = 65
+    evo_sigma_start: float = 0.22
+    evo_sigma_end: float = 0.03
+    evo_lr_start: float = 0.08
+    evo_lr_end: float = 0.025
     dev_eval_birth_reps: int = 4
-    detach_pred_from_h: bool = True
 
     def chunk_cands_for(self, arch_name: str) -> int:
         return int(self.evo_chunk_cands_rich if arch_name == "v3_homo_rich_rule" else self.evo_chunk_cands_default)
@@ -136,30 +128,12 @@ def make_v3_world(
 def compute_v3_dev_fitness(
     metrics: dict[str, float],
     *,
-    world_kind: str,
+    world_kind: str = "mixed_revisit",
     use_world_pred: bool = True,
 ) -> float:
-    """Scalar dev-world objective aligned with rapid novel rule adaptation, revisit, and long-delay retention."""
-    pred_bonus = 0.35 * float(metrics.get("pred_mse_drop", 0.0)) if use_world_pred else 0.0
-    if world_kind == "mixed_revisit":
-        return float(
-            1.6 * float(metrics["post_switch_return"])
-            + 1.3 * float(metrics.get("revisit_first4_acc", metrics["old_return_first3_acc"]))
-            + 0.7 * float(metrics.get("long_delay_commit_acc", metrics["delay_commit_acc"]))
-            + 0.7 * float(metrics["probe_efficiency"])
-            + 0.4 * float(metrics["era0_late_acc"])
-            - 0.018 * float(metrics["novel_steps_to_mastery"])
-            + pred_bonus
-        )
-    return float(
-        1.7 * float(metrics["post_switch_return"])
-        + 1.0 * float(metrics["delay_commit_acc"])
-        + 0.8 * float(metrics["probe_efficiency"])
-        + 0.8 * float(metrics["old_return_first3_acc"])
-        + 0.4 * float(metrics["era0_late_acc"])
-        - 0.018 * float(metrics["novel_steps_to_mastery"])
-        + pred_bonus
-    )
+    """Pure lifetime return fitness (`overall_return`), zero sub-metric weighting cocktails."""
+    del world_kind, use_world_pred
+    return float(metrics["overall_return"])
 
 
 def _genome_to_vec(genome: V3GenomeType) -> torch.Tensor:
@@ -175,58 +149,6 @@ def _load_vec_inplace(genome: V3GenomeType, vec: torch.Tensor) -> None:
         offset += n
 
 
-def _run_v3_meta_tbptt_phase(
-    genome: V3GenomeType,
-    *,
-    world_kind: str,
-    steps: int,
-    batch_reps: int,
-    trunc_len: int,
-    lr: float,
-    use_world_pred: bool,
-    detach_pred_from_h: bool,
-    seed_offset: int,
-    world_cfg: Any,
-    device: torch.device,
-) -> list[dict[str, Any]]:
-    """Direct gradient-through-unrolled-plasticity optimization over dev worlds (differentiable 279 params)."""
-    if steps <= 0:
-        return []
-    opt = torch.optim.Adam(genome.parameters(), lr=lr, weight_decay=1e-5)
-    seeds_rep = list(DEV_WORLD_SEEDS) * int(batch_reps)
-    world = make_v3_world(world_kind, seeds_rep, split="dev", world_cfg=world_cfg, device=device)
-    n_chunks = max(1, (world.total_ticks + int(trunc_len) - 1) // int(trunc_len))
-    history: list[dict[str, Any]] = []
-
-    for st in range(1, int(steps) + 1):
-        b_seed = seed_offset + st
-        gs = sample_gumbel_stream(world.total_ticks, world.batch_size, world.action_dim, seed=b_seed * 97 + 13, device=device)
-        opt.zero_grad(set_to_none=True)
-
-        losses_val: list[float] = []
-
-        def _backward_chunk(chunk_loss: torch.Tensor) -> None:
-            losses_val.append(float(chunk_loss.detach().item()))
-            (chunk_loss / float(n_chunks)).backward()
-
-        _, met = run_v3_embryonic_rollout(
-            genome,
-            world,
-            birth_seed=b_seed,
-            trunc_len=trunc_len,
-            use_world_pred=use_world_pred,
-            plastic=True,
-            gumbel_stream=gs,
-            detach_pred_from_h=detach_pred_from_h,
-            on_chunk_loss=_backward_chunk,
-        )
-        torch.nn.utils.clip_grad_norm_(genome.parameters(), 2.0)
-        opt.step()
-        fit = compute_v3_dev_fitness(met, world_kind=world_kind, use_world_pred=use_world_pred)
-        history.append({"step": st, "fitness": round(fit, 4), "loss": round(sum(losses_val) / max(1, len(losses_val)), 4)})
-    return history
-
-
 @torch.no_grad()
 def _evaluate_candidate_vecs_on_dev(
     genome: V3GenomeType,
@@ -237,12 +159,16 @@ def _evaluate_candidate_vecs_on_dev(
     use_world_pred: bool,
     chunk_cands: int,
     world_cache: dict[int, Any],
-    gumbel_cache: dict[tuple[int, int], torch.Tensor],
+    gumbel_cache: dict[tuple[int, tuple[int, ...]], torch.Tensor],
     world_cfg: Any,
     device: torch.device,
     birth_draws_list: list[Any] | None = None,
 ) -> tuple[list[float], list[dict[str, float]]]:
-    """Evaluate `K` flattened genome vectors in batched adult execution (`torch.no_grad()` + turnover)."""
+    """Evaluate `K` flattened genome vectors in batched adult execution (`torch.no_grad()` + CRN)."""
+    if device.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+
     orig_vec = _genome_to_vec(genome).clone()
     total_cands = int(cand_vecs.shape[0])
     n_worlds = len(DEV_WORLD_SEEDS)
@@ -280,7 +206,7 @@ def _evaluate_candidate_vecs_on_dev(
                 device=device,
             )
         world = world_cache[rows]
-        g_key = (c_sub, int(birth_seeds[0]))
+        g_key = (c_sub, tuple(int(bs) for bs in birth_seeds))
         if g_key not in gumbel_cache:
             g_unit = torch.cat(
                 [
@@ -302,7 +228,6 @@ def _evaluate_candidate_vecs_on_dev(
             world,
             plastic=True,
             use_world_pred=use_world_pred,
-            enable_turnover=True,
             gumbel_stream=gumbel_cache[g_key],
         )
         per_w = res["per_world_metrics"]
@@ -329,25 +254,26 @@ def _run_v3_population_phase(
     chunk_cands: int,
     sigma_start: float,
     sigma_end: float,
-    evo_lr: float,
+    lr_start: float,
+    lr_end: float,
     use_world_pred: bool,
     seed_offset: int,
     world_cfg: Any,
     device: torch.device,
-) -> tuple[torch.Tensor, float, list[dict[str, Any]]]:
-    """Zero-deepcopy antithetic Adam-SNES evolutionary phase (optimizes all 280 params including turnover)."""
-    if gens <= 0:
-        v = _genome_to_vec(genome).clone()
-        return v, -1e9, []
-
+) -> tuple[torch.Tensor, torch.Tensor, float, list[dict[str, Any]]]:
+    """CRN Antithetic Rank-Shaped Adam-SNES over all 280 parameters (`torch.no_grad()`)."""
     center = _genome_to_vec(genome).clone()
+    if gens <= 0:
+        return center.clone(), center.clone(), -1e9, []
+
     dim = int(center.numel())
     m_adam = torch.zeros_like(center)
     v_adam = torch.zeros_like(center)
     best_vec = center.clone()
+    mid_vec = center.clone()
     best_score = -1e9
     world_cache: dict[int, Any] = {}
-    gumbel_cache: dict[tuple[int, int], torch.Tensor] = {}
+    gumbel_cache: dict[tuple[int, tuple[int, ...]], torch.Tensor] = {}
     history: list[dict[str, Any]] = []
     rng = torch.Generator(device="cpu").manual_seed(seed_offset * 131 + 7)
     n_off = 2 * int(pop_pairs)
@@ -355,15 +281,15 @@ def _run_v3_population_phase(
     for g_idx in range(1, int(gens) + 1):
         frac = float(g_idx - 1) / float(max(1, int(gens) - 1))
         sigma = float(sigma_start + frac * (sigma_end - sigma_start))
+        evo_lr = float(lr_start + frac * (lr_end - lr_start))
 
         eps_half = torch.randn((int(pop_pairs), dim), generator=rng, dtype=torch.float32).to(device)
-        # Interleave (+eps_i, -eps_i) pairs cleanly matching Adam-SNES
         eps_pairs = torch.stack([eps_half, -eps_half], dim=1).reshape(n_off, dim)
         offspring = center.unsqueeze(0) + sigma * eps_pairs
         cand_vecs = torch.cat([center.unsqueeze(0), offspring], dim=0)
 
         b_seeds = [seed_offset + g_idx * 29 + r * 101 for r in range(int(birth_reps))]
-        scores, _ = _evaluate_candidate_vecs_on_dev(
+        scores, mets = _evaluate_candidate_vecs_on_dev(
             genome,
             cand_vecs,
             world_kind=world_kind,
@@ -376,6 +302,7 @@ def _run_v3_population_phase(
             device=device,
         )
         center_sc = float(scores[0])
+        c_met = mets[0]
         off_sc = np.asarray(scores[1:], dtype=np.float64)
 
         order = np.argsort(off_sc)
@@ -389,25 +316,38 @@ def _run_v3_population_phase(
         v_adam.mul_(0.999).addcmul_(grad_est, grad_est, value=0.001)
         m_hat = m_adam / (1.0 - 0.9 ** g_idx)
         v_hat = v_adam / (1.0 - 0.999 ** g_idx)
-        center = center + float(evo_lr) * m_hat / (v_hat.sqrt() + 1e-8)
+        center = center + evo_lr * m_hat / (v_hat.sqrt() + 1e-8)
 
         gen_best_idx = int(np.argmax(scores))
         if float(scores[gen_best_idx]) > best_score:
             best_score = float(scores[gen_best_idx])
             best_vec = cand_vecs[gen_best_idx].clone()
+        if g_idx == max(1, int(gens) // 2):
+            mid_vec = center.clone()
 
         history.append(
             {
                 "gen": g_idx,
                 "arch": arch_name,
                 "sigma": round(sigma, 4),
-                "center_fitness": round(center_sc, 4),
-                "best_gen_fitness": round(float(max(scores)), 4),
+                "lr": round(evo_lr, 4),
+                "center_return": round(center_sc, 4),
+                "best_gen_return": round(float(max(scores)), 4),
+                "post_switch_return": round(float(c_met["post_switch_return"]), 4),
+                "era0_late_acc": round(float(c_met["era0_late_acc"]), 4),
+                "delay_commit_acc": round(float(c_met["delay_commit_acc"]), 4),
             }
         )
+        if g_idx == 1 or g_idx % 20 == 0 or g_idx == int(gens):
+            print(
+                f"  [SNES {arch_name}] gen {g_idx:2d}/{int(gens)} (sigma={sigma:.3f}): "
+                f"center={center_sc:+.4f}, gen_best={max(scores):+.4f}, "
+                f"e0={c_met['era0_late_acc']:.3f}, dl={c_met['delay_commit_acc']:.3f}",
+                flush=True,
+            )
 
     _load_vec_inplace(genome, center)
-    return best_vec, float(best_score), history
+    return best_vec, mid_vec, float(best_score), history
 
 
 def train_v3_arm(
@@ -423,92 +363,79 @@ def train_v3_arm(
 ) -> dict[str, Any]:
     """Train one `280`-param architecture strictly on `DEV_WORLD_SEEDS = 5101..5105`."""
     dev = torch.device(device)
+    if dev.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+
     t0 = time.perf_counter()
     genome = build_v3_genome(arch_name, num_neurons=train_cfg.num_neurons, init_seed=init_seed).to(dev)
     assert genome.param_count() == V3_PARAM_TOTAL
     chunk_cands = train_cfg.chunk_cands_for(arch_name)
 
-    tbptt_p1 = _run_v3_meta_tbptt_phase(
-        genome,
-        world_kind=world_kind,
-        steps=train_cfg.meta_steps_p1,
-        batch_reps=train_cfg.meta_batch_reps,
-        trunc_len=train_cfg.meta_trunc_len,
-        lr=train_cfg.meta_lr_p1,
-        use_world_pred=use_world_pred,
-        detach_pred_from_h=train_cfg.detach_pred_from_h,
-        seed_offset=10_000 + init_seed * 1000,
-        world_cfg=world_cfg,
-        device=dev,
-    )
-    tbptt1_vec = _genome_to_vec(genome).clone()
+    w_cache: dict[int, Any] = {}
+    g_cache: dict[tuple[int, tuple[int, ...]], torch.Tensor] = {}
+    init_b_seeds = [5_000, 5_001]
+    init_vecs: list[torch.Tensor] = []
+    n_init = max(1, int(train_cfg.init_pop))
+    for k in range(n_init):
+        cand_g = build_v3_genome(
+            arch_name,
+            num_neurons=train_cfg.num_neurons,
+            init_seed=init_seed * 100 + k,
+        ).to(dev)
+        init_vecs.append(_genome_to_vec(cand_g))
+    init_mat = torch.stack(init_vecs, dim=0)
+    init_chunk = min(24, chunk_cands, n_init)
+    with torch.no_grad():
+        init_scores, _ = _evaluate_candidate_vecs_on_dev(
+            genome,
+            init_mat,
+            world_kind=world_kind,
+            birth_seeds=init_b_seeds,
+            use_world_pred=use_world_pred,
+            chunk_cands=init_chunk,
+            world_cache=w_cache,
+            gumbel_cache=g_cache,
+            world_cfg=world_cfg,
+            device=dev,
+        )
+        best_init_idx = int(np.argmax(init_scores))
+        init_best_vec = init_vecs[best_init_idx].clone()
+        init_best_ret = float(init_scores[best_init_idx])
+        _load_vec_inplace(genome, init_best_vec)
 
-    best_vec_p1, _, evo_p1 = _run_v3_population_phase(
+    print(f"  [INIT {arm_name}] screened {n_init} random genomes: best_ret={init_best_ret:+.4f}", flush=True)
+
+    best_vec, mid_vec, _, evo_hist = _run_v3_population_phase(
         genome,
         arch_name=arch_name,
         world_kind=world_kind,
-        gens=train_cfg.evo_gens_p1,
+        gens=train_cfg.evo_gens,
         pop_pairs=train_cfg.evo_pop_pairs,
         birth_reps=train_cfg.evo_birth_reps,
         chunk_cands=chunk_cands,
         sigma_start=train_cfg.evo_sigma_start,
-        sigma_end=train_cfg.evo_sigma_mid,
-        evo_lr=train_cfg.evo_lr,
+        sigma_end=train_cfg.evo_sigma_end,
+        lr_start=train_cfg.evo_lr_start,
+        lr_end=train_cfg.evo_lr_end,
         use_world_pred=use_world_pred,
         seed_offset=20_000 + init_seed * 1000,
         world_cfg=world_cfg,
         device=dev,
     )
-    center_vec_p1 = _genome_to_vec(genome).clone()
-
-    tbptt_p2 = _run_v3_meta_tbptt_phase(
-        genome,
-        world_kind=world_kind,
-        steps=train_cfg.meta_steps_p2,
-        batch_reps=train_cfg.meta_batch_reps,
-        trunc_len=train_cfg.meta_trunc_len,
-        lr=train_cfg.meta_lr_p2,
-        use_world_pred=use_world_pred,
-        detach_pred_from_h=train_cfg.detach_pred_from_h,
-        seed_offset=30_000 + init_seed * 1000,
-        world_cfg=world_cfg,
-        device=dev,
-    )
-    tbptt2_vec = _genome_to_vec(genome).clone()
-
-    best_vec_p2, _, evo_p2 = _run_v3_population_phase(
-        genome,
-        arch_name=arch_name,
-        world_kind=world_kind,
-        gens=train_cfg.evo_gens_p2,
-        pop_pairs=train_cfg.evo_pop_pairs,
-        birth_reps=train_cfg.evo_birth_reps,
-        chunk_cands=chunk_cands,
-        sigma_start=train_cfg.evo_sigma_mid,
-        sigma_end=train_cfg.evo_sigma_end,
-        evo_lr=train_cfg.evo_lr * 0.6,
-        use_world_pred=use_world_pred,
-        seed_offset=40_000 + init_seed * 1000,
-        world_cfg=world_cfg,
-        device=dev,
-    )
-    center_vec_p2 = _genome_to_vec(genome).clone()
+    center_vec = _genome_to_vec(genome).clone()
 
     candidates = [
-        ("tbptt_p1", tbptt1_vec),
-        ("evo_p1_best", best_vec_p1),
-        ("evo_p1_center", center_vec_p1),
-        ("tbptt_p2", tbptt2_vec),
-        ("evo_p2_best", best_vec_p2),
-        ("evo_p2_center", center_vec_p2),
+        ("init_best", init_best_vec),
+        ("evo_mid", mid_vec),
+        ("evo_best", best_vec),
+        ("evo_center", center_vec),
     ]
-    winner_name = "evo_p2_center"
-    winner_vec = center_vec_p2
+    winner_name = "evo_center"
+    winner_vec = center_vec
     winner_fit = -1e9
     winner_metrics: dict[str, float] = {}
 
-    w_cache: dict[int, Any] = {}
-    g_cache: dict[int, torch.Tensor] = {}
     eval_b_seeds = [50_000 + init_seed * 100 + r for r in range(train_cfg.dev_eval_birth_reps)]
     cand_mat = torch.stack([cv for _, cv in candidates], dim=0)
     cand_scores, cand_mets = _evaluate_candidate_vecs_on_dev(
@@ -546,10 +473,8 @@ def train_v3_arm(
         "anatomy": anat,
         "elapsed_s": float(elapsed_s),
         "history": {
-            "tbptt_p1": tbptt_p1,
-            "evo_p1": evo_p1,
-            "tbptt_p2": tbptt_p2,
-            "evo_p2": evo_p2,
+            "init_best_return": round(init_best_ret, 4),
+            "evo": evo_hist,
         },
     }
 
@@ -566,14 +491,14 @@ def evaluate_v3_arm_on_seeds(
     num_neurons: int = 64,
     plastic: bool = True,
     use_world_pred: bool = True,
-    enable_turnover: bool = True,
     shuffle_feedback: bool = False,
     zero_h_on_delay: bool = False,
+    reward_offset: float = 0.0,
     world_cfg: Any = None,
     check_dual_perm: bool = False,
     device: torch.device | str = "cuda",
 ) -> dict[str, Any]:
-    """Evaluate one `v3` genome or handcrafted baseline across isolated seeds (no autograd, `allow_tf32=False`)."""
+    """Evaluate one `v3` genome or handcrafted baseline across isolated seeds (`torch.no_grad()`, `allow_tf32=False`)."""
     dev = torch.device(device)
     if dev.type == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = False
@@ -601,9 +526,9 @@ def evaluate_v3_arm_on_seeds(
         world,
         plastic=plastic,
         use_world_pred=use_world_pred,
-        enable_turnover=enable_turnover,
         shuffle_feedback=shuffle_feedback,
         zero_h_on_delay=zero_h_on_delay,
+        reward_offset=reward_offset,
         gumbel_stream=gumb,
     )
     per_w = res["per_world_metrics"]
@@ -631,7 +556,7 @@ def evaluate_v3_arm_on_seeds(
             w1,
             plastic=plastic,
             use_world_pred=use_world_pred,
-            enable_turnover=enable_turnover,
+            reward_offset=reward_offset,
             gumbel_stream=g1,
         )
         r_p = run_v3_adult_life(
@@ -639,7 +564,7 @@ def evaluate_v3_arm_on_seeds(
             w1.clone_with_permutations(port_perm=pp, action_perm=ap),
             plastic=plastic,
             use_world_pred=use_world_pred,
-            enable_turnover=enable_turnover,
+            reward_offset=reward_offset,
             gumbel_stream=g1[:, :, ap.to(dev)],
         )
         dual_perm_diff = float((r_ref["logits_trace"] - r_p["logits_trace"][:, :, inv_ap.to(dev)]).abs().max().item())
@@ -647,7 +572,6 @@ def evaluate_v3_arm_on_seeds(
     return {
         "arm": arm_name,
         "synapse_slot_count": int(orgs[0].synapse_slot_count()),
-        "turnover_events": int(res["turnover_events"]),
         "dual_perm_max_diff": dual_perm_diff,
         "runs": per_seed_rows,
     }
@@ -660,7 +584,7 @@ def summarize_v3_benchmark(
     fields: tuple[str, ...] = MIXED_REVISIT_METRICS,
     dual_perm_diffs: dict[str, float | None] | None = None,
 ) -> dict[str, Any]:
-    """Summarize paired `n=20` results via exact 2^20 sign-perm tests, Holm/BH correction, and automated audit flags."""
+    """Summarize paired `n=20` results via exact `2^20` sign-perm tests, Holm/BH correction, and automated audit flags."""
     by_arm: dict[str, list[dict[str, Any]]] = {}
     for r in runs:
         by_arm.setdefault(str(r["arm"]), []).append(r)
@@ -812,46 +736,89 @@ def _load_ckpt(path: Path, device: torch.device) -> tuple[V3GenomeType, dict[str
 
 
 def run_dev_smoke(*, device: torch.device) -> None:
-    """Fast dev-world convergence smoke verifying Adam-SNES improvement & non-collapse before long runs."""
-    cfg = V3TrainConfig(
-        num_neurons=64,
-        meta_steps_p1=8,
-        meta_steps_p2=0,
-        meta_batch_reps=3,
-        meta_trunc_len=50,
-        meta_lr_p1=0.008,
-        evo_gens_p1=10,
-        evo_gens_p2=0,
-        evo_pop_pairs=20,
-        evo_birth_reps=2,
-        evo_chunk_cands_default=41,
-        evo_chunk_cands_rich=17,
-        dev_eval_birth_reps=2,
+    """Gate 1 dev-seed check: verify pure 4-equation evolution on `DEV_WORLD_SEEDS = 5101..5105`."""
+    cfg = V3TrainConfig()
+    res = train_v3_arm(
+        "v3_grn_hetero",
+        arch_name="v3_grn_hetero",
+        world_kind="mixed_revisit",
+        train_cfg=cfg,
+        init_seed=0,
+        device=device,
     )
-    res = train_v3_arm("v3_grn_hetero", arch_name="v3_grn_hetero", world_kind="mixed_revisit", train_cfg=cfg, init_seed=0, device=device)
     anat = res["anatomy"]
     met = res["dev_metrics"]
-    evo = res["history"]["evo_p1"]
-    fit_start = float(evo[0]["center_fitness"])
-    fit_end = float(evo[-1]["center_fitness"])
-    fit_gain = fit_end - fit_start
-    print(
-        json.dumps(
-            {
-                "smoke_anatomy": anat,
-                "smoke_dev_metrics": met,
-                "evo_center_start": fit_start,
-                "evo_center_end": fit_end,
-                "evo_center_gain": round(fit_gain, 4),
-                "elapsed_s": round(res["elapsed_s"], 2),
-            },
-            indent=2,
-        )
+    evo = res["history"]["evo"]
+    init_ret = float(res["history"]["init_best_return"])
+    evo_start = float(evo[0]["center_return"])
+    evo_end = float(evo[-1]["center_return"])
+
+    g_trained = res["genome"]
+    ev_std = evaluate_v3_arm_on_seeds(
+        "v3_grn_hetero_dev",
+        g_trained,
+        world_kind="mixed_revisit",
+        seeds=DEV_WORLD_SEEDS,
+        split="dev",
+        eval_births=4,
+        num_neurons=64,
+        check_dual_perm=True,
+        device=device,
     )
-    if anat["tau_span"] < 0.05 or anat["inhibitory_count"] <= 0:
-        raise RuntimeError(f"GRN collapsed in dev smoke: {anat}")
-    if fit_gain <= 0.25:
-        raise RuntimeError(f"Adam-SNES failed to lift center_fitness by >0.25: {fit_start} -> {fit_end}")
+    ev_tax = evaluate_v3_arm_on_seeds(
+        "v3_grn_hetero_dev_tax",
+        g_trained,
+        world_kind="mixed_revisit",
+        seeds=DEV_WORLD_SEEDS,
+        split="dev",
+        eval_births=4,
+        num_neurons=64,
+        world_cfg=MixedHorizonRevisitConfig(reward_offset=-0.05),
+        device=device,
+    )
+    ev_omit = evaluate_v3_arm_on_seeds(
+        "v3_grn_hetero_dev_omit0",
+        g_trained,
+        world_kind="mixed_revisit",
+        seeds=DEV_WORLD_SEEDS,
+        split="dev",
+        eval_births=4,
+        num_neurons=64,
+        world_cfg=MixedHorizonRevisitConfig(blind_miss_penalty=0.0, clear_miss_penalty=0.0),
+        device=device,
+    )
+    tax_mean = {k: round(float(sum(r[k] for r in ev_tax["runs"]) / len(ev_tax["runs"])), 4) for k in ("overall_return", "post_switch_return", "era0_late_acc", "delay_commit_acc")}
+    omit_mean = {k: round(float(sum(r[k] for r in ev_omit["runs"]) / len(ev_omit["runs"])), 4) for k in ("overall_return", "post_switch_return", "era0_late_acc", "delay_commit_acc")}
+
+    report = {
+        "smoke_anatomy": anat,
+        "smoke_dev_metrics": {k: round(v, 4) for k, v in met.items()},
+        "winner_checkpoint": res["winner_checkpoint"],
+        "init_best_return": round(init_ret, 4),
+        "evo_center_start": evo_start,
+        "evo_center_end": evo_end,
+        "overall_return_gain": round(float(met["overall_return"]) - init_ret, 4),
+        "tax_neg005_dev": tax_mean,
+        "omit_zero_dev": omit_mean,
+        "dual_perm_max_diff": ev_std["dual_perm_max_diff"],
+        "elapsed_s": round(res["elapsed_s"], 2),
+    }
+    print(json.dumps(report, indent=2), flush=True)
+
+    if (
+        anat["tau_span"] < 0.30
+        or anat["tau_min"] >= 0.15
+        or anat["tau_max"] <= 0.80
+        or anat["inhibitory_count"] <= 0
+        or anat["excitatory_count"] <= 0
+    ):
+        raise RuntimeError(f"GRN failed anatomical E/I or tau diversity in dev smoke: {report}")
+    if (
+        float(met["overall_return"]) - init_ret <= 0.05
+        or float(met["era0_late_acc"]) <= 0.45
+        or float(met["delay_commit_acc"]) <= 0.35
+    ):
+        raise RuntimeError(f"Dev smoke failed clean 4-eq task learning criteria: {report}")
 
 
 def run_benchmark_experiment(
@@ -864,7 +831,7 @@ def run_benchmark_experiment(
     device: torch.device,
     overwrite: bool = False,
 ) -> Path:
-    """Run equal-budget dev training + strict n=20 blind eval + causal controls for one benchmark world."""
+    """Run equal-budget dev training + strict `n=20` blind eval + causal controls for one benchmark world."""
     arches = (
         ("v3_grn_hetero", "v3_grn_hetero"),
         ("v3_homo_rich_rule", "v3_homo_rich_rule"),
@@ -874,7 +841,6 @@ def run_benchmark_experiment(
     all_runs: list[dict[str, Any]] = []
     dual_perms: dict[str, float | None] = {}
     syn_slots: dict[str, int] = {}
-    turnover_counts: dict[str, int] = {}
 
     for arm, arch in arches:
         ckpt_path = CKPT_DIR / f"{exp_tag}_{arm}_280p.pt"
@@ -912,9 +878,7 @@ def run_benchmark_experiment(
         all_runs.extend(ev["runs"])
         dual_perms[arm] = ev["dual_perm_max_diff"]
         syn_slots[arm] = ev["synapse_slot_count"]
-        turnover_counts[arm] = ev["turnover_events"]
 
-    # Handcrafted 0-param baseline
     ev_hc = evaluate_v3_arm_on_seeds(
         "handcrafted",
         None,
@@ -930,13 +894,11 @@ def run_benchmark_experiment(
     dual_perms["handcrafted"] = ev_hc["dual_perm_max_diff"]
     syn_slots["handcrafted"] = ev_hc["synapse_slot_count"]
 
-    # Causal controls on focal trained GRN heterogeneous model
     g_focal = trained_map["v3_grn_hetero"]["genome"]
     for ctrl_name, ctrl_kwargs in (
         ("shuffled_feedback", {"shuffle_feedback": True}),
         ("static_freeze", {"plastic": False}),
         ("zero_h_delay", {"zero_h_on_delay": True}),
-        ("no_turnover", {"enable_turnover": False}),
     ):
         ev_c = evaluate_v3_arm_on_seeds(
             ctrl_name,
@@ -964,7 +926,6 @@ def run_benchmark_experiment(
         "eval_seeds": list(EVAL_WORLD_SEEDS),
         "genome_param_parity": {arm: int(tr["genome_param_count"]) for arm, tr in trained_map.items()},
         "synapse_slots": syn_slots,
-        "turnover_events": turnover_counts,
         "dual_perm_max_diff": dual_perms,
         "train_config": asdict(train_cfg),
         "trained_summary": {
@@ -987,7 +948,7 @@ def run_benchmark_experiment(
 
 @torch.no_grad()
 def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
-    """Exp 3: 25% functional lesions + zero-shot N=32..128 scaling on `exp1` trained checkpoints (`EVAL_WORLD_SEEDS`)."""
+    """Exp 3: 25% lesions + zero-shot `N=32..128` scaling + stress tests (`EVAL_WORLD_SEEDS`)."""
     if device.type == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
@@ -1007,7 +968,6 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
     n_lesion_births = 4
     lesion_types = ("intact", "drop_inhibitory", "drop_scaffold", "drop_fast_plast", "drop_random")
     lesion_runs: list[dict[str, Any]] = []
-    lesion_groups: dict[str, list[dict[str, Any]]] = {lt: [] for lt in lesion_types}
 
     orgs_64 = [
         develop_v3_organism(g_het, birth_seed=70_000 + b * 101, num_neurons=64, device=device, straight_through=False)
@@ -1034,7 +994,7 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
                     idx = torch.topk(org.tau[i_sl], k=k_kill, largest=True).indices
                     m[idx] = 0.0
                 elif lt == "drop_fast_plast":
-                    im_speed = (org.edge_lr[m_sl, i_sl] * (1.0 - org.edge_decay[m_sl, i_sl])).mean(dim=0) * org.node_lr_scale[i_sl]
+                    im_speed = (org.edge_lr[m_sl, i_sl] * (1.0 - torch.exp(-org.decay_loss[m_sl, i_sl]))).mean(dim=0) * org.node_lr_scale[i_sl]
                     idx = torch.topk(im_speed, k=k_kill, largest=True).indices
                     m[idx] = 0.0
                 elif lt == "drop_random":
@@ -1046,7 +1006,7 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
             bat_o = stack_v3_organisms(orgs_64)
             rep_o = repeat_interleave_v3_organisms(bat_o, n_seeds)
             bat_m = torch.stack(masks, dim=0).repeat_interleave(n_seeds, dim=0)
-            res = run_v3_adult_life(rep_o, w_les, plastic=True, use_world_pred=True, enable_turnover=True, lesion_mask=bat_m, gumbel_stream=g_les)
+            res = run_v3_adult_life(rep_o, w_les, plastic=True, use_world_pred=True, lesion_mask=bat_m, gumbel_stream=g_les)
             per_w = res["per_world_metrics"]
             for s_idx, s in enumerate(seeds):
                 for b_idx in range(n_lesion_births):
@@ -1058,7 +1018,6 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
             for k in rows_s[0]:
                 row_agg[k] = float(sum(r[k] for r in rows_s) / float(len(rows_s)))
             lesion_runs.append(row_agg)
-            lesion_groups[lt].append(row_agg)
 
     lesion_stats = summarize_v3_benchmark(lesion_runs, focal_arm="intact", fields=MIXED_REVISIT_METRICS)
 
@@ -1073,6 +1032,7 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
         n_runs: list[dict[str, Any]] = []
         syn_slots_n: dict[str, int] = {}
         anat_n: dict[str, Any] = {}
+        dp_n: dict[str, float | None] = {}
         for arm, gen_m in genomes.items():
             orgs_n = [
                 develop_v3_organism(gen_m, birth_seed=71_000 + b * 101, num_neurons=n_val, device=device, straight_through=False)
@@ -1082,7 +1042,7 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
             anat_n[arm] = extract_v3_anatomy(gen_m, num_neurons=n_val, birth_seed=0, compare_seed=17)
             bat_o = stack_v3_organisms(orgs_n)
             rep_o = repeat_interleave_v3_organisms(bat_o, n_seeds)
-            res = run_v3_adult_life(rep_o, w_sc, plastic=True, use_world_pred=True, enable_turnover=True, gumbel_stream=g_sc)
+            res = run_v3_adult_life(rep_o, w_sc, plastic=True, use_world_pred=True, gumbel_stream=g_sc)
             per_w = res["per_world_metrics"]
             for s_idx, s in enumerate(seeds):
                 rows_s = [per_w[b_idx * n_seeds + s_idx] for b_idx in range(n_scale_births)]
@@ -1091,11 +1051,86 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
                     row_agg[k] = float(sum(r[k] for r in rows_s) / float(n_scale_births))
                 n_runs.append(row_agg)
 
+            ev_dp = evaluate_v3_arm_on_seeds(
+                arm,
+                gen_m,
+                world_kind="mixed_revisit",
+                seeds=seeds[:1],
+                split="eval",
+                eval_births=1,
+                num_neurons=n_val,
+                check_dual_perm=True,
+                device=device,
+            )
+            dp_n[arm] = ev_dp["dual_perm_max_diff"]
+
         scaling_summary[f"N={n_val}"] = {
             "num_neurons": n_val,
             "synapse_slots": syn_slots_n,
             "anatomy": anat_n,
-            "stats": summarize_v3_benchmark(n_runs, focal_arm="v3_grn_hetero", fields=MIXED_REVISIT_METRICS),
+            "dual_perm_max_diff": dp_n,
+            "stats": summarize_v3_benchmark(n_runs, focal_arm="v3_grn_hetero", fields=MIXED_REVISIT_METRICS, dual_perm_diffs=dp_n),
+        }
+
+    # Part C: Anti-Crutch Blind Stress Tests (-0.05/tick metabolic tax & 0.0 silent omission miss)
+    n_stress_births = 4
+    anti_crutch_summary: dict[str, Any] = {}
+    w_stress_std = make_v3_world("mixed_revisit", seeds * n_stress_births, split="eval", device=device)
+    w_stress_tax = make_v3_world(
+        "mixed_revisit",
+        seeds * n_stress_births,
+        split="eval",
+        world_cfg=MixedHorizonRevisitConfig(reward_offset=-0.05),
+        device=device,
+    )
+    w_stress_omit = make_v3_world(
+        "mixed_revisit",
+        seeds * n_stress_births,
+        split="eval",
+        world_cfg=MixedHorizonRevisitConfig(blind_miss_penalty=0.0, clear_miss_penalty=0.0),
+        device=device,
+    )
+    g_stress = sample_gumbel_stream(w_stress_std.total_ticks, n_seeds, w_stress_std.action_dim, seed=993_003, device=device).repeat(1, n_stress_births, 1)
+
+    stress_specs = (
+        ("baseline_standard", w_stress_std),
+        ("metabolic_tax_neg005", w_stress_tax),
+        ("silent_omission_zero_miss", w_stress_omit),
+    )
+    for stress_name, w_stress in stress_specs:
+        r_off = float(getattr(w_stress.config, "reward_offset", 0.0))
+        s_runs: list[dict[str, Any]] = []
+        for arm, gen_m in genomes.items():
+            orgs_s = [
+                develop_v3_organism(gen_m, birth_seed=72_000 + b * 101, num_neurons=64, device=device, straight_through=False)
+                for b in range(n_stress_births)
+            ]
+            bat_o = stack_v3_organisms(orgs_s)
+            rep_o = repeat_interleave_v3_organisms(bat_o, n_seeds)
+            res = run_v3_adult_life(
+                rep_o,
+                w_stress,
+                plastic=True,
+                use_world_pred=True,
+                gumbel_stream=g_stress,
+                reward_offset=0.0,
+            )
+            per_w = res["per_world_metrics"]
+            for s_idx, s in enumerate(seeds):
+                rows_s = [per_w[b_idx * n_seeds + s_idx] for b_idx in range(n_stress_births)]
+                row_agg: dict[str, Any] = {"arm": arm, "seed": s}
+                for k in rows_s[0]:
+                    row_agg[k] = float(sum(r[k] for r in rows_s) / float(n_stress_births))
+                s_runs.append(row_agg)
+        stress_stats = summarize_v3_benchmark(s_runs, focal_arm="v3_grn_hetero", fields=MIXED_REVISIT_METRICS)
+        tax_adj_psr = {
+            arm: round(float(sc["post_switch_return"]["mean"]) - float(r_off), 4)
+            for arm, sc in stress_stats["summary_ci95"].items()
+        }
+        anti_crutch_summary[stress_name] = {
+            "reward_offset": float(r_off),
+            "tax_adjusted_post_switch_return_mean": tax_adj_psr,
+            "stats": stress_stats,
         }
 
     out_payload = {
@@ -1108,6 +1143,7 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
             "stats": lesion_stats,
         },
         "zeroshot_body_scaling": scaling_summary,
+        "anti_crutch_stress": anti_crutch_summary,
     }
     out_path = EVIDENCE_DIR / "exp3_lesion_and_zeroshot_scale_20seed.json"
     _save_json(out_path, out_payload)
@@ -1116,7 +1152,7 @@ def run_exp3_lesion_and_scaling(*, device: torch.device) -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run genomic-agent-v3 dev training and n=20 blind evaluations.")
+    parser = argparse.ArgumentParser(description="Run clean-sheet 4-equation genomic-agent-v3 experiments.")
     parser.add_argument("--exp", choices=("smoke", "exp1", "exp2", "exp3", "all"), default="all")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--overwrite", action="store_true", help="Retrain existing checkpoints instead of resuming.")

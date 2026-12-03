@@ -1,141 +1,212 @@
-# 项目核心主文档：架构、死规矩、拐杖台账与演进路线
+# 项目核心设计文档：目标原则、极简图架构与无读出统一空间组织
 
-> **本页是项目的唯一现行核心文档**（更新于 2026-12-01）。打开这一页就能看清：**我们在造什么、有哪些红线不能碰、当前主线模型每一步到底怎么算、代码里还留着哪几根“人工拐杖”、接下来一步步怎么往真自组织推进，以及整个精简后仓库每个目录的现行分工。**
->
-> - 全局研究结论与证据总表见 [agi.md](../agi.md) · 历轮实验数字索引见 [experiments.md](experiments.md) · 参考文献核验见 [reference.md](reference.md) · 盲测数据见 [v3 阶段 1.5 报告](evidence/genomic-agent-v3/README.md) · [v2 证据报告](evidence/genomic-agent-v2/README.md)。
-> - 2026-12-01 之前的十月–十一月历史机制复核表、早期草稿、单轮旧报告、`src/test` 旧脉冲框架与旧实验包已完整封存于远端 Git Tag `archive/pre-v3-2026-12-01`（需要核对时执行 `git checkout archive/pre-v3-2026-12-01` 即可完整检出）。
+> **本页专注架构设计、数学定义与演进决策，不堆砌具体实验跑分表格。**（更新于 `2026-12-03`）  
+> - **实验实测全表与原始汇总**：[minimal-graph-v1（减法与底牌）](evidence/minimal-graph-v1/README.md) · [minimal-graph-v2（照妖镜 A/B + 对称 Q-TD）](evidence/minimal-graph-v2/README.md) · [**spatial-readout-free-v1（空间蓝图与无读出组织）**](evidence/spatial-readout-free-v1/README.md) · [实验总索引](experiments.md)；  
+> - **全部缩写、数学符号与变量字典**见 [全仓参数与符号总定义表 `graph-parameter-terms.md`](graph-parameter-terms.md)；项目概览与当前开放问题见 [README.md](../README.md)；文献核验见 [reference.md](reference.md)；历史早期档案已封存于 Git Tag `archive/pre-v3-2026-12-01`。
 
 ---
 
 <a id="研究目标"></a>
 <a id="愿景建议与证据的层次"></a>
 
-## 一、核心目标与六条死规矩
+## 一、核心目标、五词原则与七条死规矩
 
-我们最终要验证的问题只有一句大白话：**一个出生时没有任何任务记忆的稀疏循环神经图，能不能只靠随身带的一小段压缩基因组发育出不同角色的神经元，然后在断掉反向传播的连续生活流里，自己边试探、边预测、边改写突触——实现旧规则保得住、新处境越学越快、体量放大还能直接迁移？**
+我们要构建和验证的核心问题已剥离多余的生物学拟真，收敛为**五个极简支柱**：
 
-为了防止跑着跑着为了刷分走偏（或者用外部提示/大网络充数），以下**六条死规矩**适用于现行及后续所有主线模型，任何实验只要违反任意一条，哪怕测试分数再高也不算数：
+> **极简压缩基因 -> 稀疏有向循环图 -> 成年纯局部自修改 -> 全程零反向传播 -> 零样本可扩容**
+>
+> 即：**一个出生时没有任何任务记忆的稀疏有向循环图，能否只靠极少数全局与分块基因标量初始化出边连接和局部改写规则，在断掉全部反向传播的连续无重置生活流里，只用局部状态与局域信号边行动边自我重塑——让图内循环动力学与内部边自修改真正担起时序计算与表征重组重任，并在节点规模放大时零重训直接迁移？**
 
-1. **脑主体必须是带状态的有向稀疏循环神经图，不许退回前馈 MLP 充数**  
-   神经元按稀疏有向环连在一起、状态 `h` 跨拍连续演化。前馈网络只允许偶尔用来对比基线，绝不能取代循环图主体；如果用固定参数的对照模型配平总参数量，只能调小规模同构规则函数，且必须在文档里直接标明“只是同参数对比靶子”。
-2. **基因组只编码“发育与改写规律”，绝不存储任何任务权重**  
-   基因组参数量必须远小于脑体连接数（如 `280` 基因参数发育 `6,332` 条突触，或零样本放大到 `20,796` 条突触）。每次出生必须用全新 `birth_seed` 从零随机重抽连接拓扑与初始权重，严禁跨生命继承任务权重背题。
-3. **成年期彻底断奶，100% 关闭反向传播**  
-   演化搜索与截断元梯度（Meta-TBPTT）只准发生在开发种子上的胚胎/基因阶段；一旦进入成年生命与留出测试集（`5201..5220`），全程锁定在 `torch.no_grad()` 内逐拍演化，严禁调用任何梯度反向传播、离线回放队列或外层演化微调。
-4. **严禁时代/任务边界提示，必须通过感官+动作双端精确等变**  
-   环境流不断电、不重置状态、不给 `era_id`；每次运行独立随机打乱感官端口与动作通道排列，必须通过同时打乱两边端口的 `dual_perm` 检验，以及真实反馈置乱退化为随机水平的 `shuffled_feedback` 阴性对照。
-5. **异构与同质对比必须“严卡等参数、等突触、等训练预算”**  
-   像 `v1` 中“674 维打 69 维、同质节点却暗带快慢双迹”那种不对等比较一律作废。异构与同质对照必须在基因参数总数、成年突触槽位数和开发评估次数上精确对齐；打平或被反超的实验必须照实写进报告，绝不挑有利环境藏拙。
-6. **必须把“当前状态 `h` 在记忆”、“长期突触 `W_delta` 在巩固”和“跨环境迁移”拆开做因果检验**  
-   能靠隐藏状态 `h` 撑过短黑窗（用延迟前清零 `h` 的 `zero_h_on_delay` 检验）不等于学会长期保留；长期保留（突袭回访首 3–4 步命中率）必须结合亚群定向敲除或无重训跨体量迁移验证。
+明确放弃两条曾走偏的复杂化路径：
+- **放弃生物学拟真（No Bio Cosplay）**：不以模拟 Dale E/I 强制极性、GABA 2 阶分流电导、多巴胺/去甲肾上腺素 ODE、RC 电导多亚步积分或空间反应扩散 GRN 为目的；一切机制取舍完全由数学必要性与受控因果消融决定。
+- **放弃无依据对称假设**：图的内部循环与接口拓扑本质是一般**有向**稀疏图，不强加无向对称限制。
+
+为了防止模型靠外部提示、多辅助损失或低成本替代方案蒙混过关，以下**七条死规矩**约束所有主线研究：
+
+1. **脑主体必须是带状态的稀疏有向循环图，且必须用基线证明其不可替代**  
+   隐藏状态 `h` 跨拍连续演化，图连通包含 `S -> I`、`I -> I`、`M -> I`、`I -> M`。必须长期并跑**无循环单点门控靶子（`NoRec_8_diag`）**与**仅读出可塑靶子（`ReadoutOnly_12`）**作对照；凡主模型没拉开实质差距，一律视为该图动力学/内部塑形尚未真正派上用场。
+2. **基因组极简、每次出生随机重抽、严禁继承任务权重**  
+   基因仅编码低维宏观标量规律，参数量远小于成年边槽位。每次运行按全新 `birth_seed` 从零重抽稀疏连接与初值权重，严禁跨生命迁移具体任务权重。
+3. **成年期彻底断奶，100% 关闭反向传播与离线回放**  
+   演化搜索仅限隔离开发种子（`5101..5105`）；一旦进入成年生命与留出测试集（`5201..5220`），全程在 `torch.no_grad()` 下纯前向逐拍推进，严禁梯度反向传播、离线回放队列与测试期演化微调。
+4. **严禁任务/时代边界提示，必须通过纯 FP32 双端排列精确等变与阴性对照**  
+   连续流不断电、不重置状态、不传入 `era_id`；必须在关闭 TF32 的纯 FP32（`allow_tf32=False`）下同时随机打乱感官端口与动作通道通过 `dual_perm_max_diff == 0.0`（或 `< 1e-5`）检验，并在奖赏置乱（`shuffled_reward`）与去塑性下退化。
+5. **等预算诚实配对，输掉或打平的简化组必须正面置顶**  
+   一切对照必须在开发演化预算与世界种子集上严格拉平，使用 $2^{20}$ 精确配对置换与 Holm-Bonferroni / BH-FDR 多重校正配合多随机种子重复检验，严禁挑有利切片 hide failure。
+6. **把“瞬时状态记忆”、“突触持久学习”和“长程防饱和/零样本扩容”拆开做因果检验**  
+   任何合格底盘必须独立经受无惩罚省略、等待态清零（`zero_h_wait`）、恒定代谢税平移、25% 细胞随机损伤、脑死亡零偏置校验、跨倍长寿命稳态检验以及 `N=32..128` 零样本规模曲线。
+7. **绝不硬写显式感官预测拐杖（禁止外加感官预测头 / 重建误差）**  
+   **严禁**手写独立感官预测器 `||W_pred h - x_{t+1}||^2` 作为辅助损失或隐藏层强加局部误差来源。强制预测原始输入极易陷入白噪声波动与周期无意义灯柱的 **Noisy TV 陷阱**，且破坏统一图的极简性。智能体对未见未来的预判应当由生存奖惩与无反传局部信用原语**自发演化涌现**。
+
+<a id="目标假说与实现选择"></a>
+
+### 经验与因果验证口径
+
+本项目把**参数**统一定义为全部偏置、接线和权重，并在发育模型中严格区分**压缩基因组参数**与**出生重抽的成年边槽位**（详尽计数口径见 [graph-parameter-terms.md](graph-parameter-terms.md)）。保留运行状态、保存旧经历、更新长期连接是三件不同的事，必须用控制干预拆开验证：
+
+| 要分清的问题 | 有说服力的检验 |
+|---|---|
+| 这一条命令是否被记住 | 提示出现一次，此后保持相同输入和回执。只交换等待中途的内部状态，或按延迟前 `zero_h_wait` / `zero_h_on_delay` 清空瞬时活动，看后续行动是否随之改变。 |
+| 一个技能是否真的学会 | 在隔离留出世界上让模型不断电自行启动、等候、试探和出手，同步验证纯 FP32 双端端口置换等变（`dual_perm`）与反馈置乱阴性对照（`shuffled_feedback`）。 |
+| 旧规则是否保住 | 先确认撤出前已习得，继续练习其他规则，在旧规则突袭回访的前几步直接复测（如 `old_return_first3_acc` 与 `revisit_first4_acc`），并与亚群定向静默对照。 |
+| 旧经验是否帮助学新事物 | 让新规则与旧规则部分重合、部分冲突。同基因参数、同边槽位、同训练预算比较有相关前史与无相关前史、真循环/内部塑形组与无循环/仅读出对照。 |
 
 ---
 
 <a id="路线演进与放弃手工补丁的原因"></a>
 
-## 二、为什么淘汰手工补丁、转向基因发育异构图
+## 二、设计演进脉络
 
-在 11 月下旬的 `self-evolving-v1 ~ v6` 与 `continual-standard-v1` 中，我们依次试过特征值封顶的正交子空间投影、人工快慢权重双分、学习进度好奇心、双隔室顶树突、互补 PoU 解锁与无回放睡眠等一连串**手工设计的局部规则**（详见 [v6 证据报告](evidence/self-evolving-v6/README.md) 与 [外标基线报告](evidence/continual-standard-v1/README.md)）。这些补丁在各自针对的问题上拿到过实打实的提升（例如 PoU 清除了 `A=8` 掌握期负迁移、并在高干扰 `seq_pmnist_delay` 跑赢同骨架 BPTT），但也清晰碰到了手工规则的上限：
-
-- 每堵一个洞都要再叠一层人工阈值与特设系数；在一个任务上拉松正则换取流形可塑性，在另一个任务上就变成遗忘代价（例如无回放睡眠冲刷早先记忆，反而让总体保持低于关掉睡眠）。
-- 全脑神经元共享同一套人工规则与时间常数，没法按环境需要自发分成“管瞬时反应、管黑窗保持、管快速改写、管稳固不遗忘”的不同细胞群落。
-
-所以项目转向**基因发育异构体**：第一代 [genomic-agent-v1](evidence/genomic-agent-v1/README.md) 跑通了“短基因 + 成年无反传自修改”，但留有 `674` vs `69` 参数不等、双迹硬拆和误差直连污染；第二代 [genomic-agent-v2](evidence/genomic-agent-v2/README.md) 把所有对照严丝合缝卡进同一参数量与单迹动力学，正式画出当前系统的能力边界与待拆除拐杖；第三代 [genomic-agent-v3（阶段 1 & 1.5）](evidence/genomic-agent-v3/README.md) 已拆净 `C1 + C2 + C3` 并全面通过严格同参无拐杖硬验收，正准备推进阶段 2–3（拆 `C4`）。
+1. **手工补丁期（`self-evolving-v1 ~ v6`）**：依次探索过正交投影防遗忘、快慢权重双分、好奇心探索与双隔室树突（详见 [v6 报告](evidence/self-evolving-v6/README.md) 与 [外标基线](evidence/continual-standard-v1/README.md)），查明逐点加补丁始终存在“此消彼长”天花板，促使路线转向基因发育。
+2. **生物拟真发育期（`genomic-agent-v1 / v2 / v3`）**：[v2](evidence/genomic-agent-v2/README.md) 对齐了等参对照；[v3 阶段 1.5](evidence/genomic-agent-v3/README.md) 因自审暴露出 `8` 项隐性脚手架于 `2026-12-02` 标作历史作废，随后在 [v3_genome.py](../experiments/genomic_agent/v3_genome.py)、[v3_organism.py](../experiments/genomic_agent/v3_organism.py) 与 [v3_cuda_kernel.py](../experiments/genomic_agent/v3_cuda_kernel.py) 重建了清零拐杖的四方程生物 RC 版，但仍留有近 280 维生理机制拟合。
+3. **去生物化极简减法期（`2026-12-03`，`minimal-graph-v1`）**：暂缓对 `v3_*.py` 动刀，独立编写极简无反传步核 [minimal_cuda_kernel.py](../experiments/genomic_agent/minimal_cuda_kernel.py) 与三套递进消融实验，把承重部件压清到核心骨架，并用 `NoRec_8_diag` 彻底测清“原世界太简单 + 原底盘三硬伤”（见 [minimal-graph-v1 证据报告](evidence/minimal-graph-v1/README.md)）。
+4. **照妖镜基准与 1 跳对称参考底盘（`2026-12-03`，`minimal-graph-v2`）**：建立 [litmus_worlds.py](../experiments/genomic_agent/litmus_worlds.py)（时序分心 XOR `mirror_a` 与高维噪海漂移 `mirror_b`）及 5 步 `Q-TD` 步核 [minimal_v2_kernel.py](../experiments/genomic_agent/minimal_v2_kernel.py)，首次把无循环与仅读出基线在严格统计下拉开大差距；但同时审出该底盘依赖 1 跳对称回传 $W_{MI}^T$ 与 `mirror_a/b` 的 `2/4` 动作盲猜漏洞（见 [minimal-graph-v2 证据报告](evidence/minimal-graph-v2/README.md)）。
+5. **Route-B 空间高斯场局域探索与特权读出证伪（`2026-12-03`，`spatial-local-probe`）**：引入 `2D` 圆柱流形 $(z_i, c_i) \in [0, 1] \times S^1$、有序 $G=4$ 高斯发育蓝图与全融合 L2 常驻核 [spatial_local_kernel.py](../experiments/genomic_agent/spatial_local_kernel.py)（提速 ~`6.4×`），同时搭建 4 动作严格平衡的 `mirror_s`；结果 `SpatialB_FrozenInternal` 直接与 `SpatialB_Blueprint_G4` 打平，正面证明独立特权读出层 `W_MI` 本身就是最大偷懒拐杖（见 [spatial-readout-free-v1 Part I](evidence/spatial-readout-free-v1/README.md)）。
+6. **无读出统一空间组织（`2026-12-03`，`readout-free-probe`）**：**彻底砍掉 `W_MI` 与独立 `TD(0)` 价值头**，构建全同构阵列 $N_{\text{tot}} = N_{\text{int}} + A$（[readout_free_kernel.py](../experiments/genomic_agent/readout_free_kernel.py)）及 `3 信号 + 13 噪` 4 动作平衡试金石 `mirror_b4`，结合尺度不变稀疏正半波 RMS 侧抑制 `u_rms_pos` 与逐边 `Edge-RMS` 步长自校准，首次实现**零权重回传、零特权读出**下纯局域 `Hebb` 在高噪海中的真实内部去噪（`SNR` 超越对称回传组）（见 [spatial-readout-free-v1 Part II](evidence/spatial-readout-free-v1/README.md)）。
 
 ---
 
-## 三、当前主线模型（`genomic-agent-v2`）真实工作图景
+## 三、现行极简有向图底盘的数学定义（`minimal-graph-v1`）
 
-下面直接对照源码 [iso_genome.py](../experiments/genomic_agent/iso_genome.py) 与 [v2_organism.py](../experiments/genomic_agent/v2_organism.py)，把当前主线模型怎么出生、每拍怎么算，一五一十写清，不需要再去翻上千行代码：
+### 3.1 统一有向图与出生尺度归一化
 
-### 3.1 从基因到成年大脑（`t = 0` 出生发育，之后基因冻结）
+全图顶点统一排布为 $V = P + N + A$（$S$ 感官端口 $P$、$I$ 内部节点 $N$、$M$ 动作端口 $A$），全部前向、状态更新与可塑性均封装在单次同步步进核 [minimal_cuda_kernel.py](../experiments/genomic_agent/minimal_cuda_kernel.py) 中：
+- **拓扑邻接掩码 $A^{\text{valid}}$**：`I<-S`、`I<-M`、`M<-I` 保持密连，内部循环 `I<-I`（去自环）按演化连接概率 $p_{\text{conn}} \in (0.05, 0.95)$ 稀疏采样。
+- **双层权重复合**：任意连接有效权重均由**出生固化随机骨架**与**成年就地改写增量**叠加而成：
+  $$W_{\text{eff}} = W_{\text{init}} + W_d$$
+- **$\mu$P 风格出生缩尺（支撑跨体量零样本迁移与损伤鲁棒性）**：各入度块的初值标准差按出生期望扇入平方根倒数缩放 $W_{\text{init}}[blk] \sim \mathcal{N}(0, \sigma_{\text{init},blk}^2 / d_{\text{exp},blk})$，可塑性学率按期望扇入倒数固定缩放 $\eta_{blk} / d_{\text{exp},blk}$——该扇入值在出生时固化，成年期遭遇细胞敲除或扩展 $N$ 时均不发生重标定漂移。
 
-以基准档 `280` 基因参数为例（缩放档位分别为 `"small"=140`, `"base"=280`, `"large"=560`）：
+### 3.2 现行极简前向与 1 步因果可塑性方程
 
-| 部件 | 参数量 (`base`) | 在模型里到底算什么 | 关键代码位置 |
-|---|---|---|---|
-| **发育坐标编码器** (`morph_w1/b1/w2/b2`) | `51` | 目前按固定的 4D 空间坐标 $\phi(s_i)$ 做两层 `tanh` 映射得到每个神经元特征 $z_i \in \mathbb{R}^{3}$（`collapsed_homo` 仅在此步把 $z_i$ 取全脑均值变成全同质；`hetero_lowrank` 用 $K=6$ 低秩原型替代） | [iso_genome.py](../experiments/genomic_agent/iso_genome.py#L273-L326) |
-| **细胞规则解码器** (`cell_w/b`) | `108` | 把 $z_i$ 解码为每个细胞的 `27` 项物理与可塑性通道：时间常数 `tau` ∈ `(0.03, 0.94)`、E/I 极性 `ei_sign`、稳态目标/速率、感官/惊奇/预测/动作/传出/清零门控、各类学习率与遗忘率 `act_decay` ∈ `(0.55, 0.999)`、3D 调质发射/读取投影 | [iso_genome.py](../experiments/genomic_agent/iso_genome.py#L186-L210) |
-| **边规则解码器** (`edge_post/pre/bilin/b`) | `90` | 按 $(z_i, z_j, z_i \odot z_j)$ 双线性解码每对连线的 `9` 项规律：连边概率 `conn_prob`、初值方差 `init_std`、资格迹衰减 `elig_lambda`、循环突触遗忘 `rec_decay`、学率 `rec_lr`、Oja 衰变及 3D 调质灵敏度 | [iso_genome.py](../experiments/genomic_agent/iso_genome.py#L213-L263) |
-| **对称全局与调质参数** (`_GlobalInterfaceParams`) | `31` | 控制 3 维全局调质的来源权重（奖励、TD RPE、预测惊奇）、温度、动作值阻尼 `act_val_damp`、侧向抑制系数 `lat_inh_gain / lat_std_gain` 及界面初始化尺度 | [iso_genome.py](../experiments/genomic_agent/iso_genome.py#L137-L183) |
-| **同质局部公式对比对照** (`homo_rich_rule`) | 同样 `280` | 一样长出 `64` 节点循环图，细胞/边标量全脑完全相同（`67` 维），余下 `213` 维用于全局统一非线性突触改写与调质公式，仅作等参数对照组 | [iso_genome.py](../experiments/genomic_agent/iso_genome.py#L399-L478) |
+从最初 21 参原型中经严格消融保留 `5` 项承重组件并削去多余的 `E` 资格迹矩阵、1D 节点特征向量 $z_i$ 及冗杂调质通道后，15 参有向图基线（`Compact_15_fixT`，按 4 个有向块 `IS / II / IM / MI` 分别解码初值方差 $\sigma$ 与学率 $\eta$）定义如下：
 
-出生时按全新 `birth_seed` 对着这些概率和方差采样生成 **`6,332` 个新生突触槽位**（在 `N=64, P=12, A=5` 下：`W_rec_init` 4096 + `W_in_init` 768 + `W_pred_init` 768 + `W_act_init` 320 + `W_eff_init` 320 + `W_pred_act_init` 60），全部在线可塑差值 `W_*_delta` 从全零起跑。
+1. **感官幅度门控状态积分**：
+   $$s_i = \operatorname{sorted\_sum}_p(W_{\text{eff}}[i, p] x_{t,p}),\qquad u_i = s_i + \sum_{j \in I} W_{\text{eff}}[i, j]\,\tilde{h}_{t-1,j} + \operatorname{sorted\_sum}_m(W_{\text{eff}}[i, m] a_{t-1,m})$$
+   $$\alpha_i = \sigma\!\big(w_a + w_c |s_i|\big),\qquad h_{t,i} = (1 - \alpha_i) h_{t-1,i} + \alpha_i \tanh(u_i)$$
+2. **局部慢去直流均值**：
+   $$\bar{h}_{t,i} = (1 - \alpha_{\text{ema}})\bar{h}_{t-1,i} + \alpha_{\text{ema}} h_{t,i},\qquad \tilde{h}_{t,i} = h_{t,i} - \bar{h}_{t,i}$$
+3. **零参数纯突触自价值与在线 `TD(0)`**：
+   $$Q_{t,m} = \sum_{i \in I} W_{\text{eff}}[m, i]\,\tilde{h}_{t,i},\qquad \pi_t = \operatorname{softmax}(Q_t / T),\quad (T=0.05)$$
+   $$V_t = \operatorname{sorted\_sum}_m\big(\pi_{t,m} \cdot 2\tanh(0.5\, Q_{t,m})\big) + v_0,\qquad \delta_t = \operatorname{clip}\big(r_{t-1} + \gamma V_t - V_{t-1},\; -3,\; 3\big)$$
+   $$v_0 \leftarrow \operatorname{clip}(v_0 + \alpha_v \delta_t,\; -3,\; 3)$$
+4. **1 步严格因果局部权重改写（无资格迹、无反向梯度）**：  
+   取上拍末端有效迹 $\text{tr}_{uv}(t-1) = \text{post}_u(t-1)\cdot\text{pre}_v(t-1)$，在当前惊奇调制与轻量防饱和衰减小步 $\rho_0 |\tanh(\delta_t)|$ 下就地更新并限幅于 $[-3, 3]$：
+   $$W_{d,uv} \leftarrow \operatorname{clip}\!\Big(\big(1 - \min(0.99, \rho_0 |\tanh(\delta_t)|)\big) W_{d,uv} + \eta_{uv}\tanh(\delta_t)\,\text{tr}_{uv}(t-1),\; -3,\; 3\Big)\cdot A^{\text{valid}}_{uv}$$
 
-### 3.2 成年每拍生命周期的四步递推（全在 `torch.no_grad()` 内）
+**单拍严格因果 5 步执行序**（从 `t` 拍开始到结束，杜绝任何 `t` 与 `t-1` 下标混淆或未来信息泄漏）：  
+`① 读入 x_t 与 r_{t-1} -> ② 用当前 W_eff = W_init + W_d 与上拍状态算 h_t、hc_t -> ③ 更新前读纯突触 V_t^pre 并算 delta_t、就地更新 v_0 -> ④ 严格只用上拍末端迹 tr(t-1) 更新 W_d -> ⑤ 用更新后 W_eff 读出 Q_t、采样 a_t、重算 V_t^post 并轮转 prev 缓存`。
 
-1. **算感官预测误差与端口等变惊奇标量**（[v2_organism.py](../experiments/genomic_agent/v2_organism.py#L217-L234)）：  
-   计算下一拍实际输入与上一拍内部预测的差值 `pred_err = x_t - prev_x_pred`，用逐端口滑动方差 `err_var_ema` 做精度归一化后聚合成标量惊奇 `surprise_signal`（取代 `v1` 会扰乱胞体驱动的 `W_err @ pred_err`）。
-2. **漏积分循环体细胞更新 + 侧向竞争**（[v2_organism.py](../experiments/genomic_agent/v2_organism.py#L236-L261)）：  
-   汇入上拍残留隐态 `h_carried`、循环电流 `W_rec_eff @ h_carried`、感官电流、惊奇驱动、上拍动作传出副本 `W_eff @ prev_a`、3D 调质及慢稳态偏置 `b_homeo`；扣减全脑均值与标准差竞争（`lat_inh_gain`, `lat_std_gain`）后通过 `tanh(relu(z_thr))` 与细胞自身 `tau` 更新 `h_new`（其中 `h_carried` 目前挂有一根受大额奖赏触发的 `outcome_clear_gate`，见下节拐杖台账 `C2`）。
-3. **广播三维全局神经调质 $m_t$**（[v2_organism.py](../experiments/genomic_agent/v2_organism.py#L263-L292)）：  
-   按群体神经元投影发射 `m_pop`、当前奖励 + TD 下一状态估计 `td_gamma * V_next`、以及奖赏预测误差 `rpe` 和 `surprise_signal` 共同驱动 `m_new`。
-4. **单迹局部突触就地改写与下一拍预测/动作采样**（[v2_organism.py](../experiments/genomic_agent/v2_organism.py#L294-L433)）：  
-   - 循环边 `W_rec_delta`：受 3D 调质门控的三因子资格迹 + 逐边遗忘率 `rec_decay` + Oja 稳态收缩；
-   - 动作读出边 `W_act_delta`：在奖赏事件帧更新，结合事件均值方差标准化后的 `read_feat`、逐细胞遗忘谱 `act_decay` 与资格迹 `E_act`（异构模型正是在这一步自发分化出低遗忘保旧骨架与高更新适应群）；
-   - 输入边 `W_in_delta`（Oja）与预测边 `W_pred_delta / W_pred_act`（归一化 Delta 规则；在 `detach_pred_from_h=True` 时切断训练期预测误差向 `h_new` 求导以保护黑窗保持）。
+### 3.3 诚实基准对照组的结构定义
 
-### 3.3 `genomic-agent-v2` 已经查明的真实边界（7 组 `n=20` 共 `2,420` 次留出运行）
+为客观检验上述有向图究竟是否真正用上了“循环边”与“内部自修改”，设计并锁定两组剥离靶子：
+- **`ReadoutOnly_12`（水库对照组）**：保留完整 $W_{\text{init}}$ 有向图（含 `I<-I` 与 `I<-M`），仅将内部三块学习率强制清零（$\eta_{IS} = \eta_{II} = \eta_{IM} = 0$），只允许读出层 `M<-I` 学习。
+- **`NoRec_8_diag`（极端 8 参无循环靶子）**：物理切除图内所有循环边（$A^{\text{valid}}[I\leftarrow I]=0$）、动作回馈边（$A^{\text{valid}}[I\leftarrow M]=0$）、初始读出权（$W_{\text{init}}[M\leftarrow I]=0$）以及所有内部可塑性，使系统严格退化为**“随机感官展开 `W_IS` + 单节点事件门控锁存器 + `ema` 去直流 + 线性读出 TD(0)”**的 8 参数极限下界。
 
-| 实验场景 | 异构 (`morphogen_hetero`) 到底表现如何 | 真实结论与机制含义 |
-|---|---|---|
-| 0 延迟 4 段组合流（`exp1a`, `280p`） | 掌握 `29.20` 步，显著赢过 `homo_rich_rule`（`38.23`, `p_holm=0.0073`）；与去分化 `collapsed_homo` 速度打平（`29.07`, `p=0.974`），回访名义占优（`56.67% vs 41.67%`） | 等参数下异构明显强于同质复杂局部公式；但单期短速学本身不逼出分化优势 |
-| 变长 `(1,2,4)` 盲窗（`exp1b / exp2a`, `280p`） | 显著击败 `homo_rich_rule`（延迟准 `71.33% vs 59.94%`, `p=0.00006`），清零延迟 `h` 直接跌回 `26.28%`；但**显著输给全脑慢细胞 `collapsed_homo`（`88.75 vs 109.85`, `p_holm=0.0303`）** | **暴露拐杖 `C2` 后果**：因为外部 `outcome_clear_gate` 替每个细胞在试用末自动清零，`collapsed_homo` 直接全员拉成 `τ=0.912` 占尽单一盲窗便宜 |
-| 6 时代连续反复回访（`exp2c`, `280p`） | 学新速度与 `collapsed_homo` 打平（`30.12 vs 33.00`, `p=0.324`），**旧规则反复回访 `77.92%` 大胜 `collapsed_homo`（`55.00%`, `p=0.00384`）与 `homo_rich_rule`（`27.08%`, `p<1e-5`）** | 证实**“既要学新快、又要多轮回访保旧”时，细胞遗忘谱分化（`act_decay ∈ [0.7195, 0.9982]`）是硬优势** |
-| 25% 亚群因果静默（`exp2b`） | 在高保留分化体 `no_world_pred` 上：静默慢骨架伤回访 `-13.75 pp`（`p=0.0115`），静默快塑群保住回访（`51.88%`）却重创学新（`+29.57` 步, `p=0.0005`） | 直接从因果干预层面证明了慢保持亚群与快重写亚群的功能双重分离 |
-| 等参规模曲线（`exp3a`, `140/280/560p`）与 0 重训扩脑（`exp3b`, `N=32..128`） | `280p` 表现最优（`560p` 在同代演化预算下退化到 `36.67` 步）；`N=64` 基因组零重训扩到 `N=128` 时旧规则保持涨到 `76.67%` 并在盲窗反超 `collapsed_homo`（`92.58 vs 95.75`） | 证明连续发育编码支持零样本跨体量扩展，同时暴露高维基因组（`>=560p`）演化效率瓶颈 |
-
-### 3.4 `genomic-agent-v3`（阶段 1 & 1.5）拆拐杖改造与真实实测（3 组 `n=20` 盲测）
-
-源码实现见 [v3_genome.py](../experiments/genomic_agent/v3_genome.py)、[v3_organism.py](../experiments/genomic_agent/v3_organism.py) 与 [v3_run_experiments.py](../experiments/genomic_agent/v3_run_experiments.py)，全细节数据见 [v3 证据报告](evidence/genomic-agent-v3/README.md)。核心机制把 `C1 + C2 + C3` 一次拆净，同时把全部对比模型卡进精确 **`280 == 280 == 280`** 基因参数与 **`81` 节点（`P=12, N=64, A=5`）统一有向图 `6,332` 突触槽位**：
-
-1. **无坐标 GRN 自组织与成年结构更新（拆 `C1`）**：取消 `soma_pos`，每个内部细胞仅靠 `12` 步局部反应-扩散网（Turing / Notch-Delta 环）从独立高斯微扰自主分化；`S/M` 接口采用固定正交隐向量，节点解码增广 1 维边界标识 `b_feat`，边解码采用 `H_e=6` 非线性 MLP（`tanh(W_post z_post + W_pre z_pre + b)`，沿 `h4` 解耦反相关快慢读写谱、沿 `h5` 增强兴奋性 `E->M` 投影）；成年期每 `40` 拍在 `torch.no_grad()` 下按 `U_struct` 共激活潜能与 `struct_turnover_logit` 完成恒边数 `topk` 剪除与完整 Dale 量级萌发（`exp1` `19` 次、`exp2` `20` 次）。
-2. **单胞体三相皮层 $\gamma$ 分流周期（拆 `C2`）**：拔掉外部 `outcome_clear_gate`，采用单胞体快时间常数门槛 `fast_rc = (1 - tau_i)^2`、严格 `I->I` Dale 极性、纯 GABA 能分流电导 `g_gaba = relu(-w_rec_ii) @ h_phasic`（温和不应期 `0.04 * h_phasic`）与奖惩幅度耦合的觉醒度 `rpe_sal = |rew| * |rpe_in|`，彻底杜绝无奖惩帧误清工作记忆及慢速全抑 `0E/64I` 作弊，同时保持 `279` 项全非零可微梯度。
-3. **单图统一可塑性与稳健读写（拆 `C3`）**：感官 `S`、内部 `I`、动作 `M` 同居一张 `(81, 81)` 有向图，`const_teach_gain` 严格限制在 `post == S`（两侧公平对齐），预测误差由 `I -> S` 回投给出；读出归一化融合群体平滑方差 `0.25 * h_rew_var + 0.75 * var_pop`，并在 `p=12 / a=5` 接口端口点积采用 FP64 累加消除端口顺序引起的舍入放大。
-
-**阶段 1.5 三组 `n=20`（`5201..5220`，全程 `torch.no_grad()`）盲测通过硬验收**：
-- **混合流 `exp1` 与纯黑窗 `exp2` 双线正面碾压**：全员保持 **`dual_perm_max_diff = 0.0`**、全部阴性对照按 $p_{\text{holm}}=1.3\times 10^{-5}$ 崩盘、且三组 `audit_flags` 中竞品胜过或打平项全为 `[]`。在 `exp1` 上，`v3_grn_hetero`（`35E / 29I`, `τ ∈ [0.0780, 0.9109]`）取得 **`post_switch_return = +0.1407 ± 0.0106`**、`novel_steps = 72.08`、`revisit_first4_acc = 0.6479`、`zero_delay = 0.8284`、`long_delay = 0.8101`，显著击败 **`v3_collapsed_homo`**（`-0.0185`, 差 `+0.1592`, **`p_holm = 1.3e-5`**）与 **`v3_homo_rich_rule`**（`-0.0489`, 差 `+0.1896`, **`p_holm = 1.3e-5`**）；在纯黑窗 `exp2` 上，`v3_grn_hetero`（`36E / 28I`, `im_decay_span = 0.1578`）以 **`+0.0769` / 盲窗准率 `0.7098`** 同时显著击败 **`v3_collapsed_homo`**（`+0.0272`, **`p_holm = 1.3e-5`**）和 **`v3_homo_rich_rule`**（`+0.0043`, **`p_holm = 1.3e-5`**）。
-- **因果分工与零样本扩缩，及如实保留的边界**：`exp3` 中 25% 敲除验证了 **`drop_fast_plast`**（`-0.1140`, `p_holm = 8e-6`）与 **`drop_scaffold`**（`-0.0587`, `p_holm = 8e-6`）的关键作用，`N=32 -> 128`（`2,172 -> 20,796` 突触）全部 5 个体量尺度异构体均排名第一（`p_holm = 4e-6`，`+0.0882 -> +0.1614`、`revisit_first4` 升至 `0.7271`）。同时如实记录：`no_turnover` 在 `N=64` 仍与完整开启周转统计打平（`p_holm = 0.837 / 0.293`），`drop_inhibitory` 因余下 `13` 颗快抑细胞分布式冗余主回报未显著掉落（`p_holm = 0.398`），`exp1` 中 `pred_mse_drop`（`+0.0481`）低于两条同质臂。
+> 在当前基准流上的全部受控消融结论、9 项因果检验及长寿命对比数字均已移至 [minimal-graph-v1 证据报告](evidence/minimal-graph-v1/README.md)；结果显示，`NoRec_8_diag` 在现行基准与 OOD 迁移上均已打平甚至微幅占优（仅在 4 倍长寿命下出现读出边先触及 `3.0` 截断上限的迹象），彻底揭示了下节的两重根本瓶颈。
 
 ---
 
 <a id="实现选择仍然开放"></a>
 
-## 四、“人工拐杖”与技术债演化台账（`C1–C4`）
+## 四、双重机理诊断与人工拐杖清零台账
 
-| 编号 | 状态 | 代码现状与演化记录 | 留下的核心问题 / 后续要求 |
-|---|---|---|---|
-| ~~**`C1`**~~ | **阶段 1/1.5 已拆** | `v3_genome.py / v3_organism.py` 已全面移除 4D `soma_pos` 查表与出生静态拓扑，替换为 **12 步无坐标 GRN 自组织分化 + `H_e=6` 非线性边解码 + 恒边数共激活引导成年结构周转**（[v3_genome.py](../experiments/genomic_agent/v3_genome.py)） | 已在 `exp2` 恢复 `im_decay_span = 0.1578` 并消除剪枝损伤；但在当前 `N=64` 简单世界密度下，`no_turnover` 尚未显著拉开差距（`p_holm = 0.837 / 0.293`），待进 `C4` 高容量任务检验 |
-| ~~**`C2`**~~ | **阶段 1/1.5 已拆** | 已彻底拔除外部 `outcome_clear_gate`，实装 **单胞体 `fast_rc` + 严格 Dale 纯 GABA 分流 + `rpe_sal` 奖惩耦合觉醒度**（[v3_organism.py](../experiments/genomic_agent/v3_organism.py)），负/正奖赏干净清扫旧试次而无延迟误触发 | 当前 `N=64` 共有 `28–29` 颗抑细胞，静默 `16` 颗后余下 `13` 颗仍维持分布式冗余（`p_holm = 0.398`），待更高难度多任务压榨抑群容量 |
-| ~~**`C3`**~~ | **阶段 1/1.5 已拆** | 感官/内部/动作合入 **单一 `(81, 81)` 稀疏有向图（`6,332` 槽位）** 与 **单套通用局部可塑性公式 + 感官回投预测误差**，`const_teach_gain` 公平限缩至 `post == S` 且全员严格 `280` 基因参数对齐 | 在统一图内异构体全线碾压 `v3_homo_rich_rule`（`+0.1896`, `p_holm=1.3e-5`）与去分化对照；高吞吐长生命流下感官预测与动作协同仍有深化空间 |
-| **`C4`** | **未拆（当前推进目标）** | **每拍强迫外部出手 + 12 维玩具开关盒**：每拍仍必须执行 1 次外部动作，世界仍是 `2×2` 符号配 `4` 按钮 | 阶段 1.5 已达标放行，下一步推进 **阶段 2（自主计时内部推演）** 与 **阶段 3（局部视野二维物理因果微世界）** |
+### 4.1 为什么现有底盘用不上稀疏循环与内部自修改？—— 模型自身的三大结构硬伤
 
----
+1. **硬伤一：单一感官门控把“内部循环时钟”一起掐死了**  
+   更新律 `h_new = (1 - alpha_i) * h_old + alpha_i * tanh(s_sum + i_sum + m_sum)` 用同一个基于外刺激响度的开关 `alpha_i(|s_sum_i|)` 同时锁住了外部写入与内部循环。静默等待期 $\alpha_i \ll 1$ 直接将 `i_sum` 乘零停表，使图在无外部信号时无法进行多步推演或计数；外部信号一来又用 $\alpha_i \approx 1$ 瞬间覆写整颗节点，遇到与正信号等幅的无意义分心帧即失忆——系统完全缺乏根据内部上下文决定“写或不写”的控制能力。
+2. **硬伤二：一刀切慢去均值抹杀跨时代上下文，且隐状态对奖惩全盲**  
+   统一的 `hc = h - h_ema` 是时间常数固定在十余步的高通滤波器，强行清掉了单回合均值，代价是把任何跨回合维持规则语境的慢上下文削为零；同时前向积分对 `prev_reward` 与惊奇 `delta` 全盲，导致智能体无法在动态隐藏态中察觉成败转折、只能靠覆盖读出权重反复重启。
+3. **硬伤三：内部自修改缺乏局部“信用方向盘”**  
+   现行三因子律 `tanh(delta) * post * pre` 在读出层 `M<-I` 奏效，因为突触后活动 `a_m` 本身就是带探索噪声的 one-hot 责任指示器；然而在 `I<-S / I<-I / I<-M` 内部边上，全部内部节点仅共用同一全局 1-bit 标量 `delta`，没有各自独立的升高/降低归因方向。硬调高内部学率只会将随机展开的高维感官特征涂抹成低秩塌缩。
 
-## 五、下一步演进路线与硬验收判据（`genomic-agent-v3` 推进记录）
+### 4.2 现有测试基准自身的三大简化要害
 
-严格按“一次只改清楚一件事、不赢过等参数基线绝不硬往下走”推进：
+1. **单帧即线性可分**：`CUE` 本质只是 4 个离散组合状态，高增益随机投影进 `64` 维 `tanh` 后已直接可分，不逼出任何内部表征重组；
+2. **等待期无等幅扰动且无需时序演算**：每回合本质仅需**采样保持**最后一帧有效快照，这恰好是单点漏桶锁存器在数学上的绝对最优域；
+3. **规则切换无共享隐结构**：时代变迁接近独立重排查表，浅层读出层重学比维护内部状态迁移更省事。
 
-1. **阶段 1（`C1 + C2 + C3` 底座拆解 — 已完成，暴露 3 项瓶颈）**：落地无坐标 GRN、三相 $\gamma$ 重置与 `(81, 81)` 统一有向图；因 `im_decay_span` 缩窄与无奖惩误清，主回报曾负于 `v3_homo_rich_rule`（`p_holm=6.3e-5 / 1.3e-5`），触发停步排查。
-2. **阶段 1.5（机制修复与公平再战 — ✅ 已通过硬验收）**：
-   - 修复单胞体 `fast_rc` Dale 分流、`rpe_sal` 觉醒、`var_pop` 读出平滑、`H_e=6` 非线性边 MLP 与 `post==S` 公平教学限制后，保持 **`280 == 280 == 280`** 参数与 **`0` 拐杖**：
-   - **硬验收结果**：在混合流 `exp1`（`+0.1407 vs -0.0185 / -0.0489`, `p_holm=1.3e-5`）、纯黑窗 `exp2`（`+0.0769 vs +0.0272 / +0.0043`, `p_holm=1.3e-5`）及 `N=32..128` 零样本跨体量扩展上**全面、高置信度同时击败** `v3_collapsed_homo` 与等参数 `v3_homo_rich_rule`，全部三组 `audit_flags` 竞品领先项与因果控制失败项均为 `[]`，`dual_perm_max_diff = 0.0`。
-3. **阶段 2 & 3（下一步：自主计时内部推演 + 局部视野二维物理因果微世界，拆 `C4`）**：
-   - **阶段 2**：引入高惊奇下的内部空转推演阈值，检验突发切换期相比强制每拍盲猜显著降低高代价失误率、规则熟练后自主收敛回少步直答。
-   - **阶段 3**：在保持高 GPU 吞吐下切入局部视野二维物理觅食/机关微世界，检验系统是否分化出空间稳定导航环路与快适应奖惩环路，并正面对结构周转与抑群提出强容量刚需。
+### 4.3 “人工拐杖”清零与红线台账
 
----
-
-## 六、仓库精简结构与活文档实时同步规矩
-
-2026-12-01 全仓深度精简后封存历史包于 `archive/pre-v3-2026-12-01`，`main` 分支现行活跃工作区分工如下：
-
-| 顶层目录 | 现行职责与保留内容 | 进入入口 |
+| 审计条目 | 排除对象 | 设计定性与处置结论 |
 |---|---|---|
-| `experiments/` | **唯二现行实验包**：主线基因发育异构体 `genomic_agent/`（含已通过阶段 1.5 硬验收的 **`v3` 无拐杖主线**、`v2` 等参数冻结基准与 `v1` 原型）与跨版本外部公开持续学习基准 `continual_benchmark/`（共 `32` 项活跃单测全线下/无网通过） | [实验包总览](../experiments/README.md) · [genomic_agent](../experiments/genomic_agent/README.md) · [continual_benchmark](../experiments/continual_benchmark/README.md) |
-| `scripts/` | **唯二基础设施**：全仓 Markdown 编码/全链接门禁 `check_docs.py`（自动遍历全仓 `.md`），以及本机/双机 LPT 动态工作窃取调度器 `dual_gpu.py` + `scheduler/` + 调度器单测 `tests/` | [工具说明](../scripts/README.md) |
-| `docs/` | **精简核心文档 + 五套有效正式证据**：6 篇核心文档（`design.md`, `experiments.md`, `benchmark-standard-v1.md`, `graph-parameter-terms.md`, `reference.md`, `README.md`）与 `evidence/` 下的 **`genomic-agent-v3`**、`genomic-agent-v2`、`genomic-agent-v1`、`continual-standard-v1`、`self-evolving-v6` | [文档目录](README.md) · [证据地图](evidence/README.md) |
-| `data/` | **精简运行数据缓存**：`genomic-agent-v3/checkpoints/`（6 个阶段 1.5 `.pt`）、`genomic-agent-v2/checkpoints/`（21 个 `.pt`）、`standard-cl/`（11 个公开数据缓存）、`ssh/desk-t3c3gmf-known-hosts` 与本说明索引 | [本机数据索引](../data/README.md) |
+| **1–8. 早期 `v3` 阶段 1.5 的 8 项隐性脚手架**（`2026-12-02` 清理） | 器官区块表与硬边界偏置、预布线调质语义通道、两遍 `h_pre` 反事实倒带、`logsumexp` 伪价值 / `r_avg` 均奖漂移 / 外挂动作偏置 `b_m`、免费全局方差压制与 `r_mem` 写扼流、负稳态目标与全局敲除重标定、分器官三分支可塑性 + 离散 `topk`、7 项人工拼盘适应度 | **永久废弃**（见 `v3` 历史作废提示）。 |
+| **9. 显式感官预测头 / 预测重建损失**（`2026-12-03` 红线新增） | 独立感官预测矩阵与 `||W_pred h - x_{t+1}||^2` 作为辅助损失或隐藏层固定误差信号 | **明确禁止当成默认拐杖**：免疫不了白噪与无关周期信号导致的 Noisy TV 陷阱，也破坏单一有向图法则统一性。 |
+| **10. 独立特权读出层 `W_MI`（高维浅层捷径）**（`2026-12-03` Route-B 实证新增） | 把带高学率重塑权的 `W_MI` 从统一神经组织剥离出去，仅靠高增益 `tanh` + 末层线性拟合直接出动作 | **正式剔除出主路线**：经 `SpatialB_FrozenInternal` 实证，只要 `W_MI` 存在，演化即拒绝训练内部循环与内部自修改；主线全面转向无读出统一阵列 $N_{\text{tot}} = N_{\text{int}} + A$。 |
+| **11. 非满秩动作时代盲排除漏洞**（`2026-12-03` 基准审计新增） | 每时代只启用 4 个候选动作中的 2 个（如早期 `mirror_a` / `mirror_b`） | **降级为补充对照基准**：该设计会使 `omit_sensory` 盲猜仍拿 `0.43–0.49`；所有新生硬门槛评测统一改用严密 4 动作均衡的 `mirror_s` 与 `mirror_b4`（保证 `omit_sensory == 0.2500`）。 |
+
+---
+
+## 五、照妖镜测试谱系与统一无读出空间组织前沿设计
+
+> [!NOTE]
+> **当前演进态势声明**：`minimal-graph-v2`（1 跳对称回传参考底盘）与 `spatial-local-probe`（Route-B）均已完成受控盲测与诊断验证；当前工程前沿推进至**无读出统一空间组织（`readout-free`）**，待攻克最后三项核心机理突破（`Hebb` 与微扰融合、跨时代前 4 拍无遗忘回归 `rev4`、全基准超越对称回传）后，再将 `experiments/genomic_agent/v3_*.py` 正式重构落库。
+
+### 5.1 照妖镜世界谱系：从 A/B 初版到 4 动作严格平衡试金石（`mirror_s` / `mirror_b4`）
+
+1. **`mirror_a`（`TemporalXORDistractorWorld`, `P=12, A=4, T=2160`）**：`CUE1`（端口 `0..1` 反对称 `±1`）$\to d \in \{1,2\}$ 拍同能量干扰（端口 `2..3`）$\to$ `CUE2`（**复用同组端口 `0..1`**）$\to$ `READY` 提交时代映射的 $c_1 \cdot c_2$ 异或结果；从数学上将无循环 `NoRec_8_diag` 的时间异或上界锁死在可加极限。
+2. **`mirror_b`（`SubspaceDriftWorld`, `P=16, A=4, T=1800, xor2_4act`）**：每时代仅 `2/16` 未知端口决定标签，其余 `14` 通道填等幅 `±1` Rademacher 白噪，逼出内部子空间权值重排 `SNR`。因 `mirror_a/b` 每时代只启用 2/4 动作，存在 `omit_sensory ~0.45..0.49` 漏洞，故进一步构造下述两大严格平衡基准：
+3. **`mirror_s` / `mirror_s_long`（`StructuredRevisitWorld`, `P=16, A=4, T=1080 / 3600`）**：严格均衡使用全部 `4` 个离散动作且跨 `r0 -> r1 -> r0` 执行错排切换，将线性脊回归天花板压低至 `0.31`、`omit_sensory` 严格锁在 `0.2500`（`frozen_ro64_tanh = 0.9995`），专门检验无特权读出底盘仅靠自组织空间竞争能否拿下非线性组合。
+4. **`mirror_b4`（`RotatingSubspace4ClassWorld`, `P=16, A=4, T=3600`）**：每时代仅 **`3` 个活跃输入通道**构成双异或 4 分类、其余 **`13/16`** 全为等幅随机噪点且 4 动作完全均衡，使线性脊回归仅 `0.244`、**固定 64 维随机特征 `frozen_ro64_tanh` 亦被压死至 `0.3555`**、`omit_sensory` 严格 `0.2500`，成为测试**真无反传内部去噪与跨时代重组**的最硬试金石。
+
+### 5.2 已实证的参考天际线：`minimal-graph-v2`（1 跳对称回传 Q-TD 底盘）
+
+面向解决 `minimal-graph-v1` 的三大结构短板，[minimal_v2_kernel.py](../experiments/genomic_agent/minimal_v2_kernel.py) 先行实证了保留对称权重转置回传的参考底盘（仅作机制上限标尺）：
+- **前向线性泄漏与奖励惊奇注入**：删除 `alpha(|s_sum|)` 门控与高频 `h_ema`，允许自环并仅喂入截断惊奇双曲正切 $w_\delta \tanh(\delta_{t-1})$（严格隔离常数代谢偏移）：
+  $$u_{t,i} = \operatorname{sorted\_sum}_p\!\left(\frac{W_{IS,ip}}{\sqrt{P}} x_{t,p}\right) + \sum_{j \in I}\frac{W_{II,ij}}{\sqrt{d_{II}}} h_{t-1,j} + \operatorname{sorted\_sum}_m\!\left(\frac{W_{IM,im}}{\sqrt{A}} a_{t-1,m}\right) + w_{\delta}\tanh(\delta_{t-1}) + b_i$$
+  $$h_{t,i} = \big((1 - \alpha)\,h_{t-1,i} + \alpha\,\tanh(u_{t,i})\big)\cdot \text{lm}_i$$
+- **零偏置 `Q-TD` 与显式 $\mu$P 宽度闭合**：
+  $$Q^{\text{rel}}_{t,m} = \frac{1}{N}\sum_{i \in I}\tilde{W}_{d,mi}\, h_{t,i},\qquad V_t = \operatorname{sorted\_sum}_m\big(\pi_{t,m}\, Q^{\text{rel}}_{t,m}\big) + v_0,\qquad \delta_t = \operatorname{clip}\!\Big(r_{t-1} + \gamma V_t - (Q^{\text{rel}}_{t-1, a_{t-1}} + v_0),\; -3,\; 3\Big)$$
+- **1 跳对称回传 $m_i$ 与边局部自适应**：计算 $e_m = \delta_t a_{t-1,m}$、对称读出回传信用 $m_i = \operatorname{sorted\_sum}_m(\tilde{W}_{d,mi} e_m)$，乘以 0 额外参数灵敏度迹 $e_{uv}(t)$ 得驱动梯度 $g_{uv} = m_u e_{uv}$，再用局域一二阶矩 $(M_{uv}, V_{uv})$ 与惊奇门槛 $|\tanh(\delta_t)|$ 更新 $W_d$（完整数据见 [minimal-graph-v2 证据报告](evidence/minimal-graph-v2/README.md)）。
+
+### 5.3 现行前沿设计：**无读出统一空间组织（`readout-free`）**
+
+针对 `spatial-local-probe` 揭露的“**特权 `W_MI` 截胡一切内部学习**”教训，[readout_free_kernel.py](../experiments/genomic_agent/readout_free_kernel.py) **彻底取消独立 `W_MI` 与独立 `Q-head`**，建立纯前向、无转置回传、时空局部可微发育的统一组织模型：
+
+1. **统一神经阵列与 $2\text{D}$ 圆柱体高斯发育蓝图**：
+   - 将全部 $N_{\text{tot}} = N_{\text{int}} + A$ 个节点统一排入唯一阵列（无外部读出层）：内部节点赋予 2D 圆柱坐标 $(z_i, c_i) \in [0, 1] \times S^1$（含 `15%` Fibonacci 底层铺底 + `85%` 最大余数配比、黄金分割步长 $\phi$ 交错排序保敲除空间均衡）；$A$ 个边界运动单元固定安放于出口端面 $(z_m=1.0, c_m=(m+0.5)/A)$ 且全参数跨动作严格轴对称。
+   - 演化仅优化 $G=4$ 个序化高斯核中心 $\mu_{z,0}<\dots<\mu_{z,3}$、半径 $\sigma_k$、密度配比 $w_k$ 及核特性模板 $(\alpha_k, \eta_{\text{lr},k}, \eta_{\text{fat},k}, c_{0,k})$，出生瞬间经圆柱高斯距离核 $\pi_{ik} = \exp(-d_{\text{cyl}}^2/(2\sigma_k^2)) / \sum_g(\cdot)$ 自动插值出分区神经性质（且按出生固定扇入 `inv_d = 1/d_exp` 严格保持 $\mu$P 尺度不变性）。
+   - **稀疏空间连边**：$p_{IS}(i) = \exp(-z_i^2 / 2\sigma_s^2)$，$p_{\text{exit}}(i) = \exp(-(1-z_i)^2 / 2\sigma_m^2)$，$p_{II}(i,j) = \exp(-d_{\text{cyl}}(i, j; \text{drift}_z)^2 / 2r_{\text{loc}}^2)$；**严格禁止 `S->M` 捷径与 `M->M` 权值连边**，且仅 `exit_flag == 1` 的出口区内部节点连接至运动单位 $M$。
+
+2. **单拍 `k_inner=2` 微步竞赛、正半波 RMS 侧抑制与纯局部因果 4 步律**：
+   - **① 微步整合与尺度不变 `u_rms_pos` 稀疏侧抑制（重复 $k_{\text{inner}}=2$ 微步）**：
+     $$u_i = \operatorname{sorted\_sum}_p(W_{\text{eff}}[i,p] x_{t,p}) + \sum_{j \in I} W_{\text{eff}}[i,j] h_{\text{sub},j} + \operatorname{sorted\_sum}_m(W_{\text{eff}}[i,m] a_{t-1,m}) + w_\delta\tanh(\delta_{t-1}) + b_{\text{init},i}$$
+     $$u_{\text{rms},i}^+ = \sqrt{\sum_{k \in \text{comp}(i)} \text{comp\_w}_{ik}\,\max(0, u_k)^2 + 10^{-8}},\qquad u_{\text{net},i} = u_i - \gamma_{\text{inh}}\, u_{\text{rms},i}^+ - \theta_i$$
+     $$\text{act}_{\text{clean},i} = \max\big(0, \tanh(u_{\text{net},i})\big),\qquad \text{act}_{\text{noisy},i} = \max\big(0, \tanh(u_{\text{net},i} + \sigma_\xi \xi_i)\big)$$
+     $$\Delta h_{\text{sub},i} = \begin{cases} \alpha_{\text{sub},i}(\text{act}_{\text{noisy},i} - \text{act}_{\text{clean},i})\cdot\text{lm}_i, & \text{NP 探索模式} \\ \text{act}_{\text{clean},i}\cdot\text{lm}_i, & \text{纯局域 Hebb 模式} \end{cases}$$
+     $$h_i \leftarrow \big((1 - \alpha_{\text{sub},i}) h_i + \alpha_{\text{sub},i}\,\text{act}_{\cdot,i}\big)\cdot \text{lm}_i,\qquad \alpha_{\text{sub},i} = 1 - (1 - \alpha_i)^{1/k_{\text{inner}}}$$
+   - **② 全阵列统一无反传三因子自修改 + `Edge-RMS` + 内星归一化（涵盖 `I` 与 `M` 所有合法有向边，当 $t \ge 1$）**：
+     $$\delta_t = \operatorname{clip}(r_{t-1} - v_0,\; -3,\; 3),\qquad v_0 \leftarrow \operatorname{clip}(v_0 + v_{\text{lr}}\delta_t,\; -3,\; 3)$$
+     $$\theta_i \leftarrow \operatorname{clip}\big((1-\lambda_\theta)\theta_i - \eta_{\text{fat},i}\delta_t h_{t-1,i},\; 0,\; 8\big)\cdot\text{lm}_i,\qquad \text{mod}_i = \begin{cases} \tanh(\delta_t), & \text{NP} \\ c_{0,i} + \tanh(\delta_t), & \text{Hebb} \end{cases}$$
+     $$k_{w} = 1 - \min(0.99, \rho_0|\tanh(\delta_t)|),\qquad k_{\text{inst},i} = \frac{1}{1 + 0.25\,\eta_{\text{lr},i}|\text{mod}_i|\,e_{\text{post},i}}$$
+     $$g_{uv} = \text{mod}_u \cdot E_{uv},\qquad V_{uv} \leftarrow \beta_2 V_{uv} + (1-\beta_2) g_{uv}^2,\qquad W_{d,uv} \leftarrow \operatorname{clip}\!\left(k_w k_{\text{inst},u} W_{d,uv} + k_{\text{inst},u}\eta_{\text{lr},u}\frac{g_{uv}}{\sqrt{\frac{V_{uv}}{1-\beta_2^t}} + 10^{-4}},\; -C_{\text{cap}},\; C_{\text{cap}}\right)$$
+   - **③ 更新后边界运动单位直接竞争采样（零独立读出层）**：
+     $$u_m = \sum_{j \in I} W_{\text{eff}}[m,j] h_{t,j},\qquad u_{\text{rms},m}^+ = \sqrt{\operatorname{sorted\_sum}_{k \neq m}\big(\tfrac{1}{A-1}\max(0,u_k)^2\big)+10^{-8}},\qquad u_{\text{net},m} = (u_m - \gamma_{\text{inh}} u_{\text{rms},m}^+ - \theta_m)\cdot\text{lm}_m$$
+     $$\pi_m = \frac{\exp(u_{\text{net},m}/T)}{\operatorname{sorted\_sum}_k \exp(u_{\text{net},k}/T)},\qquad a_t \sim \text{Gumbel-Max}(\pi),\qquad \Delta h_m = \begin{cases} (a_m - \pi_m)\,\text{lm}_m, & \text{NP} \\ a_m\,\text{lm}_m, & \text{Hebb} \end{cases}$$
+   - **④ 统一拍末局域资格迹与突触后活跃积分轮转**：
+     $$e_{\text{post},i} \leftarrow \big((1-\alpha_i)e_{\text{post},i} + \alpha_i |\Delta h_i|\big)\cdot\text{lm}_i,\qquad E_{uv} \leftarrow (1-\alpha_u)E_{uv} + \alpha_u\,\Delta h_u\,\text{pre}_v$$
+
+> **本节符号就地速查**（完整定义与取值域见 [graph-parameter-terms.md](graph-parameter-terms.md)）：
+> - $N_{\text{tot}}=N_{\text{int}}+A$：总神经元数与内部/运动分配；$(z_i,c_i)\in[0,1]\times S^1$：圆柱轴向/环向坐标；$d_{\text{cyl}}$：圆柱流形距离；$\sigma_s,\sigma_m,r_{\text{loc}},r_{\text{comp}},\text{drift}_z$：感官带宽、出口带宽、局域连接半径、局部侧抑制半径与前向偏爱位移；
+> - $u_{\text{rms},i}^+$：去自环局部竞争正半波均方根抑制场；$\gamma_{\text{inh}}$：侧抑制系数；$\theta_i,\lambda_\theta,\eta_{\text{fat},i}$：神经元动态疲劳阈值、阈值自然衰退率与疲劳调节强度；$\text{lm}_i$：物理存活掩码；$\alpha_i,\alpha_{\text{sub},i}$：主时间/微步整合漏率；
+> - $\xi_i,\sigma_\xi$：Rademacher 随机微扰与微扰振幅（`NP` 专用）；$c_{0,i}$：纯局域赫布共激活偏置（`Hebb` 专用）；$k_w, k_{\text{inst},i}, e_{\text{post},i}$：防饱和衰减、基于突触后总活动的局部内星稳态收缩因子与后向活跃积分；$E_{uv}, g_{uv}, V_{uv}, \beta_2, \eta_{\text{lr},u}, C_{\text{cap}}$：因果合意迹、局部驱动、逐边 RMS 二阶状态、矩衰变率、局域学率与硬裁剪壁；$v_0, v_{\text{lr}}, \delta_t$：全局纯滑动奖赏均值基线、学率与截断惊讶信号；$T$：策略温度。
+
+#### 实证定调的下一步待攻克三大科学难题
+
+1. **融合“微扰探边 (`NP`) + 赫布去噪 (`Hebb`)”双引擎并稳住种子方差**：实证表明 `NP` 擅长非噪精密组合（`mirror_s_long 0.8430`）却被高噪淹没，`Hebb` 能在 `13/16` 高噪海把特征 `SNR` 拉升至 `2.30×`（超越对称回传 `2.14×`）却仍有高种子方差及准确率上限差，急需在统一无读出组织中将 `Hebb` 慢去噪与局部稳态信用结合。
+2. **解耦长时保护（`rev4`）与平均总收益短视坍缩**：只要演化外环以均一总平均收益为准，进化总会把 `lambda_th` 推至 `~0.08`（半衰期约 `12` 拍）以便新规则清零重学而牺牲仅占 `4/1200` 的旧规则回访前 4 拍 `rev4`；如何在零任务边界提示与非拼盘辅助下实现跨时代快/慢亚群长期无损共存，是下一代架构核心瓶颈。
+3. **验证全面超越对称回传后再正式替换 `v3_*.py`**：仅当新一代无读出组织同时在 `mirror_s`、`mirror_b4`、`rev4` 及原有全套因果与 $N=32..128$ 扩容检验上全面逼近或胜出 `V2_Full_18`、且保持纯 FP32 `dual_perm_max_diff == 0.0` 时，方正式把 `experiments/genomic_agent/v3_*.py` 重构落库。
+
+---
+
+## 六、仓库五层文档职责与维护规矩
+
+| 层级 | 文件 | 职责边界（严禁串层堆砌） |
+|---|---|---|
+| **1. 首页总览** | [README.md](../README.md) | 放研究愿景、当前研究状态卡片、三大开放科学瓶颈与一键运行/目录入口。 |
+| **2. 纯净设计** | **`docs/design.md`（本页）** | 只放五词宗旨、科学死规矩、数学方程定义、机理诊断、拐杖清零线与现行架构前沿设计；**严禁再往本页堆实验跑分明细表**。 |
+| **3. 术语符号字典** | [graph-parameter-terms.md](graph-parameter-terms.md) | 全仓唯一权威字典：严格定义全部缩写、数学符号、代码变量、测试世界、实验臂、诊断与统计指标。 |
+| **4. 实验索引** | [experiments.md](experiments.md) | 串联历轮时间线脉络与各期实验一句话结论地图，逐轮导向各期正式报告。 |
+| **5. 正式证据** | [evidence/](evidence/README.md) | 按 `evidence/<study>/README.md` + 原始汇总 JSON 独立归档每一轮受控实验的全部原始数值、统计检验、CI 与消融详表。 |
 
 > [!IMPORTANT]
-> **活文档同步硬规矩（防再次写散）**：今后只要改动主线模型的神经元/突触更新方程、发育基因组编码、拆除或新增 `C1–C4` 中的任一根拐杖、或新增/重构 `experiments/` 与 `scripts/` 模块，**必须在同一笔提交内同步更新本页 `docs/design.md`**（以及对应模块说明和 `CHANGELOG.md`），绝不允许再把核心设计散落在单次脚本或临时报告里。
+> **活文档同步硬规矩**：以后凡修改核心机制方程、增加新受控实验证据包、新增缩写/符号或正式重构 `experiments/` 与 `scripts/` 模块，必须在同一次变更中按上述五层职责精确分流更新，并同时运行 `python -B scripts/check_docs.py` 与针对新增证据页的 `python -B scripts/check_docs.py --verbose ...` 保证全仓零断链。

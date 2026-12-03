@@ -8,6 +8,7 @@
 
 | 文件 | 测什么 | 测试文件 |
 |---|---|---|
-| `v3` 无拐杖协同发育测试（7 项） | 检验 `280 == 280 == 280` 精确参数对齐与 `6,332` 统一图槽位、全参数非零有限梯度、无 `soma_pos`/`outcome_clear_gate` 下单胞体 `fast_rc` 抑制分流（含正向/负向奖赏清 Trace 与阻断慢速全抑作弊）、`im_decay_span > 0.15`、统一 `(81,81)` 图双端置换等变（`< 1e-5`）、成年结构更新 `topk` 梯度绝缘及 `N=32..128` 零样本扩缩 | [test_genomic_agent_v3.py](test_genomic_agent_v3.py) |
+| `minimal-graph-v1` 极简图不变式测试（5 项） | 检验 `NoRec_8_diag` / `ReadoutOnly_12` 物理零泄漏、纯 FP32 双端感官+动作置换精确等变（`0.0`）、脑死亡/`-0.05` 税/`25%` 敲除零重标定、NVRTC vs PyTorch 逐拍一致性及全量 `minimal_*` 禁用词扫描与 `minimal-graph-v1` 证据 JSON 有限性校验 | [test_minimal_graph.py](test_minimal_graph.py) |
+| `v3` 四方程无拐杖测试（10 项） | 检验 `280 == 280 == 280` 参数对齐与 `6,332` 统一图槽位、全参数非零有限梯度、PyTorch 可微 / TorchScript / NVRTC 核 `< 1e-5` 逐拍等价、无坐标 GRN 分化与 `N=32..128` 扩缩、严格 Dale 分流 asymmetry、`torch.no_grad()` 与零别名、跨世界纯 FP32 双端置换等变、禁用旧补丁词表扫描与纯净 `overall_return` 单适应度 | [test_genomic_agent_v3.py](test_genomic_agent_v3.py) |
 | `v2` 同参数量与演化发育测试（7 项） | 检验 `140 / 280 / 560` 精确整数参数一致与 `6,332` 新生突触、全参数非零有限梯度、成年 `torch.no_grad()` 隔离、零延迟/盲窗/6 时代流双端置换等变（`< 1e-5`）、`N=48..96` 零样本跨体量发育、黑窗遮蔽机制及 `detach_pred_from_h` | [test_genomic_agent_v2.py](test_genomic_agent_v2.py) |
 | `v1` 原型基线测试（6 项，只读基线） | 检验 `v1` 四段流双置换等变、生内可塑性因果性、置乱阴性对照、无反传独活与开发/留出规则分割 | [test_genomic_agent.py](test_genomic_agent.py) |

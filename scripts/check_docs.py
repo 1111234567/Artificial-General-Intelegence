@@ -14,7 +14,6 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "README.md",
-    "agi.md",
     "CHANGELOG.md",
     "docs/README.md",
     "docs/design.md",
@@ -23,6 +22,9 @@ REQUIRED = (
     "docs/graph-parameter-terms.md",
     "docs/reference.md",
     "docs/evidence/README.md",
+    "docs/evidence/spatial-readout-free-v1/README.md",
+    "docs/evidence/minimal-graph-v2/README.md",
+    "docs/evidence/minimal-graph-v1/README.md",
     "docs/evidence/genomic-agent-v3/README.md",
     "docs/evidence/genomic-agent-v2/README.md",
     "docs/evidence/genomic-agent-v1/README.md",
