@@ -1,7 +1,7 @@
 # 项目核心设计文档：目标原则、极简图架构与无读出统一空间组织
 
-> **本页专注架构设计、数学定义与演进决策，不堆砌具体实验跑分表格。**（更新于 `2026-12-03`）  
-> - **实验实测全表与原始汇总**：[minimal-graph-v1（减法与底牌）](evidence/minimal-graph-v1/README.md) · [minimal-graph-v2（照妖镜 A/B + 对称 Q-TD）](evidence/minimal-graph-v2/README.md) · [**spatial-readout-free-v1（空间蓝图与无读出组织）**](evidence/spatial-readout-free-v1/README.md) · [实验总索引](experiments.md)；  
+> **本页专注架构设计、数学定义与演进决策，不堆砌具体实验跑分表格。**（更新于 `2026-12-05`）  
+> - **实验实测全表与原始汇总**：[minimal-graph-v1（减法与底牌）](evidence/minimal-graph-v1/README.md) · [minimal-graph-v2（照妖镜 A/B + 对称 Q-TD）](evidence/minimal-graph-v2/README.md) · [spatial-readout-free-v1（空间蓝图与无读出组织）](evidence/spatial-readout-free-v1/README.md) · [true-step-act-wb-v1（真步进稠密基线）](evidence/true-step-act-wb-v1/README.md) · [minimal-flow-toy-v1（无补丁守恒流场玩具）](evidence/minimal-flow-toy-v1/README.md) · [**highres-fluid-v1（无界高分辨率空间流场）**](evidence/highres-fluid-v1/README.md) · [实验总索引](experiments.md)；  
 > - **全部缩写、数学符号与变量字典**见 [全仓参数与符号总定义表 `graph-parameter-terms.md`](graph-parameter-terms.md)；项目概览与当前开放问题见 [README.md](../README.md)；文献核验见 [reference.md](reference.md)；历史早期档案已封存于 Git Tag `archive/pre-v3-2026-12-01`。
 
 ---
@@ -63,6 +63,8 @@
 4. **照妖镜基准与 1 跳对称参考底盘（`2026-12-03`，`minimal-graph-v2`）**：建立 [litmus_worlds.py](../experiments/genomic_agent/litmus_worlds.py)（时序分心 XOR `mirror_a` 与高维噪海漂移 `mirror_b`）及 5 步 `Q-TD` 步核 [minimal_v2_kernel.py](../experiments/genomic_agent/minimal_v2_kernel.py)，首次把无循环与仅读出基线在严格统计下拉开大差距；但同时审出该底盘依赖 1 跳对称回传 $W_{MI}^T$ 与 `mirror_a/b` 的 `2/4` 动作盲猜漏洞（见 [minimal-graph-v2 证据报告](evidence/minimal-graph-v2/README.md)）。
 5. **Route-B 空间高斯场局域探索与特权读出证伪（`2026-12-03`，`spatial-local-probe`）**：引入 `2D` 圆柱流形 $(z_i, c_i) \in [0, 1] \times S^1$、有序 $G=4$ 高斯发育蓝图与全融合 L2 常驻核 [spatial_local_kernel.py](../experiments/genomic_agent/spatial_local_kernel.py)（提速 ~`6.4×`），同时搭建 4 动作严格平衡的 `mirror_s`；结果 `SpatialB_FrozenInternal` 直接与 `SpatialB_Blueprint_G4` 打平，正面证明独立特权读出层 `W_MI` 本身就是最大偷懒拐杖（见 [spatial-readout-free-v1 Part I](evidence/spatial-readout-free-v1/README.md)）。
 6. **无读出统一空间组织（`2026-12-03`，`readout-free-probe`）**：**彻底砍掉 `W_MI` 与独立 `TD(0)` 价值头**，构建全同构阵列 $N_{\text{tot}} = N_{\text{int}} + A$（[readout_free_kernel.py](../experiments/genomic_agent/readout_free_kernel.py)）及 `3 信号 + 13 噪` 4 动作平衡试金石 `mirror_b4`，结合尺度不变稀疏正半波 RMS 侧抑制 `u_rms_pos` 与逐边 `Edge-RMS` 步长自校准，首次实现**零权重回传、零特权读出**下纯局域 `Hebb` 在高噪海中的真实内部去噪（`SNR` 超越对称回传组）（见 [spatial-readout-free-v1 Part II](evidence/spatial-readout-free-v1/README.md)）。
+7. **极简真步进稠密基线与无补丁守恒流场校验（`2026-12-04`，`true-step-act-wb-v1` & `minimal-flow-toy-v1`）**：先在全连接直连 [unified_tissue_kernel.py](../experiments/genomic_agent/unified_tissue_kernel.py) 实证极简 `3D/4D` 基因真展开深度与 `freeze_middle` 读出依赖边界（见 [true-step-act-wb-v1](evidence/true-step-act-wb-v1/README.md)）；随后在独立原型 [minimal_flow_toy.py](../experiments/genomic_agent/minimal_flow_toy.py) 验证三方程质量守恒流场 + $G=3$ 核团发育 + 流场潮汐驱动，证实纯零反传局部演化的极限与 `BPTTBoot` 先验记忆依赖（见 [minimal-flow-toy-v1](evidence/minimal-flow-toy-v1/README.md)）。
+8. **高分辨率无界全演化空间流场（`2026-12-05`，`highres-fluid-v1`）**：在前导 Metropolis 核流体 [kernel_fluid_probe.py](../experiments/genomic_agent/kernel_fluid_probe.py) (`N_mid=64, D=8`) 之上彻底拆除分辨率瓶颈与**全部参数人工上下界**，以高速 v2 NVRTC 内核 [highres_fluid_kernel.py](../experiments/genomic_agent/highres_fluid_kernel.py) 在 $N_{\text{mid}}=192, K_{\text{SYN}}=32, K_{\text{FL}}=32$（严格零直连 `s_to_m_shortcuts=0`）演化时间深度 $D \in \mathbb{Z}_{\ge 1}$ 与全物理/稳态参数，双世界实证 `3D_Fluid_Matched` 胜出 2D 且为 `mirror_b4` 唯一通过因果检验的架构，同时实证淘汰逐拍 Rademacher 节点微扰白噪声并暴露高维核团 `DEV` 过拟合陷阱与物理耦合参数冗余（见 [highres-fluid-v1](evidence/highres-fluid-v1/README.md)）。
 
 ---
 
@@ -139,7 +141,7 @@
 ## 五、照妖镜测试谱系与统一无读出空间组织前沿设计
 
 > [!NOTE]
-> **当前演进态势声明**：`minimal-graph-v2`（1 跳对称回传参考底盘）与 `spatial-local-probe`（Route-B）均已完成受控盲测与诊断验证；当前工程前沿推进至**无读出统一空间组织（`readout-free`）**，待攻克最后三项核心机理突破（`Hebb` 与微扰融合、跨时代前 4 拍无遗忘回归 `rev4`、全基准超越对称回传）后，再将 `experiments/genomic_agent/v3_*.py` 正式重构落库。
+> **当前演进态势声明**：`minimal-graph-v2`（1 跳对称回传参考底盘）、`spatial-local-probe`（Route-B）、`readout-free-probe`、`true-step-act-wb-v1`、`minimal-flow-toy-v1`、`highres-fluid-v1` 与 **`laminar-fluid-18d-v1`（减法层流矢量场 + 18D 解耦 Speciated SHADE）** 均已完成受控盲测与诊断验证；当前已完成“无密度/无对称流体图减法重构 + 18D 正交约简 + 动态隔离 `dev` + 延寿 `era_len=2400`”闭环并突破稠密直连基线，下一步物理攻关聚焦打破沿深度 $x \in [0, 1]$ 的 `O(h⁴)` 断流坍缩及提升 `rev4` 旧规则保持，待全项过关后再重构 `experiments/genomic_agent/v3_*.py` 正式落库。
 
 ### 5.1 照妖镜世界谱系：从 A/B 初版到 4 动作严格平衡试金石（`mirror_s` / `mirror_b4`）
 
@@ -192,9 +194,23 @@
 
 #### 实证定调的下一步待攻克三大科学难题
 
-1. **融合“微扰探边 (`NP`) + 赫布去噪 (`Hebb`)”双引擎并稳住种子方差**：实证表明 `NP` 擅长非噪精密组合（`mirror_s_long 0.8430`）却被高噪淹没，`Hebb` 能在 `13/16` 高噪海把特征 `SNR` 拉升至 `2.30×`（超越对称回传 `2.14×`）却仍有高种子方差及准确率上限差，急需在统一无读出组织中将 `Hebb` 慢去噪与局部稳态信用结合。
-2. **解耦长时保护（`rev4`）与平均总收益短视坍缩**：只要演化外环以均一总平均收益为准，进化总会把 `lambda_th` 推至 `~0.08`（半衰期约 `12` 拍）以便新规则清零重学而牺牲仅占 `4/1200` 的旧规则回访前 4 拍 `rev4`；如何在零任务边界提示与非拼盘辅助下实现跨时代快/慢亚群长期无损共存，是下一代架构核心瓶颈。
-3. **验证全面超越对称回传后再正式替换 `v3_*.py`**：仅当新一代无读出组织同时在 `mirror_s`、`mirror_b4`、`rev4` 及原有全套因果与 $N=32..128$ 扩容检验上全面逼近或胜出 `V2_Full_18`、且保持纯 FP32 `dual_perm_max_diff == 0.0` 时，方正式把 `experiments/genomic_agent/v3_*.py` 重构落库。
+1. **融合低噪信号分配与高噪自组织去噪、并彻底淘汰有害的逐拍白噪声**：在 `readout-free` 中 `NP` 死于高噪而纯 `Hebb` 受限于种子方差；随后 `highres-fluid-v1` 在零界演化中进一步证实微扰白噪声（`2D_Fluid_EvolvedNoise`）会系统性淹没细微局部迹且难以靠对角 NES 归零，证明稳定信用分配不能建立在无约束白噪声上。
+2. **解耦长时保护（`rev4`）与平均总收益短视坍缩，并堵住 `DEV` 静态作弊捷径**：除早先 `lambda_th -> 0.08` 短视外，`highres-fluid-v1` 还暴露出高维基因（如 `56D MultiNuclei`）可退化成饱和常输出以背诵少数静态 `DEV` 世界的作弊路径。后续需配合动态重抽 `DEV` 世界种子与跨阶段保旧压力测试。
+3. **非正交物理旋钮约简与高维进化器升级（超越稠密与对称回传天际线）**：当前 20 维稀疏 3D 流场含多个手写耦合系数，使 32 子代对角 NES 难以稳定穿越参数峡谷，且纯稀疏 `3D_Fluid_Matched` 在 `mirror_b4 / mirror_s_long` 上仍落后于允许直连的 `true-step-act-wb-v1` 与对称 `V2_Full_18`。需先做物理无量纲约简 + 引入允许演化精确关断的可触零编码 + 协方差进化器后再冲击正式重构 `v3_*.py`。
+
+### 5.4 高分辨率无界全演化空间流场扩展（`highres-fluid-v1`）
+
+为解除低分辨率（`N_mid=64`）与固定内步深（`D=8`）的双重束缚，[highres_fluid_kernel.py](../experiments/genomic_agent/highres_fluid_kernel.py) 在 [0, 1]$_x \times S^1$（2D）与 $[0, 1]_x \times T^2$（3D）上扩展出纯物理三方程对称图组织（完整方程与实验详表见 [highres-fluid-v1 证据报告](evidence/highres-fluid-v1/README.md)）：
+1. **双稀疏精确对称静态图**：固定 $N_{\text{mid}}=192$、$K_{\text{SYN}}=32$ 与严格对称无向流场邻域 $K_{\text{FL}} \le 32$，严禁任何 `S -> M` 直连捷径；
+2. **自然数学域全无界基因组**：舍弃一切人工区间截断，比例率采用 $\sigma(\cdot) \in (0,1)$、正物理尺度和速率采用 $\exp(\cdot) \in (0,+\infty)$、时间展开微步深采用 $D_b = \max(1, \operatorname{round}(\exp(g_{12})))$（按 $D_b$ 批内排序分段执行），其余均值偏置与基线下界处于 $\mathbb{R}$；
+3. **双向因果交错迹与有界吸引子稳态**：突触前流场速度导向增强 $\alpha_{j\to i} = \max(0.05, 1 + c_\alpha \hat{v}_i\cdot\hat{u}_{j\to i})$ 注入极简二阶因果滤波迹 `(c, e)`，在提交拍受动态阈值稳态 $\theta_i$ 与指数目标吸引子 $w_{\text{scale},i}\operatorname{sign}(\delta e_{ij})$ 约束下原地更新，并伴随严格质量守恒 $\sum_i \rho_i \equiv N_{\text{tis}}$ 的对称拉流平流更新。
+
+### 5.5 极简非对称 3D 层流矢量场与 18D 解耦演进（`laminar-fluid-18d-v1`）
+
+针对 `highres-fluid-v1` 的冗余复杂性与非正交耦合瓶颈，[laminar_fluid_kernel.py](../experiments/genomic_agent/laminar_fluid_kernel.py) 与 [highres_fluid_genetics.py](../experiments/genomic_agent/highres_fluid_genetics.py) 实施彻底“减法重构”（完整实测见 [laminar-fluid-18d-v1 证据报告](evidence/laminar-fluid-18d-v1/README.md)）：
+1. **减法层流物理方程**：彻底废除标量密度 $\rho$、质量守恒平流、压力梯度 $c_p$、对称无向流体图 `fl_nb`、`l_field`、`h_bar / lam_bar`、`cov_mix`、`r_floor` 与 `0.05` 硬下限；仅保留单一有向稀疏突触邻域 `syn_nb`（$K_{\text{SYN}}=32$，`s_to_m_shortcuts=0`）、有向层流黏性混合 $\vec{v}_{\text{lam},i} = (1-\mu_{\text{visc},i})\vec{v}_i + \mu_{\text{visc},i}\tilde{\vec{v}}_{\text{nb},i}$、带符号无界正/抑双驱动 $c_{f,\text{pos}}, c_{f,\text{neg}} \in \mathbb{R}$（正推/负阻尼/`0` 静止）、无截断矢量定向增益 $\alpha_{j\to i}=\exp(c_\alpha \hat{v}_i\cdot\hat{u}_{j\to i})$、双极负逻辑迹 $s_{\text{trace},i}=h_i^+-\beta_{\text{neg},i}h_i^-$ 与局部流速门控靶向可塑性 $\gamma_{ij}=\eta_{w,i}\|\vec{v}_i\||\delta e_{ij}|$；
+2. **18D 三块正交基因 + Speciated SHADE**：按试次时间常数正交折算 `eta_th_trial, lam_th_trial, lam_c_trial, lam_e_trial` 及无界 `headroom / lr_abs / beta_neg / mu_visc / c_f_pos_ss / c_f_neg_ss / c_alpha`，配合归一化表型动态分种 `current-to-pbest/1`、动态重抽隔离 `dev` 与静态 `VAL_DEV_SEEDS` 选冠、延寿至 `era_len=2400`；
+3. **机理定位（深度断流 `O(h⁴)` 坍缩）**：时间平均流场骨架虽已收稳，但沿深度 $x\in[0,1]$ 因半波整流衰减叠加 `push` 与 `e` 乘积形成 `O(h⁴)` 马太效应，导致 $x>0.6$ 及全部运动出口层流速与改变量趋近于零，明确下一步核心机理修正方向。
 
 ---
 

@@ -98,3 +98,28 @@
 | `tax_neg005`, `lesion_25pct`, `dual_perm` | `-0.05` 恒定代谢税平移 / 25% 细胞随机损伤 / 纯 FP32 双端排列精确等变差 |
 | `V2_Full_18`, `V2_RMSOnly_17`, `V2_NoAdapt_16`, `V2_NoTrace_18` | 5 步 `Q-TD` + 1 跳对称回传 `W_MI^T` 全配臂及其无动量/无自适应/无解析迹消融臂 |
 | `NoRec_8_diag`, `ReadoutOnly_12`, `V2_ReadoutOnly_14` | 无循环 8 参靶子 / V1 12 参仅读出靶子 / V2 14 参仅读出靶子 |
+
+---
+
+## 5. 完整复现指南与产物校验
+
+1. **前置 Oracle 标定与 NVRTC 内核自检**：
+   ```powershell
+   # 1) 验证 mirror_a / mirror_b 置换等变与在线 Ridge Oracle 天花板
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.litmus_worlds --calibrate-oracles
+
+   # 2) NVRTC 内核数值等价、双置换 0.0、代谢税与规模稳健自检
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.minimal_v2_kernel --verify --device cuda
+
+   # 3) 仅运行 benchmark 预检门禁（检查 parity、dual_perm 与 B=330 吞吐后直接退出）
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.minimal_v2_benchmark --verify
+   ```
+2. **从零完整复现双世界 7 臂 × 3 种子 × 20 盲测基准（RTX 4060 Ti，总计 ~4601 s；注意脚本默认走 CUDA 且直接运行无需传 `--run` / `--device`）**：
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.minimal_v2_benchmark --world both --seeds 0,1,2 --gens 60 --init-pop 128 --pop-pairs 16 --birth-reps 2 --eval-reps 4 --neurons 64 --no-resume --out data/minimal-graph-v2/minimal_v2_benchmark_20seed.json --ckpt data/minimal-graph-v2/minimal_v2_benchmark_ckpt.pt
+   ```
+   > 也可指定 `--world mirror_a` 或 `--world mirror_b` 单跑；去掉 `--no-resume` 可从 `data/minimal-graph-v2/minimal_v2_benchmark_ckpt.pt` 断点续跑。
+3. **正式归档 JSON 与 SHA-256 校验**：
+   - [minimal_v2_benchmark_20seed.json](minimal_v2_benchmark_20seed.json)（`629,096` 字节，`5aac19a6b1c1c423af02e8db24bcde7977f1f2cac795bb04b7836158b36b6732`）；
+   - 本机断点检查点：`data/minimal-graph-v2/minimal_v2_benchmark_ckpt.pt`。
+

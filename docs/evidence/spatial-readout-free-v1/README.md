@@ -127,3 +127,34 @@
 | `mirror_s`, `mirror_s_long`, `mirror_b4` | 严格 4 动作平衡非线性回访世界（`1080` / `3600` 拍）与 `3 信号 + 13 噪` 高噪双异或 4 分类漂移世界 |
 | `SpatialB_Blueprint_G4`, `SpatialA_RandPatch_G6`, `SpatialB_FrozenInternal`, `SpatialB_NoFatigue`, `UniformNoSpace_Local` | Part I（含 `W_MI`）的蓝图主臂、随机 6 斑块、冻结内部塑性、无疲劳与均匀无空间对照臂 |
 | `RF_Blueprint_NP`, `RF_Blueprint_Hebb`, `RF_MotorOnly`, `RF_Blueprint_NoFatigue`, `RF_Uniform_NP` | Part II（无读出）的蓝图节点微扰、蓝图纯局域赫布、仅运动出口塑性、无疲劳与均匀无空间对照臂 |
+
+---
+
+## 四、完整复现指南与产物校验
+
+1. **Part I：Route-B 空间高斯场局域探针（保留 `W_MI`，`513.11 s`；注意 `spatial_local_probe` 无需传 `--run`，不加 `--preflight` 即执行预检+训练+盲测）**：
+   ```powershell
+   # 1) NVRTC 全融合核自检
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.spatial_local_kernel --verify --device cuda
+
+   # 2) 仅跑 Oracle 标定、数据流校验与 1 代冒烟预检
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.spatial_local_probe --preflight --device cuda
+
+   # 3) 从零完整复现 Part I（mirror_s / mirror_a / mirror_b 三世界 × 6 臂 × 2 种子）
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.spatial_local_probe --device cuda --worlds mirror_s,mirror_a,mirror_b --seeds 0,1 --evo-gens 45 --init-pop 96 --pop-pairs 16 --birth-reps 2 --eval-reps 4 --neurons 64 --no-resume --out data/spatial-local-probe/spatial_local_probe_20seed.json --ckpt data/spatial-local-probe/spatial_local_probe_ckpt.pt
+   ```
+2. **Part II：无读出统一空间组织探针（彻底废除 `W_MI`，`1376.39 s`；同样无需传 `--run`）**：
+   ```powershell
+   # 1) readout-free NVRTC 核自检（含 μP 跨体量比值 < 1.20 与双置换 0.0）
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.readout_free_kernel --verify --device cuda
+
+   # 2) 仅跑 mirror_b4 Oracle 门禁、等价校验与吞吐预检
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.readout_free_probe --preflight --device cuda
+
+   # 3) 从零完整复现 Part II（mirror_s / mirror_s_long / mirror_b4 三世界 × 6 臂 × 2 种子）
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.readout_free_probe --device cuda --worlds mirror_s,mirror_s_long,mirror_b4 --seeds 0 1 --evo-gens 75 --init-pop 128 --pop-pairs 16 --birth-reps 2 --eval-reps 4 --neurons 64 --no-resume --out data/readout-free-probe/readout_free_probe_20seed.json --ckpt data/readout-free-probe/readout_free_probe_ckpt.pt
+   ```
+3. **正式归档 JSON 与 SHA-256 校验清单（2 份）**：
+   - Part I：[spatial_local_probe_20seed.json](spatial_local_probe_20seed.json)（`765,795` 字节，`5c303443cb94da6517511c620f4f0226ecd921e7c6d7582b2acf363f1497f39e`），检查点留存 `data/spatial-local-probe/spatial_local_probe_ckpt.pt`；
+   - Part II：[readout_free_probe_20seed.json](readout_free_probe_20seed.json)（`769,684` 字节，`bbfe6128697a3c5f1ae9fc10f42c5adc7eb3b7444dd6eb6afc1a0ad1759ed410`），检查点留存 `data/readout-free-probe/readout_free_probe_ckpt.pt`。
+

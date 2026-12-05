@@ -112,3 +112,26 @@
 2. **留给后续阶段（`C4` 拆解）的明确实证观察**：
    - `no_turnover` 在 `N=64` 仍统计打平：在 `12` 维信号空间 + `64` 节点当前密度下初始连接尚未遇到强容量瓶颈；真正需要成年结构周转与局部抑群分化的严苛压力测试，应转入阶段 2–3 的**高维连续/局部视野物理环境（拆 `C4`）**中检验。
    - `exp1` 里表现最优的 `v3_grn_hetero` 将输出读出自然推向极慢区间（`im ∈ [0.9961, 0.9973]`），而在纯延迟 `exp2` 中主动保持了 `im_decay_span = 0.1578`；后续进入更长生命流与复杂任务后，仍需持续跟踪结构周转与感官预测-行动耦合的表现。
+
+---
+
+## 5. 复现说明与历史产物校验
+
+> [!NOTE]
+> `2026-12-01` 阶段 1.5 的三份汇总 JSON（现保存为下述只读字节锁存档）产生于 `2026-12-02` 清理 `8` 项隐性拐杖、重建现行四方程生物 RC 版 `v3_*.py` 之前。下述命令用于核验现行 `v3_*.py` 的离线回归单测与运行方式；注意 `v3_run_experiments.py` 默认会将结果直接写回 `docs/evidence/genomic-agent-v3/`，**日常检验请先跑只读单测或先备份本目录再触发覆盖重训**。
+
+1. **运行 `v3` 四方程无拐杖离线单测（10 项，只读不写 JSON）**：
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q experiments/genomic_agent/tests/test_genomic_agent_v3.py
+   ```
+2. **现行 `v3_*.py` 冒烟与全流程重跑命令（先跑 `smoke` 验证环境，切勿随意带 `--overwrite` 覆盖归档 JSON）**：
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v3_run_experiments --exp smoke --device cuda
+   # 如确需按现行 4 方程重构版从 checkpoint 评估或加 --overwrite 重训全套（将写入本目录）：
+   # .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v3_run_experiments --exp all --device cuda --overwrite
+   ```
+3. **本目录历史冻结快照与 SHA-256 校验（`2026-12-01` 阶段 1.5 只读存档，`data/genomic-agent-v3/checkpoints/` 保留 `6` 个 `.pt`）**：
+   - [exp1_mixed_revisit_280p_20seed.json](exp1_mixed_revisit_280p_20seed.json)（`47,836` 字节，`6dee9a44829d498d88be3b0c2919ae9eb7d03e2349240dc6b45e83e74b415250`）
+   - [exp2_multiscale_no_crutch_280p_20seed.json](exp2_multiscale_no_crutch_280p_20seed.json)（`36,661` 字节，`4cd3558d1e17ae4557c249f493487e81b6f35428346f365de6a488bca1cf5919`）
+   - [exp3_lesion_and_zeroshot_scale_20seed.json](exp3_lesion_and_zeroshot_scale_20seed.json)（`118,168` 字节，`90fade3e8bb49c202b87b46afdb1793adda88c4e6b2541f8fbed984578e81070`）
+

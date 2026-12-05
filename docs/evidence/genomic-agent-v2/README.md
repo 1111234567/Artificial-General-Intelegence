@@ -124,3 +124,32 @@
 1. **把出生坐标线性解码器换成真正的“局部基因调控网络 + 邻居扩散自组织”**：彻底连“出生发育解码”本身的两层矩阵投影也拿掉，让神经元通过少量共享基因互相激活/抑制和邻居扩散自己分化成形。
 2. **拿掉 `outcome_clear_gate` 这条由外部显著奖赏驱动的“全脑同步清零”拐杖**：看异构网络在多尺度交错时间窗中，能不能单纯依靠自身快抑制神经元与循环动力学的自然竞争完成试用间清零（预期届时 `collapsed_homo` 将无法再用全脑 `τ=0.912` 一招通吃）。
 3. **提升高维发育编码（`≥ 560p`）的演化搜索效率**：解决 `exp3a` 暴露的“基因组参数翻倍到 560 后在同代演化预算下反而不如 280”的优化瓶颈。
+
+---
+
+## 5. 完整复现指南与产物校验
+
+1. **环境与隔离条件**：Windows PowerShell 5.1，根目录 `f:\agi` 激活 `.venv`（支持 `--device cuda` 或 `--device auto`）；全部实验演化仅接触 `DEV_WORLD_SEEDS = (5101..5105)`，成年期锁定在 `EVAL_WORLD_SEEDS = (5201..5220)`（全 `torch.no_grad()`）。
+2. **运行离线 CPU 回归单测（`7` 项，涵盖 `140/280/560` 参数一致性、双端等变与黑窗隔离）**：
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q experiments/genomic_agent/tests/test_genomic_agent_v2.py
+   ```
+3. **复现第一阶段主线基准 `exp1a` 与 `exp1b`（各导出至 `data/genomic-agent-v2/`）**：
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v2_evaluate --world-kind v1_compositional --tier base --device cuda --output data/genomic-agent-v2/exp1a_compositional_280p_20seed.json
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v2_evaluate --world-kind multiscale --tier base --device cuda --output data/genomic-agent-v2/exp1b_multiscale_280p_20seed.json
+   ```
+4. **一键复现第二+三阶段完整消融、敲除、6 时代回访、参数缩放与跨体量缩放（`exp2a ~ exp3b`）**：
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.v2_ablate_and_scale --exp all --device cuda --data-dir data/genomic-agent-v2 --ckpt-dir data/genomic-agent-v2/checkpoints
+   ```
+   > 若只想单跑某一子集，可将 `--exp all` 替换为 `2a`、`2b`、`2c`、`3a` 或 `3b`；已有的 `21` 个检查点保存在本机 `data/genomic-agent-v2/checkpoints/`。
+5. **正式归档 JSON 与 SHA-256 校验清单（7 份，共 `2,420` 次留出运行）**：
+   - [exp1a_compositional_280p_20seed.json](exp1a_compositional_280p_20seed.json)（`160,732` 字节，`65e4a18b37bb4061d11d5ec1b32fc382458f40424ecb7d82c2b7119a9256dc50`）
+   - [exp1b_multiscale_280p_20seed.json](exp1b_multiscale_280p_20seed.json)（`195,041` 字节，`d12cb7c92639beaddfe6ff6ac3fe5af32df408f6d803b7fe49155b7f28df2dee`）
+   - [exp2a_multiscale_pred_detach_20seed.json](exp2a_multiscale_pred_detach_20seed.json)（`194,236` 字节，`e173525a66c45e65f6dcd3f1618f4d378babcef669bbcf2b4777cb7147d99f4f`）
+   - [exp2b_cell_lesions_20seed.json](exp2b_cell_lesions_20seed.json)（`461,276` 字节，`9945f7c1dd91e5283aabcc00b9f60a32f80ff8597ae639ed20c2bd7f17bb3eb9`）
+   - [exp2c_continual_revisit_6era_20seed.json](exp2c_continual_revisit_6era_20seed.json)（`121,914` 字节，`127fd2c1b3ba4af94aeb26fb2d0112055a64b988f246a70d5b639a620747b3c0`）
+   - [exp3a_isoparam_scaling_20seed.json](exp3a_isoparam_scaling_20seed.json)（`296,733` 字节，`c2a7250ed33cc97f753589a69d7844e0408146911c3f731190f5afd04b9801b0`）
+   - [exp3b_zeroshot_body_scale_20seed.json](exp3b_zeroshot_body_scale_20seed.json)（`881,356` 字节，`df88ee3bf2c3da147f1a4ec20f9de5ef1faf2ae92de3ca540448d4b0ae5fb0cd`）
+

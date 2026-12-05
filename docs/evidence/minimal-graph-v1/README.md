@@ -107,3 +107,29 @@
 ---
 
 > **实验总结论导向**：以上数据共同确立了 [设计主文档 `docs/design.md`](../../design.md#实现选择仍然开放) 中对“世界太简单 + 现行底盘三处结构硬伤”的诊断依据，并直接作为下一阶段**照妖镜世界 A/B 与无预测拐杖三手术**的硬基准对照标尺。
+
+---
+
+## 5. 完整复现指南与产物校验
+
+1. **离线不变量与 NVRTC 一致性单元测试（5 项）**：
+   ```powershell
+   .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider -q experiments/genomic_agent/tests/test_minimal_graph.py
+   ```
+2. **三轮递进实验端到端复现（按 Study 1 -> Study 2 -> Study 3 顺序执行，RTX 4060 Ti 全程纯 FP32）**：
+   ```powershell
+   # Study 1：10 臂逐项减法消融（3 训练种子 × 140 代）
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.minimal_ablation_study --verify --run --device cuda --no-resume --out data/genomic-agent-v3/minimal_subtraction_study_20seed.json --ckpt data/genomic-agent-v3/minimal_subtraction_ckpt.pt
+
+   # Study 2：6 臂 × 5 种子压缩与仅读出对照
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.minimal_compact_study --verify --run --device cuda --no-resume --out data/genomic-agent-v3/minimal_compact_study_20seed.json --ckpt data/genomic-agent-v3/minimal_compact_ckpt.pt
+
+   # Study 3：NoRec_8_diag 底牌战 + OOD 三联（默认自动读取归档 Study 2 JSON 对齐评估，亦可传 --compact-json 显式指定刚生成的副本）
+   .\.venv\Scripts\python.exe -B -m experiments.genomic_agent.minimal_floor_study --verify --run --device cuda --no-resume --compact-json docs/evidence/minimal-graph-v1/minimal_compact_study_20seed.json --out data/genomic-agent-v3/minimal_floor_study_20seed.json --ckpt data/genomic-agent-v3/minimal_floor_ckpt.pt
+   ```
+   > 仅需校验预检门禁时，可去掉 `--run` 仅保留 `--verify --device cuda`。
+3. **正式归档 JSON 与 SHA-256 校验清单（3 份）**：
+   - [minimal_subtraction_study_20seed.json](minimal_subtraction_study_20seed.json)（`206,747` 字节，`4fabfae4d493cd680368f1aeb07922f7dfbeea3712e000adddbc06712605189a`）
+   - [minimal_compact_study_20seed.json](minimal_compact_study_20seed.json)（`428,847` 字节，`10fd1dbf36b37c5d81097a2e2bf027ab409a10019bca57204009729e50ed9ded`）
+   - [minimal_floor_study_20seed.json](minimal_floor_study_20seed.json)（`309,456` 字节，`dadd088f301999c9773b1ea75105c51f537b81c6b24eee5326984f77125b5f0f`）
+
